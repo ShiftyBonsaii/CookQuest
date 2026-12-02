@@ -80,15 +80,26 @@ export default function Account() {
               <Input value={key} onChangeText={setKey} placeholder="eyJ… or sb_publishable_…" autoCapitalize="none" autoCorrect={false} />
             </Field>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button small title={configured ? 'Saved' : 'Save'} onPress={() => updatePrefs({ supabaseUrl: url.trim(), supabaseKey: key.trim() })} style={{ flex: 1 }} />
+              <Button
+                small
+                title={configured && url.trim() === prefs.supabaseUrl && key.trim() === prefs.supabaseKey ? 'Saved ✓' : 'Save'}
+                disabled={!url.trim() || !key.trim()}
+                onPress={() => updatePrefs({ supabaseUrl: url.trim(), supabaseKey: key.trim() })}
+                style={{ flex: 1 }}
+              />
               <Button small kind="secondary" icon="open-outline" title="Open Supabase" onPress={() => openUrl('https://supabase.com/dashboard')} style={{ flex: 1 }} />
             </View>
           </Card>
 
-          <Card style={{ gap: 4, opacity: configured ? 1 : 0.5 }}>
+          <Card style={{ gap: 4, opacity: configured ? 1 : 0.5 }} pointerEvents={configured ? 'auto' : 'none'}>
             <Txt variant="title" style={{ marginBottom: 10 }}>
               2. Sign in
             </Txt>
+            {!configured ? (
+              <Txt variant="small" style={{ marginBottom: 10 }}>
+                Fill in step 1 and press Save first, then you can sign in here.
+              </Txt>
+            ) : null}
             <Field label="">
               <Segmented
                 value={mode}

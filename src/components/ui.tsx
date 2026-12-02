@@ -178,7 +178,17 @@ export function IconButton({ name, onPress, label, style }: { name: IconName; on
   );
 }
 
-export function Card({ children, style, onPress }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; onPress?: PressableProps['onPress'] }) {
+export function Card({
+  children,
+  style,
+  onPress,
+  pointerEvents,
+}: {
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  onPress?: PressableProps['onPress'];
+  pointerEvents?: 'auto' | 'none';
+}) {
   const t = useTheme();
   const s: ViewStyle = {
     backgroundColor: t.card,
@@ -194,7 +204,7 @@ export function Card({ children, style, onPress }: { children: React.ReactNode; 
         {children}
       </Pressable>
     );
-  return <View style={[s, style]}>{children}</View>;
+  return <View style={[s, style, pointerEvents ? { pointerEvents } : null]}>{children}</View>;
 }
 
 export function Chip({ label, active, onPress, small }: { label: string; active?: boolean; onPress?: () => void; small?: boolean }) {
