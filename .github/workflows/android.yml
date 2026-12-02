@@ -36,6 +36,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # Keeps Gradle's downloads and build cache between runs, so later builds are much faster.
+      - uses: gradle/actions/setup-gradle@v4
+
       - name: Install packages
         run: npm ci
 
@@ -47,7 +50,8 @@ jobs:
 
       - name: Build the APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
+        # Only 64-bit ARM (every Android phone from the last ~7 years), which cuts build time a lot.
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --build-cache
 
       - name: Publish to the "Latest Android build" release
         env:
