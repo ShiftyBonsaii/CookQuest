@@ -8,7 +8,12 @@ const SCHEMA = `{
   "title": string,
   "servings": number,                       // how many people the amounts are for; guess 2-4 if not stated
   "timeMinutes": number | null,             // total time
-  "tags": string[],                         // 1-4 short tags from: Breakfast, Lunch, Dinner, Snack, Sweet, Baking, Quick, Vegetarian, Vegan, Spicy, Soup, Salad, Drink
+  "tags": string[],                         // 4-8 short tags, in the recipe's language, capitalised, in this order:
+                                            //  1) meal type: Breakfast, Lunch, Dinner, Snack, Dessert, Drink (1-2)
+                                            //  2) the 1-3 main ingredients or dish type, e.g. "Ground beef", "Pasta", "Chicken", "Rice", "Soup", "Salad"
+                                            //  3) diet and style where true: Quick (under 30 min), Vegetarian, Vegan, High protein, Spicy, Baking, One pot
+                                            //  4) allergens it CONTAINS, written "Contains lactose", "Contains gluten", "Contains eggs", "Contains nuts", "Contains peanuts", "Contains fish", "Contains shellfish", "Contains soy", "Contains sesame", "Contains celery", "Contains mustard"
+                                            //     (or the same in the recipe's language, e.g. Czech "Obsahuje laktózu", "Obsahuje lepek"); add "Lactose free" / "Gluten free" only when it really has none
   "emoji": string,                          // one food emoji that fits the dish
   "ingredients": [{
     "name": string,                         // lower case, no amount, e.g. "canned tomatoes"
@@ -113,7 +118,7 @@ export function cleanDraft(raw: RawRecipe): RecipeDraft {
     title: (raw.title || 'Untitled recipe').trim(),
     servings: Math.max(1, Math.round(toNumber(raw.servings) ?? 2)),
     timeMinutes: toNumber(raw.timeMinutes),
-    tags: Array.isArray(raw.tags) ? raw.tags.filter((t) => typeof t === 'string').slice(0, 4) : [],
+    tags: Array.isArray(raw.tags) ? raw.tags.filter((t) => typeof t === 'string').map((t) => t.trim()).filter(Boolean).slice(0, 8) : [],
     emoji: typeof raw.emoji === 'string' ? raw.emoji : '🍽️',
     ingredients,
     steps,
