@@ -5,7 +5,7 @@ import { useBadges } from '../components/game';
 import { Banner, Button, Card, Icon, ProgressBar, Screen, TopBar, Txt } from '../components/ui';
 import { levelFromXp, xpToReach } from '../lib/game';
 import { useT } from '../lib/i18n';
-import { claimLevel, levelClaimId, levelReward, owns } from '../lib/shop';
+import { MAX_LEVEL, claimLevel, levelClaimId, levelReward, owns } from '../lib/shop';
 import { useStore } from '../lib/store';
 import { useTheme, withSection } from '../lib/theme';
 
@@ -17,7 +17,7 @@ function LevelsScreen() {
   const badges = useBadges();
   const { level, into, needed } = levelFromXp(profile.xp);
   const [note, setNote] = useState<string | null>(null);
-  const last = Math.max(30, Math.ceil((level + 5) / 5) * 5);
+  const last = Math.max(MAX_LEVEL, level);
   const levels = Array.from({ length: last - 1 }, (_, i) => i + 2);
 
   const claim = (l: number) => {
@@ -79,6 +79,14 @@ function LevelsScreen() {
                       {tr('levels.coins', { n: r.coins })}
                     </Txt>
                   </View>
+                  {r.milestone !== 'none' ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: t.night, borderRadius: t.r(12), paddingHorizontal: 10, paddingVertical: 4 }}>
+                      <Icon name="star" size={13} color={t.acc} />
+                      <Txt variant="small" style={{ color: t.onNight }}>
+                        {tr(r.milestone === 'big' ? 'levels.bigBonus' : 'levels.bonus')}
+                      </Txt>
+                    </View>
+                  ) : null}
                   {r.item ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: t.acc2, borderRadius: t.r(12), paddingHorizontal: 10, paddingVertical: 4 }}>
                       <Icon name="gift-outline" size={14} color={t.onAcc2} />

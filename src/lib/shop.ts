@@ -119,16 +119,23 @@ const LEVEL_ITEMS: Record<number, string> = {
   25: 'style.pixel',
 };
 
+export const MAX_LEVEL = 100;
+
 export interface LevelReward {
   level: number;
   coins: number;
+  /** Every 5th level is a milestone with a coin bonus; every 10th a big one. */
+  milestone: 'none' | 'small' | 'big';
   item?: ShopItem;
 }
 
 /** What reaching `level` gives you. Bigger levels give more coins. */
 export function levelReward(level: number): LevelReward {
   const id = LEVEL_ITEMS[level];
-  return { level, coins: 20 + 10 * level, item: id ? ITEMS.find((i) => i.id === id) : undefined };
+  const milestone = level % 10 === 0 ? 'big' : level % 5 === 0 ? 'small' : 'none';
+  const base = 20 + 10 * level;
+  const coins = milestone === 'big' ? base * 3 : milestone === 'small' ? base * 2 : base;
+  return { level, coins, milestone, item: id ? ITEMS.find((i) => i.id === id) : undefined };
 }
 
 export const levelClaimId = (level: number) => `level:${level}`;

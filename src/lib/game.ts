@@ -3,9 +3,11 @@ import type { CookEntry, Recipe } from './types';
 /**
  * XP needed to go from `level` to `level + 1`. Each level asks a bit more than
  * the one before: level 1 needs 146, level 5 needs 450, level 10 needs 1,100.
+ * After level 15 it only grows by 30 per level, so level 100 stays reachable.
  */
 export function xpForLevel(level: number): number {
-  return 100 + 40 * level + 6 * level * level;
+  const l = Math.min(level, 15);
+  return 100 + 40 * l + 6 * l * l + 30 * Math.max(0, level - 15);
 }
 
 /** Total XP at which `level` starts. */

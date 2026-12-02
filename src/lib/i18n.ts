@@ -656,6 +656,8 @@ const en = {
   'recipe.photoHint': 'Use a photo of your own dish. It\'s saved with the recipe and syncs with your account.',
   'cook.photoAsk': 'Add a photo of your dish',
   'cook.photoSaved': 'Photo saved to the recipe',
+  'levels.bonus': 'Milestone: double coins',
+  'levels.bigBonus': 'Big milestone: triple coins',
 };
 
 export type TKey = keyof typeof en;
@@ -1291,6 +1293,8 @@ const cs: Partial<Record<TKey, string>> = {
   'recipe.photoHint': 'Použij fotku svého jídla. Uloží se k receptu a synchronizuje s účtem.',
   'cook.photoAsk': 'Přidej fotku svého jídla',
   'cook.photoSaved': 'Fotka je uložená u receptu',
+  'levels.bonus': 'Milník: dvojité mince',
+  'levels.bigBonus': 'Velký milník: trojité mince',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };
