@@ -28,8 +28,6 @@ function StylePreview({ style }: { style: StyleId }) {
           <View style={{ width: '60%', height: '100%', backgroundColor: p.acc }} />
         </View>
       </View>
-      {style === 'pixel' ? <Text style={{ position: 'absolute', right: 8, top: 6, fontSize: 26 }}>🏰</Text> : null}
-      {style === 'diner' ? <Text style={{ position: 'absolute', right: 8, top: 6, fontSize: 26 }}>🍒</Text> : null}
     </View>
   );
 }
@@ -120,7 +118,7 @@ function ShopScreen() {
           <Avatar size={42} frame={item.id} />
         ) : (
           <View style={{ width: 42, height: 42, borderRadius: t.r(12), backgroundColor: t.surf, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 22, opacity: mine ? 1 : 0.6 }}>{item.icon}</Text>
+            <Icon name={item.icon} size={20} color={mine ? t.ink : t.mute} />
           </View>
         )}
         <View style={{ flex: 1 }}>

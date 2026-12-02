@@ -396,15 +396,16 @@ export const styles = StyleSheet.create({
 });
 
 /** A big tappable choice with a title and a line of explanation. */
-export function Option({ title, text, on, onPress }: { title: string; text?: string; on: boolean; onPress: () => void }) {
+export function Option({ title, text, on, onPress, surface }: { title: string; text?: string; on: boolean; onPress: () => void; surface?: boolean }) {
   const t = useTheme();
+  const bg = surface ? t.surf : t.card;
   return (
     <Pressable
       onPress={onPress}
       style={{
         borderWidth: 2,
-        borderColor: on ? t.night : t.card,
-        backgroundColor: t.card,
+        borderColor: on ? t.ink : bg,
+        backgroundColor: bg,
         borderRadius: t.r(20),
         padding: 14,
         flexDirection: 'row',

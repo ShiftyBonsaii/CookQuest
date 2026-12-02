@@ -6,10 +6,12 @@ import { cookingStreak, levelFromXp, weeklyQuests, type Quest } from '../lib/gam
 import { FRAME_COLOURS, displayTitle, earnedBadges, type BadgeId } from '../lib/shop';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
-import { mix, useTheme } from '../lib/theme';
+import { mix, textOn, useTheme } from '../lib/theme';
 import type { Recipe } from '../lib/types';
 import { pickFoodPhoto } from '../lib/photo';
-import { Chip, Icon, ProgressBar, Txt } from './ui';
+import { Chip, Icon, ProgressBar, Txt, type IconName } from './ui';
+
+const FRAME_ICONS: Record<string, IconName> = { 'frame.chef': 'restaurant', 'frame.leaf': 'leaf', 'frame.gold': 'star' };
 
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
@@ -46,9 +48,25 @@ export function Avatar({ size = 92, frame }: { size?: number; frame?: string | n
           <Text style={{ color: t.onAcc2, fontFamily: t.font.bold, fontSize: size * 0.38 }}>{(profile.name || '?').slice(0, 1).toUpperCase()}</Text>
         </View>
       )}
-      {f === 'frame.chef' ? <Text style={{ position: 'absolute', top: -size * 0.3, alignSelf: 'center', fontSize: size * 0.4 }}>👨‍🍳</Text> : null}
-      {f === 'frame.leaf' ? <Text style={{ position: 'absolute', bottom: -4, left: -4, fontSize: size * 0.3 }}>🌿</Text> : null}
-      {f === 'frame.gold' ? <Text style={{ position: 'absolute', top: -4, right: -4, fontSize: size * 0.3 }}>⭐</Text> : null}
+      {f && FRAME_ICONS[f] && size >= 40 ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: -2,
+            left: -2,
+            width: size * 0.36,
+            height: size * 0.36,
+            borderRadius: size * 0.18,
+            backgroundColor: ring,
+            borderWidth: 2,
+            borderColor: t.card,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name={FRAME_ICONS[f]} size={size * 0.18} color={textOn(ring)} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -185,7 +203,7 @@ export function RecipeArt({ recipe, height = 120, plate = 84 }: { recipe: Pick<R
           elevation: 3,
         }}
       >
-        <Text style={{ fontSize: plate * 0.5 }}>{recipe.emoji || '🍽️'}</Text>
+        <Icon name="restaurant-outline" size={plate * 0.42} color={t.mute} />
       </View>
     </View>
   );
@@ -226,7 +244,7 @@ export function PhotoPanel({
         <Image source={{ uri: recipe.imageUrl }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} resizeMode="cover" />
       ) : (
         <View style={{ position: 'absolute', left: 0, right: 0, top: topInset, bottom: height * 0.5, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontSize: Math.min(96, (height - topInset) * 0.26), opacity: 0.95 }}>{recipe.emoji || '🍽️'}</Text>
+          <Icon name="restaurant-outline" size={Math.min(72, (height - topInset) * 0.2)} color="rgba(255,255,255,0.75)" />
         </View>
       )}
       <Shade height={Math.min(height, Math.max(140, height * 0.6))} />

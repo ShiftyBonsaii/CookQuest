@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
-import { Banner, Button, Card, Field, Input, Screen, Segmented, TopBar, Txt } from '../components/ui';
+import { Banner, Button, Card, Field, Input, Option, Screen, Segmented, TopBar, Txt } from '../components/ui';
 import { listGeminiModels } from '../lib/ai/gemini';
 import { AIError, getProvider } from '../lib/ai/provider';
 import { errorText } from '../lib/ai/errors';
@@ -73,11 +73,11 @@ function Settings() {
         {tr('settings.look')}
       </Txt>
       <Field label={tr('settings.language')}>
-        <Segmented
-          value={prefs.language ?? 'system'}
-          onChange={(v) => updatePrefs({ language: v })}
-          options={[{ label: tr('settings.langAuto'), value: 'system' as const }, ...LANGUAGES]}
-        />
+        <View style={{ gap: 8 }}>
+          {[{ label: tr('settings.langAuto'), value: 'system' as const }, ...LANGUAGES].map((o) => (
+            <Option key={o.value} title={o.label} on={(prefs.language ?? 'system') === o.value} onPress={() => updatePrefs({ language: o.value })} surface />
+          ))}
+        </View>
       </Field>
       <Field label={tr('settings.theme')}>
         <Segmented<ThemeMode>

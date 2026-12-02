@@ -37,7 +37,7 @@ function Review() {
   const source: RecipeDraft | null = existing ?? draft;
 
   const [title, setTitle] = useState(source?.title ?? '');
-  const [emoji, setEmoji] = useState(source?.emoji ?? '🍽️');
+  const emoji = source?.emoji ?? '';
   const [servings, setServings] = useState(source?.servings ?? 2);
   const [time, setTime] = useState(source?.timeMinutes ? String(source.timeMinutes) : '');
   const [tags, setTags] = useState((source?.tags ?? []).join(', '));
@@ -88,7 +88,7 @@ function Review() {
     const d: RecipeDraft = {
       ...source!,
       title: title.trim(),
-      emoji: emoji.trim() || '🍽️',
+      emoji,
       servings,
       timeMinutes: num(time),
       tags: tags.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 6),
@@ -148,10 +148,7 @@ function Review() {
             <RecipeArt recipe={{ id: existing?.id ?? title, emoji, imageUrl: source.imageUrl }} height={120} />
           </Card>
           <Field label={tr('review.name')}>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Input value={emoji} onChangeText={(v) => setEmoji([...v].slice(-2).join(''))} style={{ width: 62, textAlign: 'center', fontSize: 22 }} accessibilityLabel="Emoji" />
-              <Input value={title} onChangeText={setTitle} placeholder={tr('review.namePh')} style={{ flex: 1 }} />
-            </View>
+            <Input value={title} onChangeText={setTitle} placeholder={tr('review.namePh')} />
           </Field>
           <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
             <Field label={tr('review.servings')}>

@@ -173,7 +173,6 @@ function RecapScreen() {
               >
                 {s.big ? <Text style={{ color: inkFor(s.colour), fontFamily: fontBig, fontSize: 84, lineHeight: 92 }}>{s.big}</Text> : null}
                 <Text style={{ color: inkFor(s.colour), fontFamily: fontText, fontSize: s.big ? 24 : 34, lineHeight: s.big ? 30 : 40 }}>{s.text}</Text>
-                {comic ? <Text style={{ position: 'absolute', right: -10, top: -22, fontSize: 34 }}>💥</Text> : null}
               </View>
               <Text style={{ color: inkFor(s.colour), fontFamily: comic ? 'Righteous_400Regular' : t.font.semibold, fontSize: 18, lineHeight: 25 }}>{s.foot}</Text>
             </View>

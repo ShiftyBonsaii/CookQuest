@@ -196,8 +196,8 @@ function MeScreen() {
           const on = badges.has(b.id);
           return (
             <View key={b.id} style={{ width: '31%', flexGrow: 1, alignItems: 'center', gap: 4, padding: 12, borderRadius: t.r(20), backgroundColor: t.card, opacity: on ? 1 : 0.45 }}>
-              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: on ? b.colour : t.surf, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 22 }}>{on ? b.icon : '🔒'}</Text>
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: on ? t.acc : t.surf, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name={b.icon} size={20} color={on ? t.onAcc : t.mute} />
               </View>
               <Txt variant="small" style={{ textAlign: 'center', fontFamily: t.font.semibold, color: t.ink }}>
                 {tr(`badge.${b.id}` as 'badge.master')}

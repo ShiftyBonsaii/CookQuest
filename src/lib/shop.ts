@@ -3,6 +3,7 @@
 
 import { addDays, dayStart } from './goals';
 import { levelFromXp, titleForLevel } from './game';
+import type { IconName } from '../components/ui';
 import type { TKey } from './i18n';
 import type { CookEntry, LogEntry, Profile, Recipe } from './types';
 
@@ -15,23 +16,23 @@ export interface ShopItem {
   price?: number;
   /** Badge or level that unlocks it for free. */
   earnedBy?: BadgeId;
-  icon: string;
+  icon: IconName;
 }
 
 export const ITEMS: ShopItem[] = [
-  { id: 'style.pixel', kind: 'style', price: 800, icon: '🏰' },
-  { id: 'style.diner', kind: 'style', price: 600, icon: '🥤' },
-  { id: 'frame.chef', kind: 'frame', price: 200, icon: '👨‍🍳' },
-  { id: 'confetti', kind: 'confetti', price: 150, icon: '🎊' },
-  { id: 'sound.bell', kind: 'sound', price: 100, icon: '🔔' },
-  { id: 'recap.comic', kind: 'recap', price: 250, icon: '💥' },
-  { id: 'title.dragon', kind: 'title', price: 300, icon: '🐉' },
+  { id: 'style.pixel', kind: 'style', price: 800, icon: 'grid-outline' },
+  { id: 'style.diner', kind: 'style', price: 600, icon: 'cafe-outline' },
+  { id: 'frame.chef', kind: 'frame', price: 200, icon: 'restaurant-outline' },
+  { id: 'confetti', kind: 'confetti', price: 150, icon: 'sparkles-outline' },
+  { id: 'sound.bell', kind: 'sound', price: 100, icon: 'notifications-outline' },
+  { id: 'recap.comic', kind: 'recap', price: 250, icon: 'flash-outline' },
+  { id: 'title.dragon', kind: 'title', price: 300, icon: 'shield-outline' },
   // Earned, not bought
-  { id: 'frame.gold', kind: 'frame', earnedBy: 'level-5', icon: '⭐' },
-  { id: 'frame.leaf', kind: 'frame', earnedBy: 'zero-waste', icon: '🌿' },
-  { id: 'title.loyal', kind: 'title', earnedBy: 'master', icon: '🍝' },
-  { id: 'title.fire', kind: 'title', earnedBy: 'streak-5', icon: '🔥' },
-  { id: 'title.homebody', kind: 'title', earnedBy: 'no-fastfood', icon: '🏠' },
+  { id: 'frame.gold', kind: 'frame', earnedBy: 'level-5', icon: 'star-outline' },
+  { id: 'frame.leaf', kind: 'frame', earnedBy: 'zero-waste', icon: 'leaf-outline' },
+  { id: 'title.loyal', kind: 'title', earnedBy: 'master', icon: 'heart-outline' },
+  { id: 'title.fire', kind: 'title', earnedBy: 'streak-5', icon: 'flame-outline' },
+  { id: 'title.homebody', kind: 'title', earnedBy: 'no-fastfood', icon: 'home-outline' },
 ];
 
 export const FRAME_COLOURS: Record<string, string> = {
@@ -41,14 +42,14 @@ export const FRAME_COLOURS: Record<string, string> = {
 };
 
 export type BadgeId = 'first-cook' | 'streak-5' | 'zero-waste' | 'recipes-10' | 'master' | 'no-fastfood' | 'level-5';
-export const BADGES: { id: BadgeId; icon: string; colour: string }[] = [
-  { id: 'first-cook', icon: '🍳', colour: '#e0522f' },
-  { id: 'streak-5', icon: '🔥', colour: '#f08a00' },
-  { id: 'zero-waste', icon: '🌿', colour: '#2fb14a' },
-  { id: 'recipes-10', icon: '📚', colour: '#7a4ee0' },
-  { id: 'master', icon: '🏆', colour: '#d99613' },
-  { id: 'no-fastfood', icon: '🥦', colour: '#1f6fb2' },
-  { id: 'level-5', icon: '⭐', colour: '#c2410c' },
+export const BADGES: { id: BadgeId; icon: IconName; colour: string }[] = [
+  { id: 'first-cook', icon: 'restaurant-outline', colour: '#e0522f' },
+  { id: 'streak-5', icon: 'flame', colour: '#f08a00' },
+  { id: 'zero-waste', icon: 'leaf-outline', colour: '#2fb14a' },
+  { id: 'recipes-10', icon: 'library-outline', colour: '#7a4ee0' },
+  { id: 'master', icon: 'trophy-outline', colour: '#d99613' },
+  { id: 'no-fastfood', icon: 'nutrition-outline', colour: '#1f6fb2' },
+  { id: 'level-5', icon: 'star-outline', colour: '#c2410c' },
 ];
 
 /** Longest run of cooking days, allowing one rest day in between. */
