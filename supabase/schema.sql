@@ -22,3 +22,7 @@ create policy "own rows" on public.items
   with check (auth.uid() = user_id);
 
 create index if not exists items_user_updated on public.items (user_id, updated_at);
+
+-- Newer Supabase projects don't give signed-in users access to new tables
+-- automatically. Without this, sync fails with "permission denied for table items".
+grant select, insert, update, delete on public.items to authenticated;
