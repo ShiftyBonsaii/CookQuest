@@ -1,38 +1,375 @@
-import React from 'react';
-import { View } from 'react-native';
-import { Card, Screen, Txt } from '../../components/ui';
-import { useT } from '../../lib/i18n';
-import { useStore } from '../../lib/store';
+import { router } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { Image, Platform, Pressable, View } from 'react-native';
+import { Banner, Button, Card, Checkbox, Icon, Input, Screen, Segmented, Txt } from '../../components/ui';
+import { formatAmount } from '../../lib/quantities';
+import { useT, type T } from '../../lib/i18n';
+import { newId, useStore } from '../../lib/store';
+import {
+  AISLES,
+  amountText,
+  eatByLeft,
+  guessAisle,
+  leftovers,
+  mergeIntoStash,
+  normAisle,
+  parseItemText,
+  portionsLeft,
+  stepFor,
+} from '../../lib/stash';
+import { FONT, useTheme } from '../../lib/theme';
+import type { CookEntry, StashItem } from '../../lib/types';
+
+type Tab = 'grab' | 'stash' | 'products';
+
+function eatByText(ms: number, tr: T): string {
+  const days = ms / 86400000;
+  if (ms < 0) return tr('cooked.past');
+  if (days < 1) return tr('cooked.hours', { n: Math.max(1, Math.round(ms / 3600000)) });
+  return tr('cooked.days', { n: Math.round(days) });
+}
+
+const EAT_OPTIONS = [
+  { label: '½', value: 0.5 },
+  { label: '1', value: 1 },
+  { label: '1½', value: 1.5 },
+];
+
+function CookedCard({ c, onReward }: { c: CookEntry; onReward: (text: string) => void }) {
+  const t = useTheme();
+  const tr = useT();
+  const { updateCook, eatLeftover } = useStore();
+  const now = Date.now();
+  const left = portionsLeft(c);
+  const ms = eatByLeft(c, now);
+  const colour = ms < 0 ? '#d64545' : ms < 86400000 ? t.gold : t.good;
+  const eat = (p: number) => {
+    const r = eatLeftover(c.id, Math.min(p, left));
+    const kcal = c.kcalPerServing ? Math.round(c.kcalPerServing * Math.min(p, left)) : null;
+    onReward(
+      [kcal ? tr('cooked.ateKcal', { kcal }) : tr('cooked.ate'), `+${r.xp} XP`, r.coins ? `+${r.coins} ${tr('game.coins')}` : '']
+        .filter(Boolean)
+        .join(' · '),
+    );
+  };
+  return (
+    <Card style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+        <Pressable onPress={() => router.push(`/recipe/${c.recipeId}`)}>
+          {c.imageUrl ? (
+            <Image source={{ uri: c.imageUrl }} style={{ width: 56, height: 56, borderRadius: 14 }} resizeMode="cover" />
+          ) : (
+            <View style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: t.surf, alignItems: 'center', justifyContent: 'center' }}>
+              <Txt style={{ fontSize: 30 }}>{c.emoji || '🍲'}</Txt>
+            </View>
+          )}
+        </Pressable>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt variant="label" numberOfLines={1}>
+            {c.recipeTitle}
+          </Txt>
+          <Txt variant="small">
+            {tr('cooked.left', { n: formatAmount(left, '') || String(left), date: new Date(c.cookedAt).toLocaleDateString() })}
+          </Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon name={c.frozen ? 'snow' : 'time-outline'} size={14} color={c.frozen ? '#3b82c4' : colour} />
+            <Txt variant="small" style={{ color: c.frozen ? '#3b82c4' : colour, fontFamily: FONT.bold }}>
+              {c.frozen ? tr('cooked.frozen', { left: eatByText(ms, tr) }) : eatByText(ms, tr)}
+            </Txt>
+          </View>
+        </View>
+        <Pressable
+          onPress={() =>
+            updateCook(c.id, c.frozen ? { frozen: false, thawedAt: Date.now() } : { frozen: true, frozenAt: Date.now(), thawedAt: null })
+          }
+          accessibilityLabel={c.frozen ? tr('cooked.thaw') : tr('cooked.freeze')}
+          style={{ alignItems: 'center', padding: 6, borderRadius: 12, backgroundColor: t.surf, minWidth: 58 }}
+        >
+          <Icon name={c.frozen ? 'flame-outline' : 'snow-outline'} size={18} color={t.ink} />
+          <Txt variant="small" style={{ fontSize: 11 }}>
+            {c.frozen ? tr('cooked.thaw') : tr('cooked.freeze')}
+          </Txt>
+        </Pressable>
+      </View>
+      {!c.frozen ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <Txt variant="small" style={{ fontFamily: FONT.bold, marginRight: 2 }}>
+            {tr('cooked.ateLabel')}
+          </Txt>
+          {EAT_OPTIONS.filter((o) => o.value < left).map((o) => (
+            <Pressable key={o.value} onPress={() => eat(o.value)} style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, backgroundColor: t.surf }}>
+              <Txt variant="label">{o.label}</Txt>
+            </Pressable>
+          ))}
+          <Pressable onPress={() => eat(left)} style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, backgroundColor: t.accSoft }}>
+            <Txt variant="label" style={{ color: t.accDark }}>
+              {tr('cooked.all')}
+            </Txt>
+          </Pressable>
+          <View style={{ flex: 1 }} />
+          <Pressable onPress={() => updateCook(c.id, { cleared: true })} hitSlop={6}>
+            <Txt variant="small" style={{ textDecorationLine: 'underline' }}>
+              {tr('cooked.binned')}
+            </Txt>
+          </Pressable>
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+function AddRow({ placeholder, onAdd }: { placeholder: string; onAdd: (text: string) => void }) {
+  const tr = useT();
+  const [text, setText] = useState('');
+  const submit = () => {
+    if (!text.trim()) return;
+    onAdd(text);
+    setText('');
+  };
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <Input value={text} onChangeText={setText} placeholder={placeholder} onSubmitEditing={submit} returnKeyType="done" style={{ flex: 1 }} />
+      <Button small icon="add" title={tr('stash.add')} onPress={submit} disabled={!text.trim()} />
+    </View>
+  );
+}
+
+function groupByAisle(items: StashItem[]) {
+  return AISLES.map((a) => ({ aisle: a, items: items.filter((x) => normAisle(x.aisle) === a).sort((x, y) => x.name.localeCompare(y.name)) })).filter(
+    (g) => g.items.length,
+  );
+}
+
+function SmallBtn({ icon, label, onPress, active }: { icon: React.ComponentProps<typeof Icon>['name']; label: string; onPress: () => void; active?: boolean }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={6}
+      accessibilityLabel={label}
+      style={{ width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? t.accSoft : t.surf }}
+    >
+      <Icon name={icon} size={18} color={active ? t.acc : t.ink} />
+    </Pressable>
+  );
+}
 
 export default function StashScreen() {
-  const { cooks } = useStore();
+  const t = useTheme();
   const tr = useT();
-  const leftovers = cooks
-    .filter((c) => c.servingsMade - c.portionsEaten > 0 && Date.now() - c.cookedAt < 4 * 86400000)
-    .slice(0, 5);
+  const { cooks, stash, putStash, removeStash, products } = useStore();
+  const [tab, setTab] = useState<Tab>('grab');
+  const [note, setNote] = useState<string | null>(null);
+  const cooked = useMemo(() => leftovers(cooks, Date.now()), [cooks]);
+  const grab = stash.filter((x) => x.where === 'grab');
+  const have = stash.filter((x) => x.where === 'stash');
+
+  const addText = (text: string, where: 'grab' | 'stash') => {
+    const p = parseItemText(text);
+    const now = Date.now();
+    if (where === 'stash') {
+      putStash([mergeIntoStash(stash, { ...p, aisle: guessAisle(p.name) }, now, newId)]);
+    } else {
+      putStash([{ id: newId(), updatedAt: now, ...p, aisle: guessAisle(p.name), where: 'grab', extra: 0, addedAt: now }]);
+    }
+  };
+
+  /** Bought it: move into the stash (adds to what you already have). */
+  const tickGrab = (g: StashItem) => {
+    const now = Date.now();
+    const amount = g.amount != null ? g.amount + (g.extra ?? 0) : g.extra ? g.extra : null;
+    const into = mergeIntoStash(stash, { name: g.name, amount, unit: g.unit, aisle: g.aisle, productId: g.productId }, now, newId);
+    putStash([into, { ...g, deleted: true, updatedAt: now }]);
+    setNote(tr('stash.moved', { name: g.name }));
+  };
+
+  const needMore = (s: StashItem) => {
+    const now = Date.now();
+    if (grab.some((g) => g.name.toLowerCase() === s.name.toLowerCase())) return setNote(tr('stash.alreadyGrab', { name: s.name }));
+    putStash([
+      { ...s, low: true, updatedAt: now },
+      { id: newId(), updatedAt: now, name: s.name, amount: null, unit: s.unit, aisle: s.aisle, where: 'grab', extra: 0, productId: s.productId, addedAt: now },
+    ]);
+    setNote(tr('stash.addedGrab', { name: s.name }));
+  };
+
   return (
-    <Screen>
+    <Screen scroll>
       <Txt variant="h1" style={{ marginBottom: 12 }}>
         {tr('stash.title')}
       </Txt>
-      <Card style={{ gap: 8, alignItems: 'center', paddingVertical: 26 }}>
-        <Txt style={{ fontSize: 44 }}>🧺</Txt>
-        <Txt variant="title">{tr('stash.soonTitle')}</Txt>
-        <Txt variant="mute" style={{ textAlign: 'center' }}>
-          {tr('stash.soonText')}
-        </Txt>
-      </Card>
-      {leftovers.length ? (
-        <View style={{ marginTop: 18, gap: 8 }}>
-          <Txt variant="h2">{tr('stash.recent')}</Txt>
-          {leftovers.map((c) => (
-            <Card key={c.id}>
-              <Txt variant="label">{c.recipeTitle}</Txt>
-              <Txt variant="small">
-                {tr('stash.left', { n: c.servingsMade - c.portionsEaten, date: new Date(c.cookedAt).toLocaleDateString() })}
+
+      {cooked.length ? (
+        <View style={{ gap: 8, marginBottom: 18 }}>
+          <Txt variant="h2">{tr('cooked.title')}</Txt>
+          {cooked.map((c) => (
+            <CookedCard key={c.id} c={c} onReward={setNote} />
+          ))}
+        </View>
+      ) : null}
+
+      <Segmented
+        options={[
+          { label: grab.length ? `${tr('stash.grab')} (${grab.length})` : tr('stash.grab'), value: 'grab' as Tab },
+          { label: tr('stash.inStash'), value: 'stash' as Tab },
+          { label: tr('stash.products'), value: 'products' as Tab },
+        ]}
+        value={tab}
+        onChange={(v) => {
+          setTab(v);
+          setNote(null);
+        }}
+      />
+      <View style={{ height: 14 }} />
+      {note ? <Banner text={note} action={<Button small kind="ghost" title={tr('common.nice')} onPress={() => setNote(null)} style={{ alignSelf: 'flex-start' }} />} /> : null}
+
+      {tab === 'grab' ? (
+        <View style={{ gap: 14 }}>
+          <AddRow placeholder={tr('stash.addGrabHint')} onAdd={(x) => addText(x, 'grab')} />
+          {!grab.length ? (
+            <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 22 }}>
+              <Txt style={{ fontSize: 36 }}>🛒</Txt>
+              <Txt variant="label">{tr('stash.grabEmpty')}</Txt>
+              <Txt variant="small" style={{ textAlign: 'center' }}>
+                {tr('stash.grabEmptyText')}
               </Txt>
             </Card>
-          ))}
+          ) : (
+            groupByAisle(grab).map((g) => (
+              <View key={g.aisle} style={{ gap: 2 }}>
+                <Txt variant="small" style={{ fontFamily: FONT.heavy, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                  {tr(`aisle.${g.aisle}`)}
+                </Txt>
+                {g.items.map((x) => {
+                  const step = stepFor(x.unit);
+                  return (
+                    <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1.5, borderBottomColor: t.line }}>
+                      <Checkbox checked={false} onChange={() => tickGrab(x)} />
+                      <View style={{ flex: 1 }}>
+                        <Txt style={{ fontFamily: FONT.bold }}>{x.name}</Txt>
+                        <Txt variant="small" numberOfLines={1}>
+                          {[amountText(x.amount, x.unit), x.extra ? tr('stash.extra', { n: amountText(x.extra, x.unit) || String(x.extra) }) : '', x.sources?.map((s) => s.title).join(', ')]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </Txt>
+                      </View>
+                      <SmallBtn icon="remove" label={tr('stash.less')} onPress={() => {
+                        const extra = (x.extra ?? 0) - step;
+                        const base = x.amount ?? 0;
+                        if (base + extra <= 0) removeStash([x.id]);
+                        else putStash([{ ...x, extra, updatedAt: Date.now() }]);
+                      }} />
+                      <SmallBtn icon="add" label={tr('stash.more')} onPress={() => putStash([{ ...x, extra: (x.extra ?? 0) + step, updatedAt: Date.now() }])} />
+                    </View>
+                  );
+                })}
+              </View>
+            ))
+          )}
+          {grab.length ? (
+            <Button kind="ghost" small icon="trash-outline" title={tr('stash.clearGrab')} onPress={() => removeStash(grab.map((x) => x.id))} style={{ alignSelf: 'flex-start' }} />
+          ) : null}
+        </View>
+      ) : null}
+
+      {tab === 'stash' ? (
+        <View style={{ gap: 14 }}>
+          <AddRow placeholder={tr('stash.addHaveHint')} onAdd={(x) => addText(x, 'stash')} />
+          {!have.length ? (
+            <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 22 }}>
+              <Txt style={{ fontSize: 36 }}>🧺</Txt>
+              <Txt variant="label">{tr('stash.haveEmpty')}</Txt>
+              <Txt variant="small" style={{ textAlign: 'center' }}>
+                {tr('stash.haveEmptyText')}
+              </Txt>
+            </Card>
+          ) : (
+            groupByAisle(have).map((g) => (
+              <View key={g.aisle} style={{ gap: 2 }}>
+                <Txt variant="small" style={{ fontFamily: FONT.heavy, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                  {tr(`aisle.${g.aisle}`)}
+                </Txt>
+                {g.items.map((x) => {
+                  const step = stepFor(x.unit);
+                  return (
+                    <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, borderBottomWidth: 1.5, borderBottomColor: t.line }}>
+                      <View style={{ flex: 1 }}>
+                        <Txt style={{ fontFamily: FONT.bold }}>{x.name}</Txt>
+                        <Txt variant="small" style={x.low ? { color: t.gold, fontFamily: FONT.bold } : undefined}>
+                          {[amountText(x.amount, x.unit), x.low ? tr('stash.low') : ''].filter(Boolean).join(' · ') || tr('stash.some')}
+                        </Txt>
+                      </View>
+                      {x.amount != null ? (
+                        <>
+                          <SmallBtn icon="remove" label={tr('stash.less')} onPress={() => putStash([{ ...x, amount: Math.max(0, (x.amount ?? 0) - step), updatedAt: Date.now() }])} />
+                          <SmallBtn icon="add" label={tr('stash.more')} onPress={() => putStash([{ ...x, amount: (x.amount ?? 0) + step, updatedAt: Date.now() }])} />
+                        </>
+                      ) : null}
+                      <SmallBtn icon="cart-outline" label={tr('stash.needMore')} active={x.low} onPress={() => needMore(x)} />
+                      <SmallBtn icon="close" label={tr('stash.remove')} onPress={() => removeStash([x.id])} />
+                    </View>
+                  );
+                })}
+              </View>
+            ))
+          )}
+        </View>
+      ) : null}
+
+      {tab === 'products' ? (
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {Platform.OS !== 'web' ? (
+              <Button icon="barcode-outline" title={tr('product.scan')} onPress={() => router.push('/scan')} style={{ flex: 1 }} />
+            ) : null}
+            <Button kind="secondary" icon="add" title={tr('product.add')} onPress={() => router.push('/product')} style={{ flex: 1 }} />
+          </View>
+          {!products.length ? (
+            <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 22 }}>
+              <Txt style={{ fontSize: 36 }}>🏷️</Txt>
+              <Txt variant="label">{tr('product.empty')}</Txt>
+              <Txt variant="small" style={{ textAlign: 'center' }}>
+                {Platform.OS === 'web' ? tr('product.emptyWeb') : tr('product.emptyText')}
+              </Txt>
+            </Card>
+          ) : (
+            products.map((p) => (
+              <Card key={p.id} onPress={() => router.push({ pathname: '/product', params: { id: p.id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                {p.imageUrl ? (
+                  <Image source={{ uri: p.imageUrl }} style={{ width: 44, height: 44, borderRadius: 10 }} resizeMode="contain" />
+                ) : (
+                  <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: t.surf, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name="pricetag-outline" size={20} color={t.mute} />
+                  </View>
+                )}
+                <View style={{ flex: 1 }}>
+                  <Txt variant="label" numberOfLines={1}>
+                    {p.name}
+                  </Txt>
+                  <Txt variant="small" numberOfLines={1}>
+                    {[p.brand, amountText(p.amount, p.unit), p.nutrition ? `${p.nutrition.kcal} kcal/100` : ''].filter(Boolean).join(' · ')}
+                  </Txt>
+                </View>
+                <SmallBtn
+                  icon="cart-outline"
+                  label={tr('product.toGrab')}
+                  onPress={() => {
+                    const now = Date.now();
+                    putStash([{ id: newId(), updatedAt: now, name: p.name, amount: p.amount, unit: p.unit, aisle: p.aisle, where: 'grab', extra: 0, productId: p.id, addedAt: now }]);
+                    setNote(tr('stash.addedGrab', { name: p.name }));
+                  }}
+                />
+                <SmallBtn
+                  icon="home-outline"
+                  label={tr('product.toStash')}
+                  onPress={() => {
+                    putStash([mergeIntoStash(stash, { name: p.name, amount: p.amount, unit: p.unit, aisle: p.aisle, productId: p.id }, Date.now(), newId)]);
+                    setNote(tr('stash.addedStash', { name: p.name }));
+                  }}
+                />
+              </Card>
+            ))
+          )}
         </View>
       ) : null}
     </Screen>

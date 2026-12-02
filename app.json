@@ -46,6 +46,15 @@
           ],
           "disableIOS": true
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "CookQuest uses the camera to scan product barcodes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
       ]
     ],
     "experiments": {

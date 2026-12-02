@@ -98,6 +98,11 @@ export default function Review() {
         unit: i.unit.trim(),
         note: i.note.trim(),
         aisle: i.aisle ?? 'Other',
+        // Keep the AI's swap ideas while the ingredient is the same thing.
+        swaps:
+          i.origIndex != null && source!.ingredients[i.origIndex]?.name.trim().toLowerCase() === i.name.trim().toLowerCase()
+            ? source!.ingredients[i.origIndex].swaps
+            : undefined,
       })),
       steps: steps
         .filter((s) => s.text.trim())

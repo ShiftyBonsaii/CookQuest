@@ -15,8 +15,10 @@ export interface Ingredient {
   unit: string;
   /** Free text like "finely chopped" or "to taste". */
   note?: string;
-  /** Supermarket aisle, used by the shopping list later (stage 2). */
+  /** Supermarket aisle, used by the shopping list. */
   aisle?: string;
+  /** AI-suggested alternatives you can swap in. */
+  swaps?: SwapOption[];
 }
 
 export interface Step {
@@ -35,6 +37,26 @@ export interface Nutrition {
   fibre?: number;
 }
 
+/** An AI-suggested alternative for one ingredient. */
+export interface SwapOption {
+  name: string;
+  amount: number | null;
+  unit: string;
+  /** What changes if you use it, e.g. "Lighter, slightly coconutty". */
+  effect: string;
+}
+
+/** Your personal take on a recipe, made by the AI from your note. */
+export interface MyVersion {
+  note: string;
+  ingredients: Ingredient[];
+  steps: Step[];
+  /** Short list of what was changed and why. */
+  changes: string[];
+  nutrition?: Nutrition | null;
+  createdAt: number;
+}
+
 export interface Recipe extends SyncMeta {
   title: string;
   servings: number;
@@ -49,6 +71,11 @@ export interface Recipe extends SyncMeta {
   sourceUrl?: string | null;
   /** True when the AI wrote the steps because the source had none. */
   stepsGenerated?: boolean;
+  /** Ingredient index → chosen swap index. */
+  activeSwaps?: Record<string, number>;
+  myVersion?: MyVersion | null;
+  /** Show "My version" by default when it exists. */
+  useMyVersion?: boolean;
   createdAt: number;
 }
 
@@ -62,6 +89,48 @@ export interface CookEntry extends SyncMeta {
   kcalPerServing?: number | null;
   /** True if this was the first time this recipe was cooked. */
   firstTime: boolean;
+  /** Leftover portions eaten later, from the Stash "Ate" buttons. */
+  eats?: { at: number; portions: number }[];
+  frozen?: boolean;
+  /** When the leftovers went into / came out of the freezer. */
+  frozenAt?: number | null;
+  thawedAt?: number | null;
+  /** Hidden from the Cooked row (finished or thrown away). */
+  cleared?: boolean;
+  /** Recipe image/emoji at the time, for the Cooked card. */
+  emoji?: string;
+  imageUrl?: string | null;
+}
+
+/** Something on the shopping list ("grab") or in the kitchen ("stash"). */
+export interface StashItem extends SyncMeta {
+  name: string;
+  amount: number | null;
+  unit: string;
+  aisle: string;
+  where: 'grab' | 'stash';
+  /** Recipes this was added for (shopping list). */
+  sources?: { recipeId: string; title: string }[];
+  /** Extra on top of what the recipes need (shopping list −/+). */
+  extra?: number;
+  /** Running low, flagged by you. */
+  low?: boolean;
+  productId?: string | null;
+  addedAt: number;
+}
+
+/** A specific product you buy, saved for one-tap adding. */
+export interface Product extends SyncMeta {
+  name: string;
+  brand?: string;
+  /** Package size. */
+  amount: number | null;
+  unit: string;
+  barcode?: string | null;
+  aisle: string;
+  /** Per 100 g / 100 ml. */
+  nutrition?: Nutrition | null;
+  imageUrl?: string | null;
 }
 
 /** Game progress + preferences that follow you across devices. */

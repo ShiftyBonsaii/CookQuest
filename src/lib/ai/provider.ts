@@ -24,10 +24,10 @@ export interface AIProvider {
 
 export function getProvider(ai: AISettings): AIProvider {
   if (ai.provider === 'claude') {
-    if (!ai.claudeKey) throw new AIError('Add your Claude API key in Me → Settings → AI helper.', 'no-key');
+    if (!ai.claudeKey) throw new AIError('aierr.noClaudeKey', 'no-key');
     return new ClaudeProvider(ai.claudeKey, ai.claudeModel || 'claude-opus-5-5');
   }
-  if (!ai.geminiKey) throw new AIError('Add your free Gemini key in Me → Settings → AI helper.', 'no-key');
+  if (!ai.geminiKey) throw new AIError('aierr.noGeminiKey', 'no-key');
   return new GeminiProvider(ai.geminiKey, ai.geminiModel);
 }
 
@@ -38,10 +38,10 @@ export function parseJsonReply<T>(text: string): T {
   if (fence) t = fence[1].trim();
   const start = t.indexOf('{');
   const end = t.lastIndexOf('}');
-  if (start === -1 || end === -1) throw new AIError("The AI's answer didn't contain a recipe. Try again.", 'bad-output');
+  if (start === -1 || end === -1) throw new AIError('aierr.garbled', 'bad-output');
   try {
     return JSON.parse(t.slice(start, end + 1)) as T;
   } catch {
-    throw new AIError("The AI's answer was cut off or garbled. Try again.", 'bad-output');
+    throw new AIError('aierr.garbled', 'bad-output');
   }
 }

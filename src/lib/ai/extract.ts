@@ -1,7 +1,7 @@
 // Turn pasted text or a link into a structured recipe draft.
 
 import { Platform } from 'react-native';
-import type { AISettings, Ingredient, RecipeDraft, Step } from '../types';
+import type { AISettings, Ingredient, MyVersion, Recipe, RecipeDraft, Step, SwapOption } from '../types';
 import { AIError, getProvider, parseJsonReply } from './provider';
 
 const SCHEMA = `{
@@ -15,7 +15,11 @@ const SCHEMA = `{
     "amount": number | null,                // numeric, decimals not fractions; null for "to taste"
     "unit": string,                         // "g", "ml", "tbsp", "tsp", "cloves", "" for pieces...
     "note": string,                         // e.g. "finely chopped", "to taste", or ""
-    "aisle": string                         // one of: Produce, Meat & fish, Dairy & eggs, Bakery, Pantry, Spices, Frozen, Drinks, Other
+    "aisle": string,                        // one of: Produce, Meat & fish, Dairy & eggs, Bakery, Pantry, Spices, Frozen, Drinks, Other
+    "swaps": [{                             // 2-3 alternatives for main ingredients (protein, dairy, carbs, fats, sweeteners); [] for salt, water, spices and the like
+      "name": string, "amount": number | null, "unit": string,
+      "effect": string                      // under 8 words: how the dish changes, e.g. "lighter, a bit tangier"
+    }]
   }],
   "steps": [{
     "text": string,                         // one clear instruction, without the timer in brackets
@@ -59,6 +63,20 @@ interface RawRecipe {
   nutrition?: RecipeDraft['nutrition'];
 }
 
+function cleanSwaps(v: unknown): SwapOption[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out = v
+    .filter((s) => s && typeof s.name === 'string' && s.name.trim())
+    .slice(0, 3)
+    .map((s) => ({
+      name: String(s.name).trim(),
+      amount: toNumber(s.amount),
+      unit: typeof s.unit === 'string' ? s.unit.trim() : '',
+      effect: typeof s.effect === 'string' ? s.effect.trim() : '',
+    }));
+  return out.length ? out : undefined;
+}
+
 function toNumber(v: unknown): number | null {
   if (typeof v === 'number' && isFinite(v)) return v;
   if (typeof v === 'string' && v.trim() && isFinite(Number(v))) return Number(v);
@@ -66,7 +84,7 @@ function toNumber(v: unknown): number | null {
 }
 
 export function cleanDraft(raw: RawRecipe): RecipeDraft {
-  if (raw.error) throw new AIError("That doesn't look like a recipe. Try pasting the ingredients and steps.", 'bad-output');
+  if (raw.error) throw new AIError('aierr.notRecipe', 'bad-output');
   const ingredients: Ingredient[] = (raw.ingredients ?? [])
     .filter((i) => i && typeof i.name === 'string' && i.name.trim())
     .map((i) => ({
@@ -75,6 +93,7 @@ export function cleanDraft(raw: RawRecipe): RecipeDraft {
       unit: typeof i.unit === 'string' ? i.unit.trim() : '',
       note: typeof i.note === 'string' ? i.note.trim() : '',
       aisle: typeof i.aisle === 'string' ? i.aisle : 'Other',
+      swaps: cleanSwaps(i.swaps),
     }));
   const steps: Step[] = (raw.steps ?? [])
     .filter((s) => s && typeof s.text === 'string' && s.text.trim())
@@ -86,7 +105,7 @@ export function cleanDraft(raw: RawRecipe): RecipeDraft {
         : [],
     }));
   if (!ingredients.length && !steps.length) {
-    throw new AIError("Couldn't find a recipe in that. Try pasting the ingredients and steps.", 'bad-output');
+    throw new AIError('aierr.notRecipe', 'bad-output');
   }
   const n = raw.nutrition;
   return {
@@ -113,7 +132,7 @@ export function cleanDraft(raw: RawRecipe): RecipeDraft {
 
 export async function extractFromText(text: string, ai: AISettings): Promise<RecipeDraft> {
   const trimmed = text.trim();
-  if (trimmed.length < 15) throw new AIError('Paste a bit more of the recipe first.', 'bad-output');
+  if (trimmed.length < 15) throw new AIError('aierr.tooShort', 'bad-output');
   const reply = await getProvider(ai).generate({
     system: systemPrompt(ai),
     prompt: `Here is the recipe text:\n\n${trimmed.slice(0, 40000)}`,
@@ -238,4 +257,69 @@ export async function extractFromLink(url: string, ai: AISettings): Promise<Reci
     draft = cleanDraft(parseJsonReply<RawRecipe>(reply));
   }
   return { ...draft, sourceUrl: url, imageUrl: page?.imageUrl ?? null };
+}
+
+// ---------- Swaps for a saved recipe ----------
+
+function langLine(ai: AISettings, sample: string): string {
+  return ai.recipeLanguage.trim()
+    ? `Write in ${ai.recipeLanguage.trim()}.`
+    : `Write in the same language as the recipe (it starts: "${sample.slice(0, 80)}").`;
+}
+
+/** Ask for 2-3 alternatives per main ingredient. Returns swaps per ingredient index. */
+export async function suggestSwaps(recipe: Recipe, ai: AISettings): Promise<(SwapOption[] | undefined)[]> {
+  const list = recipe.ingredients.map((i, n) => `${n}. ${[i.amount ?? '', i.unit, i.name].join(' ').trim()}`).join('\n');
+  const reply = await getProvider(ai).generate({
+    system: [
+      'You suggest ingredient swaps for a home cook.',
+      'For each main ingredient (protein, dairy, carbs, fats, sweeteners, main vegetables) give 2-3 realistic alternatives with amounts for the same servings.',
+      'Skip salt, water, spices and other small things (give []).',
+      'Each "effect" is under 8 words and says how the dish changes, e.g. "lighter, a bit tangier".',
+      langLine(ai, recipe.title),
+      'Reply with JSON only: {"swaps": [{"index": number, "options": [{"name": string, "amount": number | null, "unit": string, "effect": string}]}]}',
+    ].join('\n'),
+    prompt: `Recipe: ${recipe.title} (${recipe.servings} servings)\nIngredients:\n${list}`,
+  });
+  const raw = parseJsonReply<{ swaps?: { index?: unknown; options?: unknown }[] }>(reply);
+  const out: (SwapOption[] | undefined)[] = recipe.ingredients.map(() => undefined);
+  for (const s of raw.swaps ?? []) {
+    const idx = toNumber(s?.index);
+    if (idx == null || idx < 0 || idx >= out.length) continue;
+    out[idx] = cleanSwaps(s.options);
+  }
+  if (!out.some(Boolean)) throw new AIError('aierr.noSwaps', 'bad-output');
+  return out;
+}
+
+// ---------- My version ----------
+
+/** Rewrite a recipe following the cook's note, e.g. "less spicy, no mushrooms, for 1". */
+export async function makeMyVersion(recipe: Recipe, note: string, ai: AISettings): Promise<MyVersion> {
+  const reply = await getProvider(ai).generate({
+    system: [
+      'You adjust a recipe to a home cook\'s wishes. Keep everything they did not ask to change.',
+      'Keep the same number of servings unless they ask otherwise; amounts are for the recipe\'s servings.',
+      'List each change in "changes" as a short sentence (under 12 words).',
+      'Also re-estimate nutrition per serving.',
+      langLine(ai, recipe.title),
+      ai.units === 'metric' ? 'Use metric units (g / ml), tbsp and tsp.' : '',
+      'Reply with JSON only, shaped like:',
+      '{"ingredients": [{"name": string, "amount": number | null, "unit": string, "note": string, "aisle": string}], "steps": [{"text": string, "minutes": number | null, "ingredients": number[]}], "changes": string[], "nutrition": {"kcal": number, "protein": number, "carbs": number, "fat": number, "fibre": number}}',
+    ].join('\n'),
+    prompt: `My wish: ${note.trim()}\n\nRecipe (${recipe.servings} servings):\n${JSON.stringify({
+      title: recipe.title,
+      ingredients: recipe.ingredients.map(({ swaps: _s, ...i }) => i),
+      steps: recipe.steps,
+    })}`,
+  });
+  const raw = parseJsonReply<RawRecipe & { changes?: unknown }>(reply);
+  const d = cleanDraft({ ...raw, title: recipe.title, servings: recipe.servings });
+  // Keep swaps for ingredients that are still there.
+  const ingredients = d.ingredients.map((i) => {
+    const old = recipe.ingredients.find((o) => o.name.toLowerCase() === i.name.toLowerCase());
+    return old?.swaps ? { ...i, swaps: old.swaps } : i;
+  });
+  const changes = Array.isArray(raw.changes) ? raw.changes.filter((c): c is string => typeof c === 'string').slice(0, 10) : [];
+  return { note: note.trim(), ingredients, steps: d.steps, changes, nutrition: d.nutrition, createdAt: Date.now() };
 }

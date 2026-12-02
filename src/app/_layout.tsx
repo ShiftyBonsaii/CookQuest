@@ -54,6 +54,8 @@ function AppStack() {
         <Stack.Screen name="cook/[id]" options={{ gestureEnabled: false }} />
         <Stack.Screen name="settings" />
         <Stack.Screen name="account" />
+        <Stack.Screen name="product" />
+        <Stack.Screen name="scan" />
         <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
       </Stack>
     </>

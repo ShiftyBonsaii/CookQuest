@@ -33,24 +33,24 @@ export class ClaudeProvider implements AIProvider {
           : {}),
       });
       if (response.stop_reason === 'refusal') {
-        throw new AIError('Claude declined to read this text. Try pasting just the recipe part.', 'bad-output');
+        throw new AIError('aierr.declined', 'bad-output');
       }
       const text = response.content
         .filter((b): b is Anthropic.TextBlock => b.type === 'text')
         .map((b) => b.text)
         .join('');
-      if (!text) throw new AIError('Claude returned an empty answer. Try again.', 'bad-output');
+      if (!text) throw new AIError('aierr.empty', 'bad-output');
       return text;
     } catch (error) {
       if (error instanceof AIError) throw error;
       if (error instanceof Anthropic.AuthenticationError) {
-        throw new AIError('Anthropic says this Claude key is not valid.', 'bad-key');
+        throw new AIError('aierr.badClaudeKey', 'bad-key');
       } else if (error instanceof Anthropic.RateLimitError) {
-        throw new AIError('Claude is rate limited right now. Try again in a minute.', 'rate-limit');
+        throw new AIError('aierr.claudeLimit', 'rate-limit');
       } else if (error instanceof Anthropic.APIConnectionError) {
-        throw new AIError("Couldn't reach Anthropic. Check your internet connection.", 'network');
+        throw new AIError('aierr.network', 'network');
       } else if (error instanceof Anthropic.APIError) {
-        throw new AIError(`Claude returned an error (${error.status}).`, 'other');
+        throw new AIError('aierr.status', 'other', { status: error.status ?? '?' });
       }
       throw error;
     }

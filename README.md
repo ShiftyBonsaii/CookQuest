@@ -21,7 +21,21 @@ switched to the Claude API later.
 - Settings: AI key and model, recipe language and units, light/dark mode and
   accent colour.
 
-Stash, full Stats, goals/training, the shop and recaps come in later stages.
+## What's in stage 2
+
+- Stash: shopping list ("To grab") grouped by aisle, merged across recipes,
+  skips what you already have, −/+ for extra; ticking moves things into
+  "In stash". Cooking takes used amounts out of the stash (with Undo).
+- Cooked leftovers: portions left, eat-by countdown, Freeze/Thaw, one-tap
+  "Ate ½ / 1 / 1½ / All".
+- My products: save products you buy, scan barcodes on Android (looked up in
+  the free Open Food Facts database).
+- Swaps: the AI suggests 2–3 alternatives for main ingredients (in the same
+  request as extraction, or on demand for older recipes).
+- My version: tell the AI how you want a recipe; it keeps the original and
+  shows what changed.
+
+Full Stats, goals/training, the shop and recaps come in later stages.
 
 ## Getting the app
 

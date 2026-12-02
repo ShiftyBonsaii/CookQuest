@@ -1,0 +1,291 @@
+// Pure helpers for the Stash: matching ingredient names, adding recipe
+// ingredients to the shopping list, and taking used amounts out of the
+// kitchen after cooking. No React or storage here, so it's easy to test.
+
+import { formatAmount } from './quantities';
+import type { CookEntry, Ingredient, Recipe, StashItem } from './types';
+
+/** Aisles used to group the shopping list, in walking order. */
+export const AISLES = ['produce', 'bakery', 'meat', 'dairy', 'pantry', 'spices', 'frozen', 'drinks', 'other'] as const;
+export type Aisle = (typeof AISLES)[number];
+
+export function normAisle(a?: string | null): Aisle {
+  const x = (a || '').toLowerCase().trim();
+  const hit = AISLES.find((k) => x.startsWith(k));
+  return hit ?? 'other';
+}
+
+/** "Red Onions " → "red onion", so the same thing matches across recipes. */
+export function normName(name: string): string {
+  let n = name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/\(.*?\)/g, '')
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Very light singular form for English words.
+  n = n
+    .split(' ')
+    .map((w) => (w.length > 3 && w.endsWith('oes') ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+    .join(' ');
+  return n;
+}
+
+/** Convert to a base unit when we can (kg→g, l→ml). */
+export function toBase(amount: number | null, unit: string): { amount: number | null; unit: string } {
+  const u = unit.trim().toLowerCase().replace(/\.$/, '');
+  if (amount == null) return { amount, unit: u };
+  switch (u) {
+    case 'kg':
+      return { amount: amount * 1000, unit: 'g' };
+    case 'l':
+    case 'litre':
+    case 'liter':
+      return { amount: amount * 1000, unit: 'ml' };
+    case 'dl':
+      return { amount: amount * 100, unit: 'ml' };
+    case 'cl':
+      return { amount: amount * 10, unit: 'ml' };
+    case 'gram':
+    case 'grams':
+      return { amount, unit: 'g' };
+    default:
+      return { amount, unit: u };
+  }
+}
+
+/** Nicer display: 1500 g → 1.5 kg. */
+export function prettyUnit(amount: number | null, unit: string): { amount: number | null; unit: string } {
+  if (amount == null) return { amount, unit };
+  if (unit === 'g' && amount >= 1000) return { amount: amount / 1000, unit: 'kg' };
+  if (unit === 'ml' && amount >= 1000) return { amount: amount / 1000, unit: 'l' };
+  return { amount, unit };
+}
+
+export function sameThing(a: { name: string; unit: string }, b: { name: string; unit: string }): boolean {
+  return normName(a.name) === normName(b.name);
+}
+
+/** Ingredients as you'd cook them right now: My version (if on) and chosen swaps. */
+export function effectiveIngredients(r: Recipe): { list: Ingredient[]; swapped: Set<number> } {
+  const useMine = !!(r.myVersion && r.useMyVersion);
+  const base = useMine ? r.myVersion!.ingredients : r.ingredients;
+  const swapped = new Set<number>();
+  if (useMine) return { list: base, swapped };
+  const list = base.map((ing, i) => {
+    const pick = r.activeSwaps?.[String(i)];
+    const opt = pick != null ? ing.swaps?.[pick] : undefined;
+    if (!opt) return ing;
+    swapped.add(i);
+    return { ...ing, name: opt.name, amount: opt.amount, unit: opt.unit, note: undefined };
+  });
+  return { list, swapped };
+}
+
+export function stepsFor(r: Recipe) {
+  return r.myVersion && r.useMyVersion ? r.myVersion.steps : r.steps;
+}
+
+/** Find what you have in the stash for an ingredient. */
+export function findInStash(stash: StashItem[], ing: { name: string; unit: string }): StashItem | undefined {
+  return stash.find((s) => s.where === 'stash' && !s.deleted && sameThing(s, ing));
+}
+
+export interface GrabPlan {
+  /** New or changed shopping list items. */
+  items: StashItem[];
+  /** How many ingredients were skipped because you have them. */
+  skipped: number;
+  added: number;
+}
+
+/**
+ * Add a recipe's ingredients to the shopping list. Things you already have
+ * enough of are skipped; things on the list already get their amounts added.
+ */
+export function planGrab(
+  all: StashItem[],
+  recipe: Recipe,
+  ingredients: Ingredient[],
+  factor: number,
+  now: number,
+  makeId: () => string,
+): GrabPlan {
+  const items: StashItem[] = [];
+  let skipped = 0;
+  let added = 0;
+  const live = all.filter((s) => !s.deleted);
+  for (const ing of ingredients) {
+    const need = toBase(ing.amount == null ? null : ing.amount * factor, ing.unit);
+    const have = findInStash(live, ing);
+    let missing = need.amount;
+    if (have) {
+      const h = toBase(have.amount, have.unit);
+      if (need.amount == null || h.amount == null || h.unit !== need.unit) {
+        // Can't compare (e.g. "to taste" or different units): having some is enough.
+        skipped++;
+        continue;
+      }
+      missing = need.amount - h.amount;
+      if (missing <= 0.0001) {
+        skipped++;
+        continue;
+      }
+    }
+    const src = { recipeId: recipe.id, title: recipe.title };
+    const pending = items.find((x) => sameThing(x, ing)) ?? live.find((s) => s.where === 'grab' && sameThing(s, ing));
+    if (pending) {
+      const p = toBase(pending.amount, pending.unit);
+      const sameUnit = p.unit === need.unit;
+      const next: StashItem = {
+        ...pending,
+        amount: sameUnit && p.amount != null && missing != null ? p.amount + missing : p.amount ?? missing,
+        unit: sameUnit ? need.unit : p.unit,
+        sources: [...(pending.sources ?? []).filter((s) => s.recipeId !== recipe.id), src],
+        updatedAt: now,
+      };
+      const idx = items.findIndex((x) => x.id === pending.id);
+      if (idx >= 0) items[idx] = next;
+      else items.push(next);
+    } else {
+      items.push({
+        id: makeId(),
+        updatedAt: now,
+        name: ing.name,
+        amount: missing,
+        unit: need.unit,
+        aisle: normAisle(ing.aisle),
+        where: 'grab',
+        sources: [src],
+        extra: 0,
+        addedAt: now,
+      });
+    }
+    added++;
+  }
+  return { items, skipped, added };
+}
+
+/** Step for the −/+ buttons on the shopping list, by unit. */
+export function stepFor(unit: string): number {
+  const u = unit.toLowerCase();
+  if (u === 'g' || u === 'ml') return 100;
+  return 1;
+}
+
+/** Items changed by taking the used ingredients out of the stash. */
+export function planUse(all: StashItem[], used: Ingredient[], factor: number, now: number): StashItem[] {
+  const changed: StashItem[] = [];
+  for (const ing of used) {
+    const have = findInStash(all, ing);
+    if (!have) continue;
+    const h = toBase(have.amount, have.unit);
+    const n = toBase(ing.amount == null ? null : ing.amount * factor, ing.unit);
+    if (h.amount == null || n.amount == null || h.unit !== n.unit) continue;
+    const left = Math.max(0, h.amount - n.amount);
+    changed.push({
+      ...have,
+      amount: left,
+      unit: h.unit,
+      low: left <= 0 ? true : have.low,
+      deleted: left <= 0,
+      updatedAt: now,
+    });
+  }
+  return changed;
+}
+
+// ---- Cooked leftovers ----
+
+/** Days a cooked dish keeps in the fridge. */
+export const FRIDGE_DAYS = 3;
+/** Days it keeps in the freezer. */
+export const FREEZER_DAYS = 90;
+
+export function portionsLeft(c: CookEntry): number {
+  const later = (c.eats ?? []).reduce((a, e) => a + e.portions, 0);
+  return Math.max(0, Math.round((c.servingsMade - c.portionsEaten - later) * 100) / 100);
+}
+
+/** Time left before it should be eaten, in ms (negative = past). */
+export function eatByLeft(c: CookEntry, now: number): number {
+  if (c.frozen) return (c.frozenAt ?? c.cookedAt) + FREEZER_DAYS * 86400000 - now;
+  // Thawed food: one more day in the fridge from the thaw.
+  const start = c.thawedAt ? c.thawedAt - (FRIDGE_DAYS - 1) * 86400000 : c.cookedAt;
+  return start + FRIDGE_DAYS * 86400000 - now;
+}
+
+export function leftovers(cooks: CookEntry[], now: number): CookEntry[] {
+  return cooks
+    .filter((c) => !c.cleared && portionsLeft(c) > 0 && eatByLeft(c, now) > -2 * 86400000)
+    .sort((a, b) => eatByLeft(a, now) - eatByLeft(b, now));
+}
+
+/** "200 g flour", "2 onions", "milk 1 l" → amount, unit, name. */
+export function parseItemText(text: string): { name: string; amount: number | null; unit: string } {
+  const t = text.trim().replace(/,/g, '.');
+  const UNITS = 'kg|g|mg|l|ml|dl|cl|tbsp|tsp|cups?|pcs?|pieces?|cans?|packs?|ks|bal|balení';
+  const front = t.match(new RegExp(`^(\\d+(?:\\.\\d+)?)\\s*(${UNITS})?\\.?\\s+(.+)$`, 'i'));
+  if (front) return { amount: Number(front[1]), unit: (front[2] || '').toLowerCase(), name: front[3].trim() };
+  const back = t.match(new RegExp(`^(.+?)\\s+(\\d+(?:\\.\\d+)?)\\s*(${UNITS})?\\.?$`, 'i'));
+  if (back) return { amount: Number(back[2]), unit: (back[3] || '').toLowerCase(), name: back[1].trim() };
+  return { name: t, amount: null, unit: '' };
+}
+
+/** Put an item into the stash, adding to what's there when it's the same thing. */
+export function mergeIntoStash(all: StashItem[], item: { name: string; amount: number | null; unit: string; aisle: string; productId?: string | null }, now: number, makeId: () => string): StashItem {
+  const have = findInStash(all, item);
+  const add = toBase(item.amount, item.unit);
+  if (have) {
+    const h = toBase(have.amount, have.unit);
+    const sum = h.unit === add.unit && h.amount != null && add.amount != null ? h.amount + add.amount : h.amount ?? add.amount;
+    return { ...have, amount: sum, unit: h.amount != null ? h.unit : add.unit, low: false, updatedAt: now };
+  }
+  return {
+    id: makeId(),
+    updatedAt: now,
+    name: item.name,
+    amount: add.amount,
+    unit: add.unit,
+    aisle: normAisle(item.aisle),
+    where: 'stash',
+    productId: item.productId ?? null,
+    addedAt: now,
+  };
+}
+
+export function amountText(amount: number | null, unit: string): string {
+  if (amount == null) return '';
+  const p = prettyUnit(amount, unit);
+  return [formatAmount(p.amount ?? 0, p.unit) || '0', p.unit].filter(Boolean).join(' ');
+}
+
+const AISLE_WORDS: [Aisle, string[]][] = [
+  ['spices', ['salt', 'black pepper', 'cumin', 'oregano', 'basil', 'cinnamon', ' sul ', 'kmin', 'skorice', 'bazalk', 'cerny pepr']],
+  ['dairy', ['milk', 'cream', 'cheese', 'yogurt', 'yoghurt', 'butter', 'egg', 'skyr', 'mleko', 'smetan', 'syr', 'jogurt', 'maslo', 'vejce', 'tvaroh']],
+  ['meat', ['chicken', 'beef', 'pork', 'ham', 'bacon', 'fish', 'salmon', 'tuna', 'mince', 'steak', 'kure', 'hovezi', 'veprov', 'sunka', 'slanin', 'ryb', 'losos', 'maso']],
+  ['produce', ['onion', 'garlic', 'tomato', 'potato', 'carrot', 'pepper', 'apple', 'banana', 'lemon', 'salad', 'lettuce', 'spinach', 'cibul', 'cesnek', 'rajc', 'brambor', 'mrkev', 'paprik', 'jablk', 'banan', 'citron', 'salat', 'spenat', 'okurk', 'cucumber', 'melon', 'meloun']],
+  ['bakery', ['bread', 'roll', 'bun', 'tortilla', 'chleb', 'rohlik', 'housk', 'bageta']],
+  ['drinks', ['juice', 'water', 'coffee', 'tea', 'beer', 'wine', 'dzus', 'voda', 'kava', 'caj', 'pivo', 'vino']],
+  ['frozen', ['frozen', 'ice cream', 'mrazen', 'zmrzlin']],
+  ['pantry', ['pasta', 'rice', 'flour', 'sugar', 'oil', 'oats', 'beans', 'lentil', 'can', 'tomato paste', 'testovin', 'ryze', 'mouk', 'cukr', 'olej', 'vlocky', 'fazol', 'cocka']],
+];
+
+/** Best guess of the aisle for something typed by hand. */
+export function guessAisle(name: string): Aisle {
+  const n = ' ' + normName(name) + ' ';
+  for (const [aisle, words] of AISLE_WORDS) if (words.some((w) => n.includes(w))) return aisle;
+  return 'other';
+}
+
+/** How much of an ingredient you have: 'all', 'some' or 'none'. */
+export function haveStatus(stash: StashItem[], ing: Ingredient, factor: number): 'all' | 'some' | 'none' {
+  const have = findInStash(stash, ing);
+  if (!have) return 'none';
+  const h = toBase(have.amount, have.unit);
+  const need = toBase(ing.amount == null ? null : ing.amount * factor, ing.unit);
+  if (h.amount == null || need.amount == null || h.unit !== need.unit) return 'all';
+  return h.amount + 0.0001 >= need.amount ? 'all' : h.amount > 0 ? 'some' : 'none';
+}

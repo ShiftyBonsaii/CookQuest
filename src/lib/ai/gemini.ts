@@ -21,12 +21,12 @@ export async function listGeminiModels(key: string): Promise<{ flash: string[]; 
   try {
     res = await fetch(`${BASE}/models?pageSize=200`, { headers: { 'x-goog-api-key': key } });
   } catch {
-    throw new AIError("Couldn't reach Google. Check your internet connection.", 'network');
+    throw new AIError('aierr.network', 'network');
   }
   if (res.status === 400 || res.status === 401 || res.status === 403) {
-    throw new AIError('Google says this Gemini key is not valid. Copy it again from AI Studio.', 'bad-key');
+    throw new AIError('aierr.badGeminiKey', 'bad-key');
   }
-  if (!res.ok) throw new AIError(`Google returned an error (${res.status}).`, 'other');
+  if (!res.ok) throw new AIError('aierr.status', 'other', { status: res.status });
   const data = (await res.json()) as { models?: { name: string; supportedGenerationMethods?: string[] }[] };
   const ids = (data.models ?? [])
     .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
@@ -71,7 +71,7 @@ export class GeminiProvider implements AIProvider {
         if (e.kind !== 'rate-limit' && e.kind !== 'other') throw e;
       }
     }
-    throw lastError ?? new AIError('The AI is unavailable right now.');
+    throw lastError ?? new AIError('aierr.unavailable');
   }
 
   private async call(model: string, req: AIRequest): Promise<string> {
@@ -94,29 +94,29 @@ export class GeminiProvider implements AIProvider {
         body: JSON.stringify(body),
       });
     } catch {
-      throw new AIError("Couldn't reach Google. Check your internet connection.", 'network');
+      throw new AIError('aierr.network', 'network');
     }
     if (res.status === 429) {
-      throw new AIError("You've used today's free AI allowance. It resets tomorrow (or try again in a minute).", 'rate-limit');
+      throw new AIError('aierr.geminiLimit', 'rate-limit');
     }
     if (res.status === 400 || res.status === 403) {
       const text = await res.text();
       if (/API key|API_KEY|permission/i.test(text)) {
-        throw new AIError('Google says this Gemini key is not valid. Copy it again from AI Studio.', 'bad-key');
+        throw new AIError('aierr.badGeminiKey', 'bad-key');
       }
-      throw new AIError(`Gemini couldn't handle that request (${res.status}).`, 'other');
+      throw new AIError('aierr.status', 'other', { status: res.status });
     }
-    if (!res.ok) throw new AIError(`Gemini returned an error (${res.status}) for ${model}.`, 'other');
+    if (!res.ok) throw new AIError('aierr.status', 'other', { status: res.status });
     const data = (await res.json()) as {
       candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
       promptFeedback?: { blockReason?: string };
     };
     if (data.promptFeedback?.blockReason) {
-      throw new AIError('Gemini refused to read this text. Try pasting just the recipe part.', 'bad-output');
+      throw new AIError('aierr.declined', 'bad-output');
     }
     const parts = data.candidates?.[0]?.content?.parts ?? [];
     const text = parts.filter((p) => !p.thought && p.text).map((p) => p.text).join('');
-    if (!text) throw new AIError('Gemini returned an empty answer. Try again.', 'bad-output');
+    if (!text) throw new AIError('aierr.empty', 'bad-output');
     return text;
   }
 }

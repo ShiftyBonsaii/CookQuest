@@ -7,6 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Checkbox, Icon, IconButton, ProgressBar, Txt } from '../../components/ui';
 import { levelFromXp } from '../../lib/game';
 import { scaleIngredient } from '../../lib/quantities';
+import { effectiveIngredients, stepsFor } from '../../lib/stash';
+import type { StashItem } from '../../lib/types';
 import { useT } from '../../lib/i18n';
 import { useStore, type Reward } from '../../lib/store';
 import { FONT, useTheme } from '../../lib/theme';
@@ -104,7 +106,7 @@ export default function CookMode() {
   const t = useTheme();
   const tr = useT();
   const { id, servings: servingsParam } = useLocalSearchParams<{ id: string; servings?: string }>();
-  const { getRecipe, logCook, profile } = useStore();
+  const { getRecipe, logCook, profile, takeFromStash, putStash } = useStore();
   const recipe = getRecipe(id);
   const servings = Number(servingsParam) || recipe?.servings || 1;
   const [step, setStep] = useState(0);
@@ -112,6 +114,7 @@ export default function CookMode() {
   const [phase, setPhase] = useState<'cooking' | 'ate' | 'done'>('cooking');
   const [portion, setPortion] = useState(1);
   const [reward, setReward] = useState<Reward | null>(null);
+  const [usedUp, setUsedUp] = useState<StashItem[] | null>(null);
 
   if (!recipe) {
     return (
@@ -122,11 +125,14 @@ export default function CookMode() {
   }
 
   const factor = servings / recipe.servings;
-  const steps = recipe.steps.length ? recipe.steps : [{ text: tr('cook.yourWay'), minutes: null, ingredients: [] }];
+  const ings = effectiveIngredients(recipe).list;
+  const mine = !!(recipe.myVersion && recipe.useMyVersion);
+  const baseSteps = stepsFor(recipe);
+  const steps = baseSteps.length ? baseSteps : [{ text: tr('cook.yourWay'), minutes: null, ingredients: [] }];
   const total = steps.length;
   const current = steps[step];
-  const stepIngs = (current.ingredients ?? []).map((i) => ({ i, ing: recipe.ingredients[i] })).filter((x) => x.ing);
-  const kcal = recipe.nutrition?.kcal ?? null;
+  const stepIngs = (current.ingredients ?? []).map((i) => ({ i, ing: ings[i] })).filter((x) => x.ing);
+  const kcal = (mine ? recipe.myVersion?.nutrition?.kcal : recipe.nutrition?.kcal) ?? null;
 
   const exit = () => (router.canGoBack() ? router.back() : router.replace(`/recipe/${recipe.id}`));
 
@@ -188,7 +194,10 @@ export default function CookMode() {
                 servingsMade: servings,
                 portionsEaten: portion,
                 kcalPerServing: kcal,
+                emoji: recipe.emoji,
+                imageUrl: recipe.imageUrl ?? null,
               });
+              setUsedUp(takeFromStash(ings, factor));
               setReward(r);
               setPhase('done');
             }}
@@ -233,6 +242,23 @@ export default function CookMode() {
             ))}
             {left > 0 ? <Txt variant="mute">• {tr('cook.leftOver', { n: left })}</Txt> : null}
           </View>
+          {usedUp && usedUp.length ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch', backgroundColor: t.surf, borderRadius: 14, padding: 12 }}>
+              <Icon name="basket-outline" size={20} color={t.mute} />
+              <Txt variant="small" style={{ flex: 1 }}>
+                {tr('cook.usedFromStash', { n: usedUp.length })}
+              </Txt>
+              <Button
+                kind="ghost"
+                small
+                title={tr('common.undo')}
+                onPress={() => {
+                  putStash(usedUp.map((x) => ({ ...x, updatedAt: Date.now() })));
+                  setUsedUp([]);
+                }}
+              />
+            </View>
+          ) : null}
           <Button title={tr('cook.done')} onPress={() => router.dismissTo(`/recipe/${recipe.id}`)} style={{ alignSelf: 'stretch', marginTop: 10 }} />
         </ScrollView>
       </SafeAreaView>

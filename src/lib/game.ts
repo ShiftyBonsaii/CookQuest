@@ -28,6 +28,8 @@ export const REWARDS = {
   addRecipe: { xp: 10, coins: 0 },
   finishCooking: { xp: 50, coins: 30 },
   firstTimeBonus: { xp: 50, coins: 0 },
+  eatLeftover: { xp: 10, coins: 5 },
+  useUpStash: { xp: 5, coins: 0 },
 };
 
 function dayKey(ts: number): string {

@@ -4,6 +4,7 @@ import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Banner, Button, Card, Field, Input, Screen, Segmented, TopBar, Txt } from '../components/ui';
 import { listGeminiModels } from '../lib/ai/gemini';
 import { AIError, getProvider } from '../lib/ai/provider';
+import { errorText } from '../lib/ai/errors';
 import { LANGUAGES, useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { ACCENTS, isHex, useTheme } from '../lib/theme';
@@ -39,7 +40,7 @@ export default function Settings() {
       const next = { ...ai, geminiKey: geminiKey.trim(), claudeKey: claudeKey.trim(), geminiModel: model.trim(), claudeModel: claudeModel.trim() };
       saveAI(next);
       const reply = await getProvider(next).generate({ system: 'Reply with JSON only.', prompt: 'Reply with {"ok": true}' });
-      if (!reply.includes('ok')) throw new AIError('The AI answered, but not as expected.');
+      if (!reply.includes('ok')) throw new AIError('aierr.garbled');
       let detail = '';
       if (next.provider === 'gemini' && !next.geminiModel) {
         const { flash, lite } = await listGeminiModels(next.geminiKey);
@@ -51,7 +52,7 @@ export default function Settings() {
       }
       setTest({ ok: true, msg: `${tr('settings.works')}${detail}` });
     } catch (e) {
-      setTest({ ok: false, msg: e instanceof Error ? e.message : String(e) });
+      setTest({ ok: false, msg: errorText(e, tr) });
     } finally {
       setTesting(false);
     }
@@ -62,7 +63,7 @@ export default function Settings() {
       const { flash, lite } = await listGeminiModels(geminiKey.trim());
       setModels([...flash, ...lite]);
     } catch (e) {
-      setTest({ ok: false, msg: e instanceof Error ? e.message : String(e) });
+      setTest({ ok: false, msg: errorText(e, tr) });
     }
   }
 
