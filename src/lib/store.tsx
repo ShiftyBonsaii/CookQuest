@@ -1,0 +1,454 @@
+// App state: recipes, cooking log, profile (XP, coins, AI settings) and
+// device preferences. Everything is saved on the device right away, and
+// synced to Supabase in the background when you're signed in.
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Crypto from 'expo-crypto';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import type { Session } from '@supabase/supabase-js';
+import { REWARDS, levelFromXp, weeklyQuests } from './game';
+import { getSupabase, syncKind, type Kind } from './sync';
+import type { CookEntry, LocalPrefs, Profile, Recipe, RecipeDraft, SyncMeta } from './types';
+
+const KEYS = {
+  recipes: 'cq.recipes.v1',
+  cooks: 'cq.cooks.v1',
+  profile: 'cq.profile.v1',
+  prefs: 'cq.prefs.v1',
+  sync: 'cq.sync.v1',
+};
+
+const ENV_SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+const ENV_SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY ?? '';
+
+export const DEFAULT_PROFILE: Profile = {
+  id: 'me',
+  updatedAt: 0,
+  name: '',
+  xp: 0,
+  coins: 0,
+  claimedQuests: [],
+  ai: {
+    provider: 'gemini',
+    geminiKey: '',
+    geminiModel: '',
+    claudeKey: '',
+    claudeModel: 'claude-opus-5-5',
+    recipeLanguage: '',
+    units: 'metric',
+  },
+};
+
+const DEFAULT_PREFS: LocalPrefs = {
+  theme: 'system',
+  accent: '#e0522f',
+  supabaseUrl: ENV_SUPABASE_URL,
+  supabaseKey: ENV_SUPABASE_KEY,
+};
+
+interface SyncState {
+  since: Record<Kind, number>;
+  dirty: Record<Kind, string[]>;
+}
+
+const EMPTY_SYNC: SyncState = {
+  since: { recipe: 0, cook: 0, profile: 0 },
+  dirty: { recipe: [], cook: [], profile: [] },
+};
+
+export interface Reward {
+  xp: number;
+  coins: number;
+  lines: string[];
+  levelBefore: number;
+}
+
+interface Store {
+  ready: boolean;
+  recipes: Recipe[];
+  cooks: CookEntry[];
+  profile: Profile;
+  prefs: LocalPrefs;
+  // recipes
+  getRecipe(id: string): Recipe | undefined;
+  saveRecipe(draft: RecipeDraft, id?: string): Promise<{ id: string; reward: Reward | null }>;
+  deleteRecipe(id: string): void;
+  // cooking
+  logCook(entry: Omit<CookEntry, 'id' | 'updatedAt' | 'firstTime'>): Reward;
+  // profile & prefs
+  updateProfile(patch: Partial<Omit<Profile, 'id' | 'updatedAt'>>): void;
+  updatePrefs(patch: Partial<LocalPrefs>): void;
+  // drafts handed from "Add" to "Review"
+  draft: RecipeDraft | null;
+  setDraft(d: RecipeDraft | null): void;
+  // sync
+  session: Session | null;
+  syncStatus: 'off' | 'idle' | 'syncing' | 'error';
+  syncError: string | null;
+  lastSyncedAt: number | null;
+  syncNow(): Promise<void>;
+  signIn(email: string, password: string): Promise<void>;
+  signUp(email: string, password: string): Promise<'signed-in' | 'check-email'>;
+  signOut(): Promise<void>;
+}
+
+const Ctx = createContext<Store | null>(null);
+
+async function load<T>(key: string, fallback: T): Promise<T> {
+  try {
+    const raw = await AsyncStorage.getItem(key);
+    return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+async function loadList<T>(key: string): Promise<T[]> {
+  try {
+    const raw = await AsyncStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function save(key: string, value: unknown) {
+  AsyncStorage.setItem(key, JSON.stringify(value)).catch(() => {});
+}
+
+export function newId(): string {
+  return Crypto.randomUUID();
+}
+
+export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [cooks, setCooks] = useState<CookEntry[]>([]);
+  const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
+  const [prefs, setPrefs] = useState<LocalPrefs>(DEFAULT_PREFS);
+  const [draft, setDraft] = useState<RecipeDraft | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [syncStatus, setSyncStatus] = useState<Store['syncStatus']>('off');
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
+
+  // Refs mirror state so async sync code always sees the latest values.
+  const recipesRef = useRef(recipes);
+  const cooksRef = useRef(cooks);
+  const profileRef = useRef(profile);
+  const syncRef = useRef<SyncState>(EMPTY_SYNC);
+  const syncing = useRef(false);
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  recipesRef.current = recipes;
+  cooksRef.current = cooks;
+  profileRef.current = profile;
+
+  // ---- load from device ----
+  useEffect(() => {
+    (async () => {
+      const [r, c, p, pr, s] = await Promise.all([
+        loadList<Recipe>(KEYS.recipes),
+        loadList<CookEntry>(KEYS.cooks),
+        load<Profile>(KEYS.profile, DEFAULT_PROFILE),
+        load<LocalPrefs>(KEYS.prefs, DEFAULT_PREFS),
+        load<SyncState>(KEYS.sync, EMPTY_SYNC),
+      ]);
+      setRecipes(r);
+      setCooks(c);
+      setProfile({ ...DEFAULT_PROFILE, ...p, ai: { ...DEFAULT_PROFILE.ai, ...p.ai } });
+      setPrefs({
+        ...pr,
+        supabaseUrl: pr.supabaseUrl || ENV_SUPABASE_URL,
+        supabaseKey: pr.supabaseKey || ENV_SUPABASE_KEY,
+      });
+      syncRef.current = s;
+      setReady(true);
+    })();
+  }, []);
+
+  const sb = useMemo(() => getSupabase(prefs.supabaseUrl, prefs.supabaseKey), [prefs.supabaseUrl, prefs.supabaseKey]);
+
+  // ---- auth session ----
+  useEffect(() => {
+    if (!sb) {
+      setSession(null);
+      setSyncStatus('off');
+      return;
+    }
+    sb.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: sub } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => sub.subscription.unsubscribe();
+  }, [sb]);
+
+  const markDirty = useCallback((kind: Kind, id: string) => {
+    const s = syncRef.current;
+    if (!s.dirty[kind].includes(id)) {
+      syncRef.current = { ...s, dirty: { ...s.dirty, [kind]: [...s.dirty[kind], id] } };
+      save(KEYS.sync, syncRef.current);
+    }
+  }, []);
+
+  // ---- sync ----
+  const syncNow = useCallback(async () => {
+    if (!sb || !session || syncing.current) return;
+    syncing.current = true;
+    setSyncStatus('syncing');
+    try {
+      const s = syncRef.current;
+      const snap = (items: SyncMeta[]) => new Map(items.map((x) => [x.id, x.updatedAt]));
+      const snapshot: Record<Kind, Map<string, number>> = {
+        recipe: snap(recipesRef.current),
+        cook: snap(cooksRef.current),
+        profile: snap([profileRef.current]),
+      };
+      const rec = await syncKind(sb, 'recipe', recipesRef.current, s.since.recipe, new Set(s.dirty.recipe));
+      const ck = await syncKind(sb, 'cook', cooksRef.current, s.since.cook, new Set(s.dirty.cook));
+      const pr = await syncKind(sb, 'profile', [profileRef.current], s.since.profile, new Set(s.dirty.profile));
+      if (rec.pulled) {
+        recipesRef.current = rec.merged;
+        setRecipes(rec.merged);
+        save(KEYS.recipes, rec.merged);
+      }
+      if (ck.pulled) {
+        cooksRef.current = ck.merged;
+        setCooks(ck.merged);
+        save(KEYS.cooks, ck.merged);
+      }
+      const me = pr.merged.find((x) => x.id === 'me');
+      if (pr.pulled && me) {
+        const merged = { ...DEFAULT_PROFILE, ...me, ai: { ...DEFAULT_PROFILE.ai, ...me.ai } };
+        profileRef.current = merged;
+        setProfile(merged);
+        save(KEYS.profile, merged);
+      }
+      // Anything edited again while this sync ran stays dirty for next time.
+      const latest = syncRef.current;
+      const keep = (kind: Kind, items: SyncMeta[]) =>
+        latest.dirty[kind].filter((id) => {
+          if (!s.dirty[kind].includes(id)) return true;
+          const now = items.find((x) => x.id === id)?.updatedAt ?? 0;
+          return now !== snapshot[kind].get(id);
+        });
+      syncRef.current = {
+        since: { recipe: rec.newSince, cook: ck.newSince, profile: pr.newSince },
+        dirty: {
+          recipe: keep('recipe', recipesRef.current),
+          cook: keep('cook', cooksRef.current),
+          profile: keep('profile', [profileRef.current]),
+        },
+      };
+      save(KEYS.sync, syncRef.current);
+      setSyncError(null);
+      setSyncStatus('idle');
+      setLastSyncedAt(Date.now());
+    } catch (e) {
+      setSyncError(e instanceof Error ? e.message : String(e));
+      setSyncStatus('error');
+    } finally {
+      syncing.current = false;
+    }
+  }, [sb, session]);
+
+  const scheduleSync = useCallback(() => {
+    if (syncTimer.current) clearTimeout(syncTimer.current);
+    syncTimer.current = setTimeout(() => {
+      syncNow();
+    }, 1500);
+  }, [syncNow]);
+
+  // Sync on sign-in, when the app comes back to the foreground, and every 2 minutes.
+  useEffect(() => {
+    if (!ready || !session) return;
+    syncNow();
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && syncNow());
+    const iv = setInterval(syncNow, 120000);
+    return () => {
+      sub.remove();
+      clearInterval(iv);
+    };
+  }, [ready, session, syncNow]);
+
+  // ---- mutations ----
+  const writeRecipes = useCallback((next: Recipe[]) => {
+    recipesRef.current = next;
+    setRecipes(next);
+    save(KEYS.recipes, next);
+  }, []);
+
+  const writeProfile = useCallback(
+    (next: Profile) => {
+      profileRef.current = next;
+      setProfile(next);
+      save(KEYS.profile, next);
+      markDirty('profile', 'me');
+      scheduleSync();
+    },
+    [markDirty, scheduleSync],
+  );
+
+  /** Give XP/coins, auto-claim any finished weekly quests, return a summary. */
+  const grant = useCallback(
+    (base: { xp: number; coins: number; lines: string[] }, nextRecipes: Recipe[], nextCooks: CookEntry[]): Reward => {
+      const p = profileRef.current;
+      let xp = base.xp;
+      let coins = base.coins;
+      const lines = [...base.lines];
+      const claimed = [...p.claimedQuests];
+      for (const q of weeklyQuests(nextRecipes, nextCooks)) {
+        if (q.done && !claimed.includes(q.id)) {
+          claimed.push(q.id);
+          xp += q.xp;
+          coins += q.coins;
+          lines.push(`Quest done: ${q.title} (+${q.xp} XP, +${q.coins} coins)`);
+        }
+      }
+      const levelBefore = levelFromXp(p.xp).level;
+      writeProfile({
+        ...p,
+        xp: p.xp + xp,
+        coins: p.coins + coins,
+        claimedQuests: claimed.slice(-60),
+        updatedAt: Date.now(),
+      });
+      return { xp, coins, lines, levelBefore };
+    },
+    [writeProfile],
+  );
+
+  const saveRecipe = useCallback<Store['saveRecipe']>(
+    async (d, id) => {
+      const now = Date.now();
+      const existing = id ? recipesRef.current.find((r) => r.id === id) : undefined;
+      const recipe: Recipe = {
+        ...d,
+        id: existing?.id ?? newId(),
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+        deleted: false,
+      };
+      const next = existing
+        ? recipesRef.current.map((r) => (r.id === recipe.id ? recipe : r))
+        : [recipe, ...recipesRef.current];
+      writeRecipes(next);
+      markDirty('recipe', recipe.id);
+      scheduleSync();
+      const reward = existing
+        ? null
+        : grant({ ...REWARDS.addRecipe, lines: [`New recipe saved (+${REWARDS.addRecipe.xp} XP)`] }, next, cooksRef.current);
+      return { id: recipe.id, reward };
+    },
+    [writeRecipes, markDirty, scheduleSync, grant],
+  );
+
+  const deleteRecipe = useCallback(
+    (id: string) => {
+      const next = recipesRef.current.map((r) => (r.id === id ? { ...r, deleted: true, updatedAt: Date.now() } : r));
+      writeRecipes(next);
+      markDirty('recipe', id);
+      scheduleSync();
+    },
+    [writeRecipes, markDirty, scheduleSync],
+  );
+
+  const logCook = useCallback<Store['logCook']>(
+    (e) => {
+      const firstTime = !cooksRef.current.some((c) => !c.deleted && c.recipeId === e.recipeId);
+      const entry: CookEntry = { ...e, id: newId(), updatedAt: Date.now(), firstTime };
+      const next = [entry, ...cooksRef.current];
+      cooksRef.current = next;
+      setCooks(next);
+      save(KEYS.cooks, next);
+      markDirty('cook', entry.id);
+      scheduleSync();
+      const lines = [`Finished cooking (+${REWARDS.finishCooking.xp} XP, +${REWARDS.finishCooking.coins} coins)`];
+      let xp = REWARDS.finishCooking.xp;
+      if (firstTime) {
+        xp += REWARDS.firstTimeBonus.xp;
+        lines.push(`First time cooking this (+${REWARDS.firstTimeBonus.xp} XP)`);
+      }
+      return grant({ xp, coins: REWARDS.finishCooking.coins, lines }, recipesRef.current, next);
+    },
+    [markDirty, scheduleSync, grant],
+  );
+
+  const updateProfile = useCallback<Store['updateProfile']>(
+    (patch) => writeProfile({ ...profileRef.current, ...patch, updatedAt: Date.now() }),
+    [writeProfile],
+  );
+
+  const updatePrefs = useCallback<Store['updatePrefs']>((patch) => {
+    setPrefs((p) => {
+      const next = { ...p, ...patch };
+      save(KEYS.prefs, next);
+      return next;
+    });
+  }, []);
+
+  const signIn = useCallback<Store['signIn']>(
+    async (email, password) => {
+      if (!sb) throw new Error('Add your Supabase details first.');
+      const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) throw new Error(error.message);
+    },
+    [sb],
+  );
+
+  const signUp = useCallback<Store['signUp']>(
+    async (email, password) => {
+      if (!sb) throw new Error('Add your Supabase details first.');
+      const { data, error } = await sb.auth.signUp({ email: email.trim(), password });
+      if (error) throw new Error(error.message);
+      return data.session ? 'signed-in' : 'check-email';
+    },
+    [sb],
+  );
+
+  const signOut = useCallback(async () => {
+    await sb?.auth.signOut();
+    // Next sign-in (maybe a different account) starts a fresh merge.
+    syncRef.current = {
+      since: { recipe: 0, cook: 0, profile: 0 },
+      dirty: syncRef.current.dirty,
+    };
+    save(KEYS.sync, syncRef.current);
+  }, [sb]);
+
+  const visibleRecipes = useMemo(
+    () => recipes.filter((r) => !r.deleted).sort((a, b) => b.createdAt - a.createdAt),
+    [recipes],
+  );
+  const visibleCooks = useMemo(() => cooks.filter((c) => !c.deleted), [cooks]);
+
+  const value: Store = {
+    ready,
+    recipes: visibleRecipes,
+    cooks: visibleCooks,
+    profile,
+    prefs,
+    getRecipe: (id) => recipes.find((r) => r.id === id && !r.deleted),
+    saveRecipe,
+    deleteRecipe,
+    logCook,
+    updateProfile,
+    updatePrefs,
+    draft,
+    setDraft,
+    session,
+    syncStatus: !sb || !session ? 'off' : syncStatus,
+    syncError,
+    lastSyncedAt,
+    syncNow,
+    signIn,
+    signUp,
+    signOut,
+  };
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useStore(): Store {
+  const s = useContext(Ctx);
+  if (!s) throw new Error('useStore must be used inside StoreProvider');
+  return s;
+}

@@ -1,0 +1,211 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useState } from 'react';
+import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Banner, Button, Card, Field, Input, Screen, Segmented, TopBar, Txt } from '../components/ui';
+import { listGeminiModels } from '../lib/ai/gemini';
+import { AIError, getProvider } from '../lib/ai/provider';
+import { useStore } from '../lib/store';
+import { ACCENTS, isHex, useTheme } from '../lib/theme';
+import type { AIProviderName, ThemeMode } from '../lib/types';
+
+function openUrl(url: string) {
+  if (Platform.OS === 'web') window.open(url, '_blank');
+  else Linking.openURL(url);
+}
+
+export default function Settings() {
+  const t = useTheme();
+  const { section } = useLocalSearchParams<{ section?: string }>();
+  const { profile, updateProfile, prefs, updatePrefs } = useStore();
+  const ai = profile.ai;
+  const [geminiKey, setGeminiKey] = useState(ai.geminiKey);
+  const [claudeKey, setClaudeKey] = useState(ai.claudeKey);
+  const [model, setModel] = useState(ai.geminiModel);
+  const [claudeModel, setClaudeModel] = useState(ai.claudeModel);
+  const [lang, setLang] = useState(ai.recipeLanguage);
+  const [custom, setCustom] = useState(ACCENTS.some((a) => a.value === prefs.accent) ? '' : prefs.accent);
+  const [test, setTest] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [models, setModels] = useState<string[] | null>(null);
+
+  const saveAI = (patch: Partial<typeof ai>) => updateProfile({ ai: { ...profile.ai, ...patch } });
+
+  async function runTest() {
+    setTesting(true);
+    setTest(null);
+    try {
+      const next = { ...ai, geminiKey: geminiKey.trim(), claudeKey: claudeKey.trim(), geminiModel: model.trim(), claudeModel: claudeModel.trim() };
+      saveAI(next);
+      const reply = await getProvider(next).generate({ system: 'Reply with JSON only.', prompt: 'Reply with {"ok": true}' });
+      if (!reply.includes('ok')) throw new AIError('The AI answered, but not as expected.');
+      let detail = '';
+      if (next.provider === 'gemini' && !next.geminiModel) {
+        const { flash, lite } = await listGeminiModels(next.geminiKey);
+        detail = flash[0] ? ` Using ${flash[0]}${lite[0] ? `, with ${lite[0]} as backup` : ''}.` : '';
+      }
+      setTest({ ok: true, msg: `It works!${detail}` });
+    } catch (e) {
+      setTest({ ok: false, msg: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setTesting(false);
+    }
+  }
+
+  async function showModels() {
+    try {
+      const { flash, lite } = await listGeminiModels(geminiKey.trim());
+      setModels([...flash, ...lite]);
+    } catch (e) {
+      setTest({ ok: false, msg: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  const look = (
+    <Card style={{ gap: 4 }} key="look">
+      <Txt variant="title" style={{ marginBottom: 10 }}>
+        Look & colours
+      </Txt>
+      <Field label="Theme">
+        <Segmented<ThemeMode>
+          value={prefs.theme}
+          onChange={(v) => updatePrefs({ theme: v })}
+          options={[
+            { label: 'Auto', value: 'system' },
+            { label: 'Light', value: 'light' },
+            { label: 'Dark', value: 'dark' },
+          ]}
+        />
+      </Field>
+      <Field label="Accent colour">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {ACCENTS.map((a) => (
+            <Pressable
+              key={a.value}
+              accessibilityLabel={a.name}
+              onPress={() => {
+                setCustom('');
+                updatePrefs({ accent: a.value });
+              }}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                backgroundColor: a.value,
+                borderWidth: prefs.accent === a.value ? 4 : 0,
+                borderColor: t.ink,
+              }}
+            />
+          ))}
+        </View>
+      </Field>
+      <Field label="Or your own colour" hint="A hex code like #ff7a00">
+        <Input
+          value={custom}
+          onChangeText={(v) => {
+            setCustom(v);
+            if (isHex(v)) updatePrefs({ accent: v.trim() });
+          }}
+          placeholder="#ff7a00"
+          autoCapitalize="none"
+        />
+      </Field>
+    </Card>
+  );
+
+  const aiCard = (
+    <Card style={{ gap: 4 }} key="ai">
+      <Txt variant="title" style={{ marginBottom: 6 }}>
+        AI helper
+      </Txt>
+      <Txt variant="mute" style={{ marginBottom: 12 }}>
+        The AI reads recipes you paste or share. Your key is stored on your devices and in your own sync account, nowhere else.
+      </Txt>
+      <Field label="Which AI">
+        <Segmented<AIProviderName>
+          value={ai.provider}
+          onChange={(v) => saveAI({ provider: v })}
+          options={[
+            { label: 'Gemini (free)', value: 'gemini' },
+            { label: 'Claude (paid)', value: 'claude' },
+          ]}
+        />
+      </Field>
+      {ai.provider === 'gemini' ? (
+        <>
+          <Field label="Gemini API key" hint="Free: sign in with Google, press “Create API key”, copy it and paste it here.">
+            <Input
+              value={geminiKey}
+              onChangeText={setGeminiKey}
+              onBlur={() => saveAI({ geminiKey: geminiKey.trim() })}
+              placeholder="AIza…"
+              autoCapitalize="none"
+              autoCorrect={false}
+              secureTextEntry={geminiKey.length > 0 && !testing && test?.ok === true}
+            />
+          </Field>
+          <Button small kind="secondary" icon="open-outline" title="Get a free key" onPress={() => openUrl('https://aistudio.google.com/app/apikey')} style={{ alignSelf: 'flex-start', marginBottom: 12 }} />
+          <Field label="Model" hint="Leave empty and the app picks the best free model for your key.">
+            <Input value={model} onChangeText={setModel} onBlur={() => saveAI({ geminiModel: model.trim() })} placeholder="Automatic" autoCapitalize="none" />
+          </Field>
+          {models ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+              {models.map((m) => (
+                <Button
+                  key={m}
+                  small
+                  kind="secondary"
+                  title={m}
+                  onPress={() => {
+                    setModel(m);
+                    saveAI({ geminiModel: m });
+                  }}
+                />
+              ))}
+            </View>
+          ) : geminiKey ? (
+            <Button small kind="ghost" title="Show available models" onPress={showModels} style={{ alignSelf: 'flex-start', marginBottom: 8 }} />
+          ) : null}
+        </>
+      ) : (
+        <>
+          <Field label="Claude API key" hint="From platform.claude.com → API keys. This is pay-as-you-go.">
+            <Input value={claudeKey} onChangeText={setClaudeKey} onBlur={() => saveAI({ claudeKey: claudeKey.trim() })} placeholder="sk-ant-…" autoCapitalize="none" autoCorrect={false} />
+          </Field>
+          <Field label="Model">
+            <Input value={claudeModel} onChangeText={setClaudeModel} onBlur={() => saveAI({ claudeModel: claudeModel.trim() })} autoCapitalize="none" />
+          </Field>
+        </>
+      )}
+      <Field label="Recipe language" hint="Leave empty to keep each recipe in its own language, or type e.g. English or Czech.">
+        <Input value={lang} onChangeText={setLang} onBlur={() => saveAI({ recipeLanguage: lang.trim() })} placeholder="Same as the recipe" />
+      </Field>
+      <Field label="Units">
+        <Segmented
+          value={ai.units}
+          onChange={(v) => saveAI({ units: v })}
+          options={[
+            { label: 'Metric (g, ml)', value: 'metric' },
+            { label: 'As written', value: 'as-written' },
+          ]}
+        />
+      </Field>
+      {test ? <Banner kind={test.ok ? 'info' : 'error'} text={test.msg} /> : null}
+      <Button title="Save & test" icon="flash-outline" loading={testing} onPress={runTest} />
+    </Card>
+  );
+
+  return (
+    <Screen edges={['top', 'bottom']} scroll={false}>
+      <TopBar title="Settings" onBack={() => (router.canGoBack() ? router.back() : router.replace('/me'))} />
+      <SettingsScroll>{section === 'look' ? [look, aiCard] : [aiCard, look]}</SettingsScroll>
+    </Screen>
+  );
+}
+
+function SettingsScroll({ children }: { children: React.ReactNode }) {
+  return (
+    <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 4, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
+  );
+}

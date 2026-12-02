@@ -1,0 +1,79 @@
+import {
+  Nunito_500Medium,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_800ExtraBold,
+  Nunito_900Black,
+  useFonts,
+} from '@expo-google-fonts/nunito';
+import { Stack, router } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import React, { useEffect } from 'react';
+import { Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
+import { StoreProvider, useStore } from '../lib/store';
+import { ThemeProvider, useTheme } from '../lib/theme';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+/** When another app shares a link or text to us, open "Add a recipe" with it. */
+function ShareHandler() {
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntentContext();
+  const { ready } = useStore();
+  useEffect(() => {
+    if (!ready || !hasShareIntent) return;
+    const text = shareIntent.webUrl || shareIntent.text || '';
+    resetShareIntent();
+    if (text) router.push({ pathname: '/add', params: { shared: text } });
+  }, [ready, hasShareIntent, shareIntent, resetShareIntent]);
+  return null;
+}
+
+function AppStack() {
+  const t = useTheme();
+  const { ready } = useStore();
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+  if (!ready) return null;
+  return (
+    <>
+      <StatusBar style={t.dark ? 'light' : 'dark'} />
+      {Platform.OS !== 'web' ? <ShareHandler /> : null}
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="add" />
+        <Stack.Screen name="review" />
+        <Stack.Screen name="recipe/[id]" />
+        <Stack.Screen name="cook/[id]" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="account" />
+      </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    Nunito_500Medium,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+    Nunito_900Black,
+  });
+  if (!fontsLoaded) return null;
+  const app = (
+    <StoreProvider>
+      <ThemeProvider>
+        <AppStack />
+      </ThemeProvider>
+    </StoreProvider>
+  );
+  return (
+    <SafeAreaProvider>
+      {Platform.OS === 'web' ? app : <ShareIntentProvider>{app}</ShareIntentProvider>}
+    </SafeAreaProvider>
+  );
+}
