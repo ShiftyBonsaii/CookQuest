@@ -6,6 +6,8 @@ import {
   Nunito_900Black,
   useFonts,
 } from '@expo-google-fonts/nunito';
+import { PixelifySans_400Regular, PixelifySans_500Medium, PixelifySans_600SemiBold, PixelifySans_700Bold } from '@expo-google-fonts/pixelify-sans';
+import { Righteous_400Regular } from '@expo-google-fonts/righteous';
 import { Stack, router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -15,6 +17,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
 import { StoreProvider, useStore } from '../lib/store';
 import { ThemeProvider, useTheme } from '../lib/theme';
+import { HealthSync } from '../components/HealthSync';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -46,6 +49,7 @@ function AppStack() {
     <>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
       {Platform.OS !== 'web' ? <ShareHandler /> : null}
+      <HealthSync />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="add" />
@@ -60,6 +64,8 @@ function AppStack() {
         <Stack.Screen name="workout" />
         <Stack.Screen name="about" />
         <Stack.Screen name="eat-out" />
+        <Stack.Screen name="shop" />
+        <Stack.Screen name="recap" options={{ gestureEnabled: false }} />
         <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
       </Stack>
     </>
@@ -73,6 +79,11 @@ export default function RootLayout() {
     Nunito_700Bold,
     Nunito_800ExtraBold,
     Nunito_900Black,
+    PixelifySans_400Regular,
+    PixelifySans_500Medium,
+    PixelifySans_600SemiBold,
+    PixelifySans_700Bold,
+    Righteous_400Regular,
   });
   if (!fontsLoaded) return null;
   const app = (

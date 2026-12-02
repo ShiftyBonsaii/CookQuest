@@ -5,9 +5,10 @@ import { Button, Field, Input, Screen, TopBar, Txt } from '../components/ui';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import type { AboutMe } from '../lib/types';
+import { withSection } from '../lib/theme';
 
 /** What the AI should know about you (diet, allergies, dislikes, kitchen). */
-export default function AboutScreen() {
+function AboutScreen() {
   const tr = useT();
   const { profile, updateProfile } = useStore();
   const [about, setAbout] = useState<AboutMe>(profile.about);
@@ -45,3 +46,5 @@ export default function AboutScreen() {
     </Screen>
   );
 }
+
+export default withSection('me', AboutScreen);

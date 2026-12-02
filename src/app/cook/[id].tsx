@@ -5,13 +5,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Checkbox, Icon, IconButton, ProgressBar, Txt } from '../../components/ui';
+import { Confetti } from '../../components/Confetti';
 import { levelFromXp } from '../../lib/game';
+import { playBell } from '../../lib/sound';
 import { scaleIngredient } from '../../lib/quantities';
 import { effectiveIngredients, stepsFor } from '../../lib/stash';
 import type { StashItem } from '../../lib/types';
 import { useT } from '../../lib/i18n';
 import { useStore, type Reward } from '../../lib/store';
-import { FONT, useTheme } from '../../lib/theme';
+import { useTheme, withSection } from '../../lib/theme';
 
 function KeepAwake() {
   useKeepAwake();
@@ -27,6 +29,8 @@ function fmt(sec: number) {
 function Timer({ minutes }: { minutes: number }) {
   const t = useTheme();
   const tr = useT();
+  const { profile } = useStore();
+  const bell = profile.shop.timerSound === 'bell' && profile.shop.owned.includes('sound.bell');
   const total = Math.round(minutes * 60);
   const [left, setLeft] = useState(total);
   const [running, setRunning] = useState(false);
@@ -44,6 +48,7 @@ function Timer({ minutes }: { minutes: number }) {
       setLeft(remaining);
       if (remaining === 0) {
         setRunning(false);
+        if (bell) playBell();
         if (Platform.OS !== 'web') {
           Vibration.vibrate([0, 500, 300, 500, 300, 500]);
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -51,7 +56,7 @@ function Timer({ minutes }: { minutes: number }) {
       }
     }, 500);
     return () => clearInterval(iv);
-  }, [running]);
+  }, [running, bell]);
 
   const done = left === 0;
   const started = left !== total;
@@ -80,7 +85,7 @@ function Timer({ minutes }: { minutes: number }) {
         }}
       >
         <Icon name={done ? 'alarm' : running ? 'pause' : 'timer-outline'} size={20} color={done ? '#fff' : t.ink} />
-        <Text style={{ fontFamily: FONT.heavy, fontSize: 16, color: done ? '#fff' : t.ink }}>
+        <Text style={{ fontFamily: t.font.heavy, fontSize: 16, color: done ? '#fff' : t.ink }}>
           {done
             ? tr('cook.timerDone')
             : running
@@ -102,7 +107,7 @@ const PORTIONS = [
   { label: 'cook.seconds', value: 2, sub: 'cook.two' },
 ] as const;
 
-export default function CookMode() {
+function CookMode() {
   const t = useTheme();
   const tr = useT();
   const { id, servings: servingsParam } = useLocalSearchParams<{ id: string; servings?: string }>();
@@ -221,11 +226,11 @@ export default function CookMode() {
           </Txt>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ backgroundColor: t.accSoft, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 12, alignItems: 'center' }}>
-              <Text style={{ fontFamily: FONT.black, fontSize: 26, color: t.xp }}>+{reward.xp}</Text>
+              <Text style={{ fontFamily: t.font.black, fontSize: 26, color: t.xp }}>+{reward.xp}</Text>
               <Txt variant="small">XP</Txt>
             </View>
             <View style={{ backgroundColor: t.goldSoft, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 12, alignItems: 'center' }}>
-              <Text style={{ fontFamily: FONT.black, fontSize: 26, color: t.gold }}>+{reward.coins}</Text>
+              <Text style={{ fontFamily: t.font.black, fontSize: 26, color: t.gold }}>+{reward.coins}</Text>
               <Txt variant="small">{tr('game.coins')}</Txt>
             </View>
           </View>
@@ -262,6 +267,7 @@ export default function CookMode() {
           ) : null}
           <Button title={tr('cook.done')} onPress={() => router.dismissTo(`/recipe/${recipe.id}`)} style={{ alignSelf: 'stretch', marginTop: 10 }} />
         </ScrollView>
+        {profile.shop.confetti && profile.shop.owned.includes('confetti') ? <Confetti /> : null}
       </SafeAreaView>
     );
   }
@@ -277,7 +283,7 @@ export default function CookMode() {
           </Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.accSoft, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 }}>
             <Icon name="sunny-outline" size={16} color={t.acc} />
-            <Text style={{ fontFamily: FONT.bold, fontSize: 12, color: t.accDark }}>{tr('cook.awake')}</Text>
+            <Text style={{ fontFamily: t.font.bold, fontSize: 12, color: t.accDark }}>{tr('cook.awake')}</Text>
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 18, marginTop: 14 }}>
@@ -286,11 +292,11 @@ export default function CookMode() {
           ))}
         </View>
         <ScrollView contentContainerStyle={{ padding: 18, gap: 18 }}>
-          <Txt style={{ fontFamily: FONT.heavy, fontSize: 26, lineHeight: 34 }}>{current.text}</Txt>
+          <Txt style={{ fontFamily: t.font.heavy, fontSize: 26, lineHeight: 34 }}>{current.text}</Txt>
           {current.minutes ? <Timer key={step} minutes={current.minutes} /> : null}
           {stepIngs.length ? (
             <View>
-              <Txt variant="small" style={{ fontFamily: FONT.bold, marginBottom: 4 }}>
+              <Txt variant="small" style={{ fontFamily: t.font.bold, marginBottom: 4 }}>
                 {tr('cook.tick')}
               </Txt>
               {stepIngs.map(({ i, ing }) => {
@@ -298,7 +304,7 @@ export default function CookMode() {
                 return (
                   <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1.5, borderBottomColor: t.line }}>
                     <Checkbox checked={!!ticked[k]} onChange={() => setTicked((s) => ({ ...s, [k]: !s[k] }))} />
-                    <Txt style={{ flex: 1, fontFamily: FONT.bold, opacity: ticked[k] ? 0.5 : 1 }}>{ing.name}</Txt>
+                    <Txt style={{ flex: 1, fontFamily: t.font.bold, opacity: ticked[k] ? 0.5 : 1 }}>{ing.name}</Txt>
                     <Txt variant="small">{scaleIngredient(ing, factor)}</Txt>
                   </View>
                 );
@@ -319,3 +325,5 @@ export default function CookMode() {
     </SafeAreaView>
   );
 }
+
+export default withSection('recipes', CookMode);

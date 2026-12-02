@@ -171,6 +171,24 @@ export interface AboutMe {
   kitchen: string;
 }
 
+export type StyleId = 'classic' | 'pixel' | 'diner';
+export type Section = 'recipes' | 'stash' | 'stats' | 'me';
+
+/** What you bought in the shop and what you're using. */
+export interface ShopState {
+  owned: string[];
+  appStyle: StyleId;
+  /** Per-section style; missing = same as the whole app. */
+  sectionStyles: Partial<Record<Section, StyleId>>;
+  /** Picture frame id, or null. */
+  frame: string | null;
+  /** Title shown under your name (item id), or null for your level title. */
+  title: string | null;
+  confetti: boolean;
+  timerSound: 'beep' | 'bell';
+  recapStyle: 'classic' | 'comic';
+}
+
 /** Game progress + preferences that follow you across devices. */
 export interface Profile extends SyncMeta {
   name: string;
@@ -184,6 +202,7 @@ export interface Profile extends SyncMeta {
   body: Body;
   goal: Goal;
   about: AboutMe;
+  shop: ShopState;
 }
 
 export type OutPlace = 'restaurant' | 'fastfood' | 'cafe' | 'takeaway' | 'snack';
@@ -202,6 +221,9 @@ export interface LogEntry extends SyncMeta {
   minutes?: number;
   effort?: 'easy' | 'medium' | 'hard';
   kcalBurned?: number;
+  /** 'health' when it came from Health Connect. */
+  source?: 'manual' | 'health';
+  title?: string;
 }
 
 export type AIProviderName = 'gemini' | 'claude';
@@ -228,6 +250,8 @@ export interface LocalPrefs {
   language: 'system' | 'en' | 'cs';
   /** Set once the welcome introduction has been seen. */
   seenIntro: boolean;
+  /** Import workouts from Android Health Connect on this device. */
+  healthConnect?: boolean;
   supabaseUrl: string;
   supabaseKey: string;
 }

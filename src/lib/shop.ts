@@ -1,0 +1,107 @@
+// Coins shop, badges and unlocks. Badges are worked out from your data, so
+// nothing extra needs saving; bought items are stored in profile.shop.
+
+import { addDays, dayStart } from './goals';
+import { levelFromXp, titleForLevel } from './game';
+import type { TKey } from './i18n';
+import type { CookEntry, LogEntry, Profile, Recipe } from './types';
+
+export type ItemKind = 'style' | 'frame' | 'title' | 'confetti' | 'sound' | 'recap';
+
+export interface ShopItem {
+  id: string;
+  kind: ItemKind;
+  /** Price in coins. Items without a price are earned with a badge or level. */
+  price?: number;
+  /** Badge or level that unlocks it for free. */
+  earnedBy?: BadgeId;
+  icon: string;
+}
+
+export const ITEMS: ShopItem[] = [
+  { id: 'style.pixel', kind: 'style', price: 800, icon: '🏰' },
+  { id: 'style.diner', kind: 'style', price: 600, icon: '🥤' },
+  { id: 'frame.chef', kind: 'frame', price: 200, icon: '👨‍🍳' },
+  { id: 'confetti', kind: 'confetti', price: 150, icon: '🎊' },
+  { id: 'sound.bell', kind: 'sound', price: 100, icon: '🔔' },
+  { id: 'recap.comic', kind: 'recap', price: 250, icon: '💥' },
+  { id: 'title.dragon', kind: 'title', price: 300, icon: '🐉' },
+  // Earned, not bought
+  { id: 'frame.gold', kind: 'frame', earnedBy: 'level-5', icon: '⭐' },
+  { id: 'frame.leaf', kind: 'frame', earnedBy: 'zero-waste', icon: '🌿' },
+  { id: 'title.loyal', kind: 'title', earnedBy: 'master', icon: '🍝' },
+  { id: 'title.fire', kind: 'title', earnedBy: 'streak-5', icon: '🔥' },
+  { id: 'title.homebody', kind: 'title', earnedBy: 'no-fastfood', icon: '🏠' },
+];
+
+export const FRAME_COLOURS: Record<string, string> = {
+  'frame.chef': '#ffffff',
+  'frame.gold': '#e8b923',
+  'frame.leaf': '#3aa55d',
+};
+
+export type BadgeId = 'first-cook' | 'streak-5' | 'zero-waste' | 'recipes-10' | 'master' | 'no-fastfood' | 'level-5';
+export const BADGES: { id: BadgeId; icon: string; colour: string }[] = [
+  { id: 'first-cook', icon: '🍳', colour: '#e0522f' },
+  { id: 'streak-5', icon: '🔥', colour: '#f08a00' },
+  { id: 'zero-waste', icon: '🌿', colour: '#2fb14a' },
+  { id: 'recipes-10', icon: '📚', colour: '#7a4ee0' },
+  { id: 'master', icon: '🏆', colour: '#d99613' },
+  { id: 'no-fastfood', icon: '🥦', colour: '#1f6fb2' },
+  { id: 'level-5', icon: '⭐', colour: '#c2410c' },
+];
+
+/** Longest run of cooking days, allowing one rest day in between. */
+function longestStreak(cooks: CookEntry[]): number {
+  const days = [...new Set(cooks.map((c) => dayStart(c.cookedAt)))].sort((a, b) => a - b);
+  let best = 0;
+  let run = 0;
+  let prev = -Infinity;
+  for (const d of days) {
+    run = d - prev <= 2 * 86400000 + 3600000 ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = d;
+  }
+  return best;
+}
+
+export function earnedBadges(p: Profile, recipes: Recipe[], cooks: CookEntry[], logs: LogEntry[], now = Date.now()): Set<BadgeId> {
+  const out = new Set<BadgeId>();
+  if (cooks.length) out.add('first-cook');
+  if (longestStreak(cooks) >= 5) out.add('streak-5');
+  const leftoverPortions = cooks.reduce((s, c) => s + (c.eats ?? []).reduce((a, e) => a + e.portions, 0), 0);
+  if (leftoverPortions >= 5) out.add('zero-waste');
+  if (recipes.length >= 10) out.add('recipes-10');
+  const counts = new Map<string, number>();
+  cooks.forEach((c) => counts.set(c.recipeId, (counts.get(c.recipeId) ?? 0) + 1));
+  if ([...counts.values()].some((n) => n >= 5)) out.add('master');
+  if (levelFromXp(p.xp).level >= 5) out.add('level-5');
+  // A finished week (Mon-Sun) with 3+ home cooks and no fast food.
+  const monday = (ts: number) => {
+    const d = dayStart(ts);
+    return addDays(d, -((new Date(d).getDay() + 6) % 7));
+  };
+  const thisWeek = monday(now);
+  const weeks = new Set(cooks.map((c) => monday(c.cookedAt)).filter((w) => w < thisWeek));
+  for (const w of weeks) {
+    const end = addDays(w, 7);
+    const home = cooks.filter((c) => c.cookedAt >= w && c.cookedAt < end).length;
+    const fast = logs.some((l) => l.type === 'out' && l.place === 'fastfood' && l.at >= w && l.at < end);
+    if (home >= 3 && !fast) {
+      out.add('no-fastfood');
+      break;
+    }
+  }
+  return out;
+}
+
+export function owns(p: Profile, item: ShopItem, badges: Set<BadgeId>): boolean {
+  return p.shop.owned.includes(item.id) || (!!item.earnedBy && badges.has(item.earnedBy));
+}
+
+/** Title under your name: a chosen title item, or the one for your level. */
+export function displayTitle(p: Profile, badges: Set<BadgeId>): TKey {
+  const item = ITEMS.find((i) => i.id === p.shop.title);
+  if (item && owns(p, item, badges)) return `item.${item.id}` as TKey;
+  return titleForLevel(levelFromXp(p.xp).level);
+}

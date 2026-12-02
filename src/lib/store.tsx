@@ -48,6 +48,7 @@ export const DEFAULT_PROFILE: Profile = {
   body: { sex: '', age: null, heightCm: null, weightKg: null },
   goal: { type: 'keep', ownText: '', ownReading: null, strict: 'balanced', training: [], daysPerWeek: 3 },
   about: { diet: '', allergies: '', dislikes: '', kitchen: '' },
+  shop: { owned: [], appStyle: 'classic', sectionStyles: {}, frame: null, title: null, confetti: false, timerSound: 'beep', recapStyle: 'classic' },
 };
 
 /** Fill in fields that older saves (or other devices on older versions) don't have. */
@@ -60,6 +61,7 @@ function withDefaults(p: Partial<Profile>): Profile {
     body: { ...d.body, ...p.body },
     goal: { ...d.goal, ...p.goal },
     about: { ...d.about, ...p.about },
+    shop: { ...d.shop, ...p.shop },
   } as Profile;
 }
 
@@ -117,6 +119,8 @@ interface Store {
   logs: LogEntry[];
   putLog(entry: LogEntry): void;
   removeLog(id: string): void;
+  /** Add logs from Health Connect, skipping ones already imported (or deleted). Returns how many were new. */
+  importLogs(entries: LogEntry[]): number;
   /** Eat leftover portions later: logs it and gives a little XP. */
   eatLeftover(id: string, portions: number): Reward;
   // cooking
@@ -538,6 +542,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [markDirty, scheduleSync],
   );
 
+  const importLogs = useCallback<Store['importLogs']>(
+    (entries) => {
+      const known = new Set(logsRef.current.map((l) => l.id));
+      const fresh = entries.filter((e) => !known.has(e.id));
+      if (!fresh.length) return 0;
+      const next = [...fresh, ...logsRef.current];
+      logsRef.current = next;
+      setLogs(next);
+      save(KEYS.logs, next);
+      fresh.forEach((e) => markDirty('log', e.id));
+      scheduleSync();
+      return fresh.length;
+    },
+    [markDirty, scheduleSync],
+  );
+
   const removeLog = useCallback<Store['removeLog']>(
     (id) => {
       const l = logsRef.current.find((x) => x.id === id);
@@ -678,6 +698,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     logs: visibleLogs,
     putLog,
     removeLog,
+    importLogs,
     logCook,
     updateProfile,
     updatePrefs,

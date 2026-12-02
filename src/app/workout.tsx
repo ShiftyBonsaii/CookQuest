@@ -5,12 +5,12 @@ import { Button, Card, Chip, Icon, Screen, Segmented, Stepper, TopBar, Txt } fro
 import { SPORTS, addDays, workoutKcal } from '../lib/goals';
 import { useT } from '../lib/i18n';
 import { newId, useStore } from '../lib/store';
-import { useTheme } from '../lib/theme';
+import { useTheme, withSection } from '../lib/theme';
 
 type Effort = 'easy' | 'medium' | 'hard';
 
 /** Log a workout by hand. The calories burned are estimated from type, time and effort. */
-export default function WorkoutScreen() {
+function WorkoutScreen() {
   const t = useTheme();
   const tr = useT();
   const { profile, logs, putLog, removeLog } = useStore();
@@ -111,3 +111,5 @@ export default function WorkoutScreen() {
     </Screen>
   );
 }
+
+export default withSection('stats', WorkoutScreen);

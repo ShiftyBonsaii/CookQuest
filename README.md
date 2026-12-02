@@ -48,7 +48,14 @@ switched to the Claude API later.
 - Me: profile picture, About me (diet, allergies, dislikes, kitchen). The AI
   uses your goal and About me for swaps, My version and new recipes.
 
-The shop, styles, recaps and Health Connect come in stage 4.
+## What's in stage 4
+
+- Coins shop: full app styles (Pixel medieval, Retro diner) for the whole app
+  or per section, plus extras (picture frame, confetti, bell timer sound,
+  comic recaps, a title). Badges unlock more frames and titles for free.
+- Recaps: Wrapped-style monthly and yearly summaries, shareable as text.
+- Health Connect (Android): imports workouts and calories from your watch,
+  Strava, Samsung Health and others.
 
 ## Getting the app
 

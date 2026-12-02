@@ -7,13 +7,13 @@ import { estimateMeal } from '../lib/ai/food';
 import { addDays } from '../lib/goals';
 import { useLang, useT } from '../lib/i18n';
 import { newId, useStore } from '../lib/store';
-import { useTheme } from '../lib/theme';
+import { useTheme, withSection } from '../lib/theme';
 import type { Nutrition, OutPlace } from '../lib/types';
 
 const PLACES: OutPlace[] = ['restaurant', 'fastfood', 'cafe', 'takeaway', 'snack'];
 
 /** Log food you didn't cook: AI estimates the calories and adds a playful line. */
-export default function EatOutScreen() {
+function EatOutScreen() {
   const t = useTheme();
   const tr = useT();
   const lang = useLang();
@@ -129,3 +129,5 @@ export default function EatOutScreen() {
     </Screen>
   );
 }
+
+export default withSection('stats', EatOutScreen);

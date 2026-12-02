@@ -6,7 +6,7 @@ import { Banner, Button, Card, Field, Icon, IconButton, Input, Screen, Stepper, 
 import { formatAmount, parseAmount } from '../lib/quantities';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
-import { useTheme } from '../lib/theme';
+import { useTheme, withSection } from '../lib/theme';
 import type { RecipeDraft } from '../lib/types';
 
 interface IngRow {
@@ -28,7 +28,7 @@ interface StepRow {
 let k = 0;
 const key = () => String(++k);
 
-export default function Review() {
+function Review() {
   const t = useTheme();
   const tr = useT();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -255,3 +255,5 @@ function ScrollArea({ children }: { children: React.ReactNode }) {
     </ScrollView>
   );
 }
+
+export default withSection('recipes', Review);

@@ -17,7 +17,7 @@ import {
   portionsLeft,
   stepFor,
 } from '../../lib/stash';
-import { FONT, useTheme } from '../../lib/theme';
+import { useTheme, withSection } from '../../lib/theme';
 import type { CookEntry, StashItem } from '../../lib/types';
 
 type Tab = 'grab' | 'stash' | 'products';
@@ -73,7 +73,7 @@ function CookedCard({ c, onReward }: { c: CookEntry; onReward: (text: string) =>
           </Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Icon name={c.frozen ? 'snow' : 'time-outline'} size={14} color={c.frozen ? '#3b82c4' : colour} />
-            <Txt variant="small" style={{ color: c.frozen ? '#3b82c4' : colour, fontFamily: FONT.bold }}>
+            <Txt variant="small" style={{ color: c.frozen ? '#3b82c4' : colour, fontFamily: t.font.bold }}>
               {c.frozen ? tr('cooked.frozen', { left: eatByText(ms, tr) }) : eatByText(ms, tr)}
             </Txt>
           </View>
@@ -93,7 +93,7 @@ function CookedCard({ c, onReward }: { c: CookEntry; onReward: (text: string) =>
       </View>
       {!c.frozen ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <Txt variant="small" style={{ fontFamily: FONT.bold, marginRight: 2 }}>
+          <Txt variant="small" style={{ fontFamily: t.font.bold, marginRight: 2 }}>
             {tr('cooked.ateLabel')}
           </Txt>
           {EAT_OPTIONS.filter((o) => o.value < left).map((o) => (
@@ -154,7 +154,7 @@ function SmallBtn({ icon, label, onPress, active }: { icon: React.ComponentProps
   );
 }
 
-export default function StashScreen() {
+function StashScreen() {
   const t = useTheme();
   const tr = useT();
   const { cooks, stash, putStash, removeStash, products } = useStore();
@@ -196,7 +196,7 @@ export default function StashScreen() {
   return (
     <Screen scroll>
       <Txt variant="h1" style={{ marginBottom: 12 }}>
-        {tr('stash.title')}
+        {tr(t.title('stash'))}
       </Txt>
 
       {cooked.length ? (
@@ -237,7 +237,7 @@ export default function StashScreen() {
           ) : (
             groupByAisle(grab).map((g) => (
               <View key={g.aisle} style={{ gap: 2 }}>
-                <Txt variant="small" style={{ fontFamily: FONT.heavy, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                <Txt variant="small" style={{ fontFamily: t.font.heavy, textTransform: 'uppercase', letterSpacing: 0.6 }}>
                   {tr(`aisle.${g.aisle}`)}
                 </Txt>
                 {g.items.map((x) => {
@@ -246,7 +246,7 @@ export default function StashScreen() {
                     <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1.5, borderBottomColor: t.line }}>
                       <Checkbox checked={false} onChange={() => tickGrab(x)} />
                       <View style={{ flex: 1 }}>
-                        <Txt style={{ fontFamily: FONT.bold }}>{x.name}</Txt>
+                        <Txt style={{ fontFamily: t.font.bold }}>{x.name}</Txt>
                         <Txt variant="small" numberOfLines={1}>
                           {[amountText(x.amount, x.unit), x.extra ? tr('stash.extra', { n: amountText(x.extra, x.unit) || String(x.extra) }) : '', x.sources?.map((s) => s.title).join(', ')]
                             .filter(Boolean)
@@ -286,7 +286,7 @@ export default function StashScreen() {
           ) : (
             groupByAisle(have).map((g) => (
               <View key={g.aisle} style={{ gap: 2 }}>
-                <Txt variant="small" style={{ fontFamily: FONT.heavy, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                <Txt variant="small" style={{ fontFamily: t.font.heavy, textTransform: 'uppercase', letterSpacing: 0.6 }}>
                   {tr(`aisle.${g.aisle}`)}
                 </Txt>
                 {g.items.map((x) => {
@@ -294,8 +294,8 @@ export default function StashScreen() {
                   return (
                     <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, borderBottomWidth: 1.5, borderBottomColor: t.line }}>
                       <View style={{ flex: 1 }}>
-                        <Txt style={{ fontFamily: FONT.bold }}>{x.name}</Txt>
-                        <Txt variant="small" style={x.low ? { color: t.gold, fontFamily: FONT.bold } : undefined}>
+                        <Txt style={{ fontFamily: t.font.bold }}>{x.name}</Txt>
+                        <Txt variant="small" style={x.low ? { color: t.gold, fontFamily: t.font.bold } : undefined}>
                           {[amountText(x.amount, x.unit), x.low ? tr('stash.low') : ''].filter(Boolean).join(' · ') || tr('stash.some')}
                         </Txt>
                       </View>
@@ -375,3 +375,5 @@ export default function StashScreen() {
     </Screen>
   );
 }
+
+export default withSection('stash', StashScreen);

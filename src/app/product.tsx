@@ -7,9 +7,10 @@ import { useT } from '../lib/i18n';
 import { parseAmount } from '../lib/quantities';
 import { AISLES, normAisle, type Aisle } from '../lib/stash';
 import { newId, useStore } from '../lib/store';
+import { withSection } from '../lib/theme';
 
 /** Add or edit one of "My products". Opened with ?barcode= after a scan. */
-export default function ProductScreen() {
+function ProductScreen() {
   const tr = useT();
   const { id, barcode } = useLocalSearchParams<{ id?: string; barcode?: string }>();
   const { products, putProduct, removeProduct } = useStore();
@@ -152,3 +153,5 @@ export default function ProductScreen() {
     </Screen>
   );
 }
+
+export default withSection('stash', ProductScreen);

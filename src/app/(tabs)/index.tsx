@@ -5,9 +5,9 @@ import { GameHeader, Quests, RecipeArt } from '../../components/game';
 import { Banner, Button, Card, Chip, Icon, Input, Screen, Txt } from '../../components/ui';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
-import { useTheme } from '../../lib/theme';
+import { useTheme, withSection } from '../../lib/theme';
 
-export default function RecipesScreen() {
+function RecipesScreen() {
   const t = useTheme();
   const tr = useT();
   const { recipes, profile } = useStore();
@@ -51,7 +51,7 @@ export default function RecipesScreen() {
     >
       <GameHeader />
       <Txt variant="h1" style={{ marginTop: 8, marginBottom: 12 }}>
-        {tr('recipes.title')}
+        {tr(t.title('recipes'))}
       </Txt>
       {noKey ? (
         <Banner
@@ -122,3 +122,5 @@ export default function RecipesScreen() {
     </Screen>
   );
 }
+
+export default withSection('recipes', RecipesScreen);

@@ -1,14 +1,68 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { View } from 'react-native';
-import { Banner, Button, Card, Chip, Input, Option, Screen, Segmented, Stepper, TopBar, Txt } from '../components/ui';
+import { Linking, View } from 'react-native';
+import { Banner, Button, Card, Chip, Icon, Input, Option, Screen, Segmented, Stepper, TopBar, Txt } from '../components/ui';
+import { importHealth } from '../components/HealthSync';
 import { errorText } from '../lib/ai/errors';
+import { HEALTH_SUPPORTED, connectHealth } from '../lib/health';
 import { readOwnGoal } from '../lib/ai/food';
 import { GOAL_TYPES, SPORTS, dailyTargets, trains } from '../lib/goals';
 import { useLang, useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
-import { FONT, useTheme } from '../lib/theme';
+import { useTheme, withSection } from '../lib/theme';
 import type { Body, Goal, Strictness } from '../lib/types';
+
+function HealthCard() {
+  const t = useTheme();
+  const tr = useT();
+  const { prefs, updatePrefs, importLogs, profile } = useStore();
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!HEALTH_SUPPORTED) return <Txt variant="small">{tr('health.androidOnly')}</Txt>;
+
+  async function connect() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const s = await connectHealth();
+      if (s === 'ready') {
+        updatePrefs({ healthConnect: true });
+        const n = await importHealth(importLogs, profile.body.weightKg);
+        setMsg(tr('health.imported', { n }));
+      } else if (s === 'not-installed' || s === 'update-needed') {
+        setMsg(tr('health.install'));
+        Linking.openURL('market://details?id=com.google.android.apps.healthdata').catch(() => {});
+      } else {
+        setMsg(tr('health.denied'));
+      }
+    } catch (e) {
+      setMsg(tr('health.failed', { error: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Icon name="heart-circle-outline" size={26} color={t.acc} />
+        <View style={{ flex: 1 }}>
+          <Txt variant="label">Health Connect</Txt>
+          <Txt variant="small">{prefs.healthConnect ? tr('health.on') : tr('health.text')}</Txt>
+        </View>
+      </View>
+      {prefs.healthConnect ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button small kind="secondary" icon="refresh" title={tr('health.syncNow')} loading={busy} onPress={connect} style={{ flex: 1 }} />
+          <Button small kind="ghost" title={tr('health.disconnect')} onPress={() => updatePrefs({ healthConnect: false })} />
+        </View>
+      ) : (
+        <Button small icon="link-outline" title={tr('health.connect')} loading={busy} onPress={connect} />
+      )}
+      {msg ? <Txt variant="small">{msg}</Txt> : null}
+    </Card>
+  );
+}
 
 function NumField({ label, value, onChange, unit }: { label: string; value: number | null; onChange: (n: number | null) => void; unit: string }) {
   const [text, setText] = useState(value != null ? String(value) : '');
@@ -32,7 +86,7 @@ function NumField({ label, value, onChange, unit }: { label: string; value: numb
   );
 }
 
-export default function GoalScreen() {
+function GoalScreen() {
   const t = useTheme();
   const tr = useT();
   const lang = useLang();
@@ -147,13 +201,13 @@ export default function GoalScreen() {
             {targets.training && trains(goal) ? (
               <View style={{ flex: 1, backgroundColor: t.surf, borderRadius: 12, padding: 12 }}>
                 <Txt variant="small">{tr('goal.trainingDay')}</Txt>
-                <Txt style={{ fontFamily: FONT.heavy, fontSize: 18 }}>{targets.training.kcal.toLocaleString()} kcal</Txt>
+                <Txt style={{ fontFamily: t.font.heavy, fontSize: 18 }}>{targets.training.kcal.toLocaleString()} kcal</Txt>
                 <Txt variant="small">{tr('goal.protein', { n: targets.training.protein })}</Txt>
               </View>
             ) : null}
             <View style={{ flex: 1, backgroundColor: t.surf, borderRadius: 12, padding: 12 }}>
               <Txt variant="small">{targets.training ? tr('goal.restDay') : tr('goal.everyDay')}</Txt>
-              <Txt style={{ fontFamily: FONT.heavy, fontSize: 18 }}>{targets.rest.kcal.toLocaleString()} kcal</Txt>
+              <Txt style={{ fontFamily: t.font.heavy, fontSize: 18 }}>{targets.rest.kcal.toLocaleString()} kcal</Txt>
               <Txt variant="small">{tr('goal.protein', { n: targets.rest.protein })}</Txt>
             </View>
           </View>
@@ -169,9 +223,11 @@ export default function GoalScreen() {
           {tr('goal.workouts')}
         </Txt>
         <Button kind="secondary" icon="barbell-outline" title={tr('workout.log')} onPress={() => router.push('/workout')} />
-        <Txt variant="small">{tr('goal.healthConnect')}</Txt>
+        <HealthCard />
         <Txt variant="small">{tr('goal.aiUses')}</Txt>
       </View>
     </Screen>
   );
 }
+
+export default withSection('me', GoalScreen);

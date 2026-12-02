@@ -4,10 +4,10 @@ import React, { useRef } from 'react';
 import { View } from 'react-native';
 import { Button, Screen, TopBar, Txt } from '../components/ui';
 import { useT } from '../lib/i18n';
-import { useTheme } from '../lib/theme';
+import { useTheme, withSection } from '../lib/theme';
 
 /** Point the camera at a barcode; opens the product form with it filled in. */
-export default function ScanScreen() {
+function ScanScreen() {
   const t = useTheme();
   const tr = useT();
   const [permission, requestPermission] = useCameraPermissions();
@@ -50,3 +50,5 @@ export default function ScanScreen() {
     </Screen>
   );
 }
+
+export default withSection('stash', ScanScreen);

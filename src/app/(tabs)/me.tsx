@@ -2,12 +2,14 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, Platform, Pressable, Text, View } from 'react-native';
 import { Card, Chip, Icon, Input, ProgressBar, Screen, Txt, type IconName } from '../../components/ui';
-import { cookingStreak, levelFromXp, titleForLevel } from '../../lib/game';
+import { Avatar, useBadges } from '../../components/game';
+import { cookingStreak, levelFromXp } from '../../lib/game';
+import { BADGES, displayTitle } from '../../lib/shop';
 import { dailyTargets, trains } from '../../lib/goals';
 import { pickProfilePhoto } from '../../lib/photo';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
-import { FONT, useTheme } from '../../lib/theme';
+import { useTheme, withSection } from '../../lib/theme';
 
 function Row({ icon, title, sub, onPress }: { icon: IconName; title: string; sub?: string; onPress: () => void }) {
   const t = useTheme();
@@ -28,13 +30,14 @@ function Row({ icon, title, sub, onPress }: { icon: IconName; title: string; sub
   );
 }
 
-export default function MeScreen() {
+function MeScreen() {
   const t = useTheme();
   const tr = useT();
   const { profile, updateProfile, recipes, cooks, session, syncStatus } = useStore();
   const { level, into, needed } = levelFromXp(profile.xp);
   const [name, setName] = useState(profile.name);
   const [photoMenu, setPhotoMenu] = useState(false);
+  const badges = useBadges();
   const targets = dailyTargets(profile);
   const g = profile.goal;
   const a = profile.about;
@@ -62,24 +65,7 @@ export default function MeScreen() {
     <Screen>
       <View style={{ alignItems: 'center', gap: 8, marginTop: 10 }}>
         <Pressable onPress={() => setPhotoMenu((x) => !x)} accessibilityLabel={tr('me.photo')}>
-          {profile.photo ? (
-            <Image source={{ uri: profile.photo }} style={{ width: 92, height: 92, borderRadius: 46, borderWidth: 4, borderColor: t.accSoft }} />
-          ) : (
-            <View
-              style={{
-                width: 92,
-                height: 92,
-                borderRadius: 46,
-                backgroundColor: t.acc,
-                borderWidth: 4,
-                borderColor: t.accSoft,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={{ color: '#fff', fontFamily: FONT.black, fontSize: 38 }}>{(profile.name || '?').slice(0, 1).toUpperCase()}</Text>
-            </View>
-          )}
+          <Avatar size={92} />
           <View style={{ position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderRadius: 15, backgroundColor: t.card, borderWidth: 2, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="camera-outline" size={15} color={t.ink} />
           </View>
@@ -105,10 +91,10 @@ export default function MeScreen() {
           onChangeText={setName}
           onBlur={() => name !== profile.name && updateProfile({ name: name.trim() })}
           placeholder={tr('me.namePh')}
-          style={{ textAlign: 'center', fontFamily: FONT.black, fontSize: 22, backgroundColor: 'transparent', borderColor: 'transparent', minWidth: 200 }}
+          style={{ textAlign: 'center', fontFamily: t.font.black, fontSize: 22, backgroundColor: 'transparent', borderColor: 'transparent', minWidth: 200 }}
         />
-        <Txt variant="small" style={{ color: t.acc, fontFamily: FONT.heavy }}>
-          {tr(titleForLevel(level))} · {tr('game.level', { n: level })}
+        <Txt variant="small" style={{ color: t.acc, fontFamily: t.font.heavy }}>
+          {tr(displayTitle(profile, badges))} · {tr('game.level', { n: level })}
         </Txt>
         <View style={{ width: '80%', gap: 4 }}>
           <ProgressBar value={into / needed} />
@@ -137,7 +123,7 @@ export default function MeScreen() {
           {tr('me.about')}
         </Txt>
         <Pressable onPress={() => router.push('/about')} hitSlop={8}>
-          <Txt variant="small" style={{ color: t.acc, fontFamily: FONT.heavy }}>
+          <Txt variant="small" style={{ color: t.acc, fontFamily: t.font.heavy }}>
             {tr('me.edit')}
           </Txt>
         </Pressable>
@@ -161,6 +147,7 @@ export default function MeScreen() {
       </Txt>
 
       <Card style={{ marginTop: 18, paddingVertical: 4 }}>
+        <Row icon="storefront-outline" title={tr('shop.title')} sub={tr('me.shopSub', { n: profile.coins })} onPress={() => router.push('/shop')} />
         <Row icon="barbell-outline" title={tr('goal.title')} sub={tr(`goal.${g.type}`)} onPress={() => router.push('/goal')} />
         <Row icon="sparkles-outline" title={tr('me.ai')} sub={aiReady ? tr('me.aiUsing', { name: profile.ai.provider === 'gemini' ? 'Gemini' : 'Claude' }) : tr('me.aiNotSet')} onPress={() => router.push('/settings')} />
         <Row
@@ -171,9 +158,30 @@ export default function MeScreen() {
         />
         <Row icon="color-palette-outline" title={tr('me.look')} sub={tr('me.lookSub')} onPress={() => router.push({ pathname: '/settings', params: { section: 'look' } })} />
       </Card>
-      <Txt variant="small" style={{ textAlign: 'center', marginTop: 18 }}>
-        {tr('me.later')}
-      </Txt>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 22, marginBottom: 8 }}>
+        <Txt variant="h2" style={{ flex: 1 }}>
+          {tr('me.badges')}
+        </Txt>
+        <Txt variant="small">{tr('me.badgeCount', { n: badges.size, total: BADGES.length })}</Txt>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {BADGES.map((b) => {
+          const on = badges.has(b.id);
+          return (
+            <View key={b.id} style={{ width: '31%', flexGrow: 1, alignItems: 'center', gap: 4, padding: 10, borderRadius: t.r(14), backgroundColor: t.card, borderWidth: 2, borderColor: t.line, opacity: on ? 1 : 0.45 }}>
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: on ? b.colour : t.surf, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 22 }}>{on ? b.icon : '🔒'}</Text>
+              </View>
+              <Txt variant="small" style={{ textAlign: 'center', fontFamily: t.font.bold, color: t.ink }}>
+                {tr(`badge.${b.id}` as 'badge.master')}
+              </Txt>
+              <Txt variant="small" style={{ textAlign: 'center', fontSize: 11 }}>
+                {tr(`badge.${b.id}.text` as 'badge.master.text')}
+              </Txt>
+            </View>
+          );
+        })}
+      </View>
       <Pressable onPress={() => router.push('/welcome')} style={{ alignSelf: 'center', marginTop: 10, padding: 8 }}>
         <Txt variant="small" style={{ color: t.acc, textDecorationLine: 'underline' }}>
           {tr('me.intro')}
@@ -182,3 +190,5 @@ export default function MeScreen() {
     </Screen>
   );
 }
+
+export default withSection('me', MeScreen);

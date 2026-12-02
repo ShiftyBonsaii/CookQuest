@@ -7,7 +7,7 @@ import { AIError, getProvider } from '../lib/ai/provider';
 import { errorText } from '../lib/ai/errors';
 import { LANGUAGES, useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
-import { ACCENTS, isHex, useTheme } from '../lib/theme';
+import { ACCENTS, isHex, useTheme, withSection } from '../lib/theme';
 import type { AIProviderName, ThemeMode } from '../lib/types';
 
 function openUrl(url: string) {
@@ -15,7 +15,7 @@ function openUrl(url: string) {
   else Linking.openURL(url);
 }
 
-export default function Settings() {
+function Settings() {
   const t = useTheme();
   const tr = useT();
   const { section } = useLocalSearchParams<{ section?: string }>();
@@ -223,3 +223,5 @@ function SettingsScroll({ children }: { children: React.ReactNode }) {
     </ScrollView>
   );
 }
+
+export default withSection('me', Settings);

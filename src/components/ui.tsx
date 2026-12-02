@@ -19,7 +19,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { FONT, useTheme } from '../lib/theme';
+import { useTheme } from '../lib/theme';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -37,13 +37,13 @@ type TxtVariant = 'body' | 'small' | 'label' | 'title' | 'h1' | 'h2' | 'mute';
 export function Txt({ variant = 'body', style, ...rest }: TextProps & { variant?: TxtVariant }) {
   const t = useTheme();
   const base: Record<TxtVariant, TextStyle> = {
-    body: { fontFamily: FONT.regular, fontSize: 16, color: t.ink, lineHeight: 22 },
-    small: { fontFamily: FONT.semibold, fontSize: 13, color: t.mute, lineHeight: 18 },
-    mute: { fontFamily: FONT.regular, fontSize: 15, color: t.mute, lineHeight: 21 },
-    label: { fontFamily: FONT.bold, fontSize: 15, color: t.ink },
-    title: { fontFamily: FONT.heavy, fontSize: 20, color: t.ink },
-    h2: { fontFamily: FONT.heavy, fontSize: 22, color: t.ink },
-    h1: { fontFamily: FONT.black, fontSize: 32, color: t.ink, lineHeight: 38 },
+    body: { fontFamily: t.font.regular, fontSize: 16, color: t.ink, lineHeight: 22 },
+    small: { fontFamily: t.font.semibold, fontSize: 13, color: t.mute, lineHeight: 18 },
+    mute: { fontFamily: t.font.regular, fontSize: 15, color: t.mute, lineHeight: 21 },
+    label: { fontFamily: t.font.bold, fontSize: 15, color: t.ink },
+    title: { fontFamily: t.font.heavy, fontSize: 20, color: t.ink },
+    h2: { fontFamily: t.font.heavy, fontSize: 22, color: t.ink },
+    h1: { fontFamily: t.font.black, fontSize: 32, color: t.ink, lineHeight: 38 },
   };
   return <Text {...rest} style={[base[variant], style]} />;
 }
@@ -129,7 +129,7 @@ export function Button({
           borderBottomWidth: kind === 'ghost' ? 0 : pressed ? 2 : 5,
           borderBottomColor: colors.edge,
           marginTop: pressed && kind !== 'ghost' ? 3 : 0,
-          borderRadius: 16,
+          borderRadius: t.r(16),
           paddingVertical: small ? 9 : 15,
           paddingHorizontal: small ? 14 : 20,
           flexDirection: 'row',
@@ -145,7 +145,7 @@ export function Button({
       <Text
         style={{
           color: colors.fg,
-          fontFamily: FONT.black,
+          fontFamily: t.font.black,
           fontSize: small ? 14 : 16,
           letterSpacing: kind === 'ghost' ? 0 : 0.6,
           textTransform: kind === 'ghost' ? 'none' : 'uppercase',
@@ -192,7 +192,7 @@ export function Card({
   const t = useTheme();
   const s: ViewStyle = {
     backgroundColor: t.card,
-    borderRadius: 18,
+    borderRadius: t.r(18),
     borderWidth: 2,
     borderColor: t.line,
     borderBottomWidth: 5,
@@ -219,7 +219,7 @@ export function Chip({ label, active, onPress, small }: { label: string; active?
       style={{
         paddingHorizontal: small ? 10 : 15,
         paddingVertical: small ? 4 : 8,
-        borderRadius: 999,
+        borderRadius: t.r(999),
         backgroundColor: active ? t.acc : small ? t.accSoft : t.card,
         borderWidth: small ? 0 : 2,
         borderColor: active ? t.acc : t.line,
@@ -227,7 +227,7 @@ export function Chip({ label, active, onPress, small }: { label: string; active?
         borderBottomColor: active ? t.accDark : t.line,
       }}
     >
-      <Text style={{ fontFamily: FONT.heavy, fontSize: small ? 13 : 15, color: active ? t.onAcc : small ? t.accDark : t.ink }}>{label}</Text>
+      <Text style={{ fontFamily: t.font.heavy, fontSize: small ? 13 : 15, color: active ? t.onAcc : small ? t.accDark : t.ink }}>{label}</Text>
     </Pressable>
   );
 }
@@ -246,7 +246,7 @@ export function Checkbox({ checked, onChange, size = 26 }: { checked: boolean; o
       style={{
         width: size,
         height: size,
-        borderRadius: 8,
+        borderRadius: t.r(8),
         borderWidth: 2,
         borderColor: checked ? t.good : t.line,
         backgroundColor: checked ? t.good : t.card,
@@ -262,7 +262,7 @@ export function Checkbox({ checked, onChange, size = 26 }: { checked: boolean; o
 export function Segmented<T extends string>({ options, value, onChange }: { options: { label: string; value: T }[]; value: T; onChange: (v: T) => void }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: t.card, borderRadius: 16, borderWidth: 2, borderColor: t.line, padding: 4, gap: 4 }}>
+    <View style={{ flexDirection: 'row', backgroundColor: t.card, borderRadius: t.r(16), borderWidth: 2, borderColor: t.line, padding: 4, gap: 4 }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -275,14 +275,14 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
             style={{
               flex: 1,
               paddingVertical: 10,
-              borderRadius: 12,
+              borderRadius: t.r(12),
               alignItems: 'center',
               backgroundColor: on ? t.acc : 'transparent',
               borderBottomWidth: on ? 4 : 0,
               borderBottomColor: t.accDark,
             }}
           >
-            <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: on ? t.onAcc : t.mute }}>{o.label}</Text>
+            <Text style={{ fontFamily: t.font.heavy, fontSize: 15, color: on ? t.onAcc : t.mute }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -301,12 +301,12 @@ export function Input({ style, multiline, ...rest }: TextInputProps) {
         {
           backgroundColor: t.surf,
           color: t.ink,
-          borderRadius: 14,
+          borderRadius: t.r(14),
           borderWidth: 2,
           borderColor: t.line,
           paddingHorizontal: 14,
           paddingVertical: 12,
-          fontFamily: FONT.semibold,
+          fontFamily: t.font.semibold,
           fontSize: 16,
           textAlignVertical: multiline ? 'top' : 'center',
         },
@@ -335,7 +335,7 @@ export function Stepper({ value, onChange, min = 1, max = 99 }: { value: number;
         tap();
         onChange(Math.max(min, Math.min(max, value + delta)));
       }}
-      style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.surf, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: 36, height: 36, borderRadius: t.r(18), backgroundColor: t.surf, alignItems: 'center', justifyContent: 'center' }}
     >
       <Icon name={icon} size={20} />
     </Pressable>
@@ -343,7 +343,7 @@ export function Stepper({ value, onChange, min = 1, max = 99 }: { value: number;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       {btn('remove', -1)}
-      <Text style={{ fontFamily: FONT.black, fontSize: 18, color: t.ink, minWidth: 22, textAlign: 'center' }}>{value}</Text>
+      <Text style={{ fontFamily: t.font.black, fontSize: 18, color: t.ink, minWidth: 22, textAlign: 'center' }}>{value}</Text>
       {btn('add', 1)}
     </View>
   );
@@ -380,13 +380,13 @@ export function Banner({ text, kind = 'info', action }: { text: string; kind?: '
     <View
       style={{
         backgroundColor: kind === 'error' ? (t.dark ? '#3a1d1d' : '#fdecec') : t.accSoft,
-        borderRadius: 14,
+        borderRadius: t.r(14),
         padding: 12,
         gap: 8,
         marginBottom: 12,
       }}
     >
-      <Txt style={{ color: kind === 'error' ? (t.dark ? '#ffb4b4' : '#a32020') : t.ink, fontFamily: FONT.semibold }}>{text}</Txt>
+      <Txt style={{ color: kind === 'error' ? (t.dark ? '#ffb4b4' : '#a32020') : t.ink, fontFamily: t.font.semibold }}>{text}</Txt>
       {action}
     </View>
   );
@@ -406,7 +406,7 @@ export function Option({ title, text, on, onPress }: { title: string; text?: str
         borderWidth: 2,
         borderColor: on ? t.acc : t.line,
         backgroundColor: on ? t.accSoft : t.card,
-        borderRadius: 16,
+        borderRadius: t.r(16),
         padding: 14,
         flexDirection: 'row',
         alignItems: 'center',

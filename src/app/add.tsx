@@ -9,12 +9,13 @@ import { cookContext } from '../lib/goals';
 import { extractFromLink, extractFromText, findUrl } from '../lib/ai/extract';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
+import { withSection } from '../lib/theme';
 
 type Mode = 'text' | 'link';
 
 const WAIT_LINES = ['add.wait1', 'add.wait2', 'add.wait3', 'add.wait4'] as const;
 
-export default function AddRecipe() {
+function AddRecipe() {
   const { shared } = useLocalSearchParams<{ shared?: string }>();
   const { profile, setDraft } = useStore();
   const tr = useT();
@@ -150,3 +151,5 @@ export default function AddRecipe() {
     </Screen>
   );
 }
+
+export default withSection('recipes', AddRecipe);

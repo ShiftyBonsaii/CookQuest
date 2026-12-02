@@ -1,17 +1,59 @@
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
-import { cookingStreak, levelFromXp, titleForLevel, weeklyQuests, type Quest } from '../lib/game';
+import { cookingStreak, levelFromXp, weeklyQuests, type Quest } from '../lib/game';
+import { FRAME_COLOURS, displayTitle, earnedBadges, type BadgeId } from '../lib/shop';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
-import { FONT, mix, useTheme } from '../lib/theme';
+import { mix, useTheme } from '../lib/theme';
 import type { Recipe } from '../lib/types';
 import { Icon, ProgressBar, Txt } from './ui';
+
+/** Badges you've earned so far (worked out from your data). */
+export function useBadges(): Set<BadgeId> {
+  const { profile, recipes, cooks, logs } = useStore();
+  return useMemo(() => earnedBadges(profile, recipes, cooks, logs), [profile, recipes, cooks, logs]);
+}
+
+/** Your profile picture (or initial) with the picture frame you picked. */
+export function Avatar({ size = 92, frame }: { size?: number; frame?: string | null }) {
+  const t = useTheme();
+  const { profile } = useStore();
+  const f = frame === undefined ? profile.shop.frame : frame;
+  const ring = f ? FRAME_COLOURS[f] ?? t.accSoft : t.accSoft;
+  const border = Math.max(3, Math.round(size / 22));
+  return (
+    <View style={{ width: size, height: size }}>
+      {profile.photo ? (
+        <Image source={{ uri: profile.photo }} style={{ width: size, height: size, borderRadius: size / 2, borderWidth: border, borderColor: ring }} />
+      ) : (
+        <View
+          style={{
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: t.acc,
+            borderWidth: border,
+            borderColor: ring,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ color: '#fff', fontFamily: t.font.black, fontSize: size * 0.4 }}>{(profile.name || '?').slice(0, 1).toUpperCase()}</Text>
+        </View>
+      )}
+      {f === 'frame.chef' ? <Text style={{ position: 'absolute', top: -size * 0.3, alignSelf: 'center', fontSize: size * 0.4 }}>👨‍🍳</Text> : null}
+      {f === 'frame.leaf' ? <Text style={{ position: 'absolute', bottom: -4, left: -4, fontSize: size * 0.3 }}>🌿</Text> : null}
+      {f === 'frame.gold' ? <Text style={{ position: 'absolute', top: -4, right: -4, fontSize: size * 0.3 }}>⭐</Text> : null}
+    </View>
+  );
+}
 
 export function GameHeader() {
   const t = useTheme();
   const tr = useT();
   const { profile, cooks } = useStore();
+  const badges = useBadges();
   const { level, into, needed } = levelFromXp(profile.xp);
   const streak = cookingStreak(cooks);
   return (
@@ -21,7 +63,7 @@ export function GameHeader() {
         style={{
           width: 46,
           height: 46,
-          borderRadius: 12,
+          borderRadius: t.r(12),
           backgroundColor: t.acc,
           borderBottomWidth: 4,
           borderBottomColor: t.accDark,
@@ -29,12 +71,12 @@ export function GameHeader() {
           justifyContent: 'center',
         }}
       >
-        <Text style={{ color: '#fff', fontFamily: FONT.black, fontSize: 20 }}>{level}</Text>
+        <Text style={{ color: '#fff', fontFamily: t.font.black, fontSize: 20 }}>{level}</Text>
       </Pressable>
       <View style={{ flex: 1, gap: 5 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <Txt variant="small" style={{ color: t.ink }} numberOfLines={1}>
-            {tr(titleForLevel(level))}
+            {tr(displayTitle(profile, badges))}
           </Txt>
           <Txt variant="small" style={{ color: t.ink }}>
             {into} / {needed} XP
@@ -44,15 +86,16 @@ export function GameHeader() {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }} accessibilityLabel={`${streak} day cooking streak`}>
         <Icon name="flame" size={20} color={streak ? t.xp : t.mute} />
-        <Text style={{ fontFamily: FONT.black, fontSize: 17, color: streak ? t.xp : t.mute }}>{streak}</Text>
+        <Text style={{ fontFamily: t.font.black, fontSize: 17, color: streak ? t.xp : t.mute }}>{streak}</Text>
       </View>
-      <View
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: t.goldSoft, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 }}
-        accessibilityLabel={`${profile.coins} coins`}
+      <Pressable
+        onPress={() => router.push('/shop')}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: t.goldSoft, paddingHorizontal: 10, paddingVertical: 6, borderRadius: t.r(999) }}
+        accessibilityLabel={`${profile.coins} coins, open the shop`}
       >
         <Icon name="logo-bitcoin" size={16} color={t.gold} />
-        <Text style={{ fontFamily: FONT.black, fontSize: 15, color: t.gold }}>{profile.coins.toLocaleString()}</Text>
-      </View>
+        <Text style={{ fontFamily: t.font.black, fontSize: 15, color: t.gold }}>{profile.coins.toLocaleString()}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -68,7 +111,7 @@ export function QuestCard({ q }: { q: Quest }) {
         alignItems: 'center',
         gap: 12,
         padding: 12,
-        borderRadius: 16,
+        borderRadius: t.r(16),
         borderWidth: 2,
         borderBottomWidth: 5,
         borderColor: t.line,
@@ -76,7 +119,7 @@ export function QuestCard({ q }: { q: Quest }) {
         opacity: q.done ? 0.7 : 1,
       }}
     >
-      <View style={{ width: 38, height: 38, borderRadius: 10, backgroundColor: t.accSoft, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 38, height: 38, borderRadius: t.r(10), backgroundColor: t.accSoft, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={q.done ? 'checkmark' : icon} size={20} color={t.acc} />
       </View>
       <View style={{ flex: 1, gap: 6 }}>
@@ -86,8 +129,8 @@ export function QuestCard({ q }: { q: Quest }) {
         <ProgressBar value={q.progress / q.goal} color={q.done ? t.good : t.good} height={8} />
       </View>
       <View style={{ alignItems: 'flex-end' }}>
-        <Text style={{ fontFamily: FONT.black, color: t.xp, fontSize: 13 }}>+{q.xp} XP</Text>
-        <Text style={{ fontFamily: FONT.black, color: t.gold, fontSize: 13 }}>+{q.coins} {tr('game.coins')}</Text>
+        <Text style={{ fontFamily: t.font.black, color: t.xp, fontSize: 13 }}>+{q.xp} XP</Text>
+        <Text style={{ fontFamily: t.font.black, color: t.gold, fontSize: 13 }}>+{q.coins} {tr('game.coins')}</Text>
       </View>
     </View>
   );

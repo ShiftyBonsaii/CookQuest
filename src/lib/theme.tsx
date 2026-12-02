@@ -1,6 +1,18 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
+import type { TKey } from './i18n';
 import { useStore } from './store';
+
+import type { Section, ShopState, StyleId } from './types';
+export type { Section, StyleId };
+
+export interface Fonts {
+  regular: string;
+  semibold: string;
+  bold: string;
+  heavy: string;
+  black: string;
+}
 
 export const ACCENTS = [
   { name: 'Tomato', value: '#e0522f' },
@@ -27,6 +39,12 @@ export interface Theme {
   gold: string;
   goldSoft: string;
   xp: string;
+  style: StyleId;
+  font: Fonts;
+  /** Corner radius for this style (pixel style is square). */
+  r: (n: number) => number;
+  /** Section headings, renamed by some styles. */
+  title: (section: Section) => TKey;
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -50,7 +68,88 @@ export function isHex(s: string): boolean {
   return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s.trim());
 }
 
-export function makeTheme(dark: boolean, accent: string): Theme {
+export const FONT: Fonts = {
+  regular: 'Nunito_500Medium',
+  semibold: 'Nunito_600SemiBold',
+  bold: 'Nunito_700Bold',
+  heavy: 'Nunito_800ExtraBold',
+  black: 'Nunito_900Black',
+};
+
+const PIXEL_FONT: Fonts = {
+  regular: 'PixelifySans_400Regular',
+  semibold: 'PixelifySans_500Medium',
+  bold: 'PixelifySans_600SemiBold',
+  heavy: 'PixelifySans_700Bold',
+  black: 'PixelifySans_700Bold',
+};
+
+const DINER_FONT: Fonts = { ...FONT, heavy: 'Righteous_400Regular', black: 'Righteous_400Regular' };
+
+const DEFAULT_TITLES: Record<Section, TKey> = {
+  recipes: 'recipes.title',
+  stash: 'stash.title',
+  stats: 'stats.title',
+  me: 'tab.me',
+};
+const PIXEL_TITLES: Record<Section, TKey> = {
+  recipes: 'pixel.recipes',
+  stash: 'pixel.stash',
+  stats: 'pixel.stats',
+  me: 'pixel.me',
+};
+
+export function makeTheme(dark: boolean, accent: string, style: StyleId = 'classic'): Theme {
+  if (style === 'pixel') {
+    const acc = dark ? '#d9763a' : '#9c3b1b';
+    const bg = dark ? '#1d1912' : '#efe0b9';
+    return {
+      dark,
+      bg,
+      surf: dark ? '#2a241a' : '#e4d09f',
+      card: dark ? '#241f16' : '#f8ecca',
+      ink: dark ? '#f1e3c2' : '#3a2814',
+      mute: dark ? '#b4a27c' : '#7a6240',
+      line: dark ? '#4a3e2a' : '#b8995e',
+      acc,
+      accDark: mix(acc, '#000000', 0.35),
+      accSoft: mix(acc, bg, 0.78),
+      onAcc: '#fff6e0',
+      good: '#4d8a2f',
+      gold: dark ? '#f2c14e' : '#a8740f',
+      goldSoft: dark ? '#3a3220' : '#f3dc9a',
+      xp: dark ? '#f2c14e' : '#b8620f',
+      style,
+      font: PIXEL_FONT,
+      r: (n) => (n >= 999 ? 2 : Math.min(n, 2)),
+      title: (sec) => PIXEL_TITLES[sec],
+    };
+  }
+  if (style === 'diner') {
+    const acc = '#d8323c';
+    const bg = dark ? '#10201b' : '#d5efe5';
+    return {
+      dark,
+      bg,
+      surf: dark ? '#1a2e27' : '#bfe5d6',
+      card: dark ? '#16261f' : '#fdf6ec',
+      ink: dark ? '#f4efe6' : '#24201d',
+      mute: dark ? '#9fbfb2' : '#5c6e66',
+      line: dark ? '#2e4a3f' : '#9fd4c0',
+      acc,
+      accDark: mix(acc, '#000000', 0.3),
+      accSoft: mix(acc, dark ? '#16261f' : '#fdf6ec', 0.82),
+      onAcc: '#ffffff',
+      good: '#1f9e6a',
+      gold: dark ? '#f2c14e' : '#b7791f',
+      goldSoft: dark ? '#3a3220' : '#fbeec4',
+      xp: '#d8323c',
+      style,
+      font: DINER_FONT,
+      r: (n) => (n >= 999 ? n : n + 4),
+      title: (sec) => DEFAULT_TITLES[sec],
+    };
+  }
   const acc = isHex(accent) ? accent : '#e0522f';
   const bg = dark ? '#121211' : '#ffffff';
   return {
@@ -69,27 +168,42 @@ export function makeTheme(dark: boolean, accent: string): Theme {
     gold: dark ? '#f2c14e' : '#b7791f',
     goldSoft: dark ? '#3a3220' : '#fdf3d7',
     xp: dark ? '#ff9f43' : '#e0781f',
+    style: 'classic',
+    font: FONT,
+    r: (n) => n,
+    title: (sec) => DEFAULT_TITLES[sec],
   };
 }
 
 const ThemeCtx = createContext<Theme>(makeTheme(false, '#e0522f'));
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
+/** The style in use for a section (or the whole app when no section). */
+export function styleFor(shop: Pick<ShopState, 'appStyle' | 'sectionStyles'> | undefined, section?: Section): StyleId {
+  return (section && shop?.sectionStyles?.[section]) || shop?.appStyle || 'classic';
+}
+
+export function ThemeProvider({ children, section }: { children: React.ReactNode; section?: Section }) {
   const system = useColorScheme();
-  const { prefs } = useStore();
+  const { prefs, profile } = useStore();
   const dark = prefs.theme === 'dark' || (prefs.theme === 'system' && system === 'dark');
-  const theme = useMemo(() => makeTheme(dark, prefs.accent), [dark, prefs.accent]);
+  const style = styleFor(profile.shop, section);
+  const theme = useMemo(() => makeTheme(dark, prefs.accent, style), [dark, prefs.accent, style]);
   return <ThemeCtx.Provider value={theme}>{children}</ThemeCtx.Provider>;
+}
+
+/** Wrap a screen so it uses the style picked for its section. */
+export function withSection<P extends object>(section: Section, Screen: React.ComponentType<P>) {
+  function Sectioned(props: P) {
+    return (
+      <ThemeProvider section={section}>
+        <Screen {...props} />
+      </ThemeProvider>
+    );
+  }
+  Sectioned.displayName = `Section(${section})`;
+  return Sectioned;
 }
 
 export function useTheme(): Theme {
   return useContext(ThemeCtx);
 }
-
-export const FONT = {
-  regular: 'Nunito_500Medium',
-  semibold: 'Nunito_600SemiBold',
-  bold: 'Nunito_700Bold',
-  heavy: 'Nunito_800ExtraBold',
-  black: 'Nunito_900Black',
-};

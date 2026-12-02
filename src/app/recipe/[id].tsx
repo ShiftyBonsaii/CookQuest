@@ -11,9 +11,9 @@ import { scaleIngredient } from '../../lib/quantities';
 import { effectiveIngredients, haveStatus, stepsFor } from '../../lib/stash';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
-import { FONT, useTheme } from '../../lib/theme';
+import { useTheme, withSection } from '../../lib/theme';
 
-export default function RecipeScreen() {
+function RecipeScreen() {
   const t = useTheme();
   const tr = useT();
   const { id, reward } = useLocalSearchParams<{ id: string; reward?: string }>();
@@ -160,7 +160,7 @@ export default function RecipeScreen() {
                         }
                       />
                       <View style={{ flex: 1 }}>
-                        <Txt style={{ fontFamily: FONT.bold, opacity: ticked.has(i) ? 0.5 : 1, color: isSwapped ? t.accDark : t.ink }}>
+                        <Txt style={{ fontFamily: t.font.bold, opacity: ticked.has(i) ? 0.5 : 1, color: isSwapped ? t.accDark : t.ink }}>
                           {ing.name}
                         </Txt>
                         {isSwapped ? (
@@ -176,7 +176,7 @@ export default function RecipeScreen() {
                           </Txt>
                         ) : null}
                       </View>
-                      <Txt variant="mute" style={{ fontFamily: FONT.semibold }}>
+                      <Txt variant="mute" style={{ fontFamily: t.font.semibold }}>
                         {scaleIngredient(ing, factor)}
                       </Txt>
                       {options?.length ? (
@@ -346,3 +346,5 @@ export default function RecipeScreen() {
     </SafeAreaView>
   );
 }
+
+export default withSection('recipes', RecipeScreen);

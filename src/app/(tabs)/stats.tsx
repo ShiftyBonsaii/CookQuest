@@ -16,7 +16,7 @@ import {
 } from '../../lib/goals';
 import { useLang, useT, type T } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
-import { FONT, useTheme } from '../../lib/theme';
+import { useTheme, withSection } from '../../lib/theme';
 
 type Period = 'today' | 'week' | 'month';
 
@@ -38,7 +38,7 @@ function MacroBars({ got, goal, tr }: { got: Targets; goal: Targets; tr: T }) {
     <View style={{ gap: 8 }}>
       {rows.map(([name, v, g]) => (
         <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Txt variant="small" style={{ width: 78, fontFamily: FONT.bold, color: t.ink }}>
+          <Txt variant="small" style={{ width: 78, fontFamily: t.font.bold, color: t.ink }}>
             {name}
           </Txt>
           <View style={{ flex: 1 }}>
@@ -69,7 +69,7 @@ function MealRow({ m, tr, lang }: { m: Meal; tr: T; lang: string }) {
         <Txt variant="label" style={{ flex: 1 }} numberOfLines={2}>
           {m.title}
         </Txt>
-        <Txt variant="small" style={{ fontFamily: FONT.bold }}>
+        <Txt variant="small" style={{ fontFamily: t.font.bold }}>
           {m.nutrition ? `${m.nutrition.kcal} kcal` : '?'}
         </Txt>
       </View>
@@ -83,7 +83,7 @@ function MealRow({ m, tr, lang }: { m: Meal; tr: T; lang: string }) {
   );
 }
 
-export default function StatsScreen() {
+function StatsScreen() {
   const t = useTheme();
   const tr = useT();
   const lang = useLang();
@@ -157,7 +157,7 @@ export default function StatsScreen() {
   return (
     <Screen scroll style={{ paddingBottom: 40 }}>
       <Txt variant="h1" style={{ marginBottom: 12 }}>
-        {tr('stats.title')}
+        {tr(t.title('stats'))}
       </Txt>
       <Segmented
         options={[
@@ -171,7 +171,7 @@ export default function StatsScreen() {
 
       <Card style={{ marginTop: 14, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-          <Txt style={{ fontFamily: FONT.black, fontSize: 34, color: t.ink }}>{got.kcal.toLocaleString(lang)}</Txt>
+          <Txt style={{ fontFamily: t.font.black, fontSize: 34, color: t.ink }}>{got.kcal.toLocaleString(lang)}</Txt>
           <Txt variant="small" style={{ paddingBottom: 6 }}>
             {period === 'today' ? tr('stats.kcalOf', { goal: goal.kcal.toLocaleString(lang) }) : tr('stats.kcalAvg', { goal: goal.kcal.toLocaleString(lang) })}
           </Txt>
@@ -294,6 +294,28 @@ export default function StatsScreen() {
         </View>
       )}
       <Button icon="restaurant-outline" title={tr('stats.logOut')} onPress={() => router.push('/eat-out')} style={{ marginTop: 14 }} />
+
+      <Txt variant="h2" style={{ marginTop: 24, marginBottom: 8 }}>
+        {tr('stats.recaps')}
+      </Txt>
+      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        {[
+          { label: tr('stats.recapThisMonth'), period: 'month', offset: '0', colour: t.acc },
+          { label: tr('stats.recapLastMonth'), period: 'month', offset: '-1', colour: '#1f6fb2' },
+          { label: tr('stats.recapYear'), period: 'year', offset: '0', colour: '#8e3b8a' },
+        ].map((r) => (
+          <Pressable
+            key={r.label}
+            onPress={() => router.push({ pathname: '/recap', params: { period: r.period, offset: r.offset } })}
+            style={{ flexGrow: 1, width: '30%', minHeight: 84, borderRadius: t.r(16), backgroundColor: r.colour, padding: 12, justifyContent: 'space-between' }}
+          >
+            <Icon name="sparkles" size={18} color="#fff" />
+            <Txt style={{ color: '#fff', fontFamily: t.font.heavy }}>{r.label}</Txt>
+          </Pressable>
+        ))}
+      </View>
     </Screen>
   );
 }
+
+export default withSection('stats', StatsScreen);

@@ -5,13 +5,14 @@ import { Banner, Button, Card, Field, Input, Screen, Segmented, TopBar, Txt } fr
 import { BUILT_IN_SUPABASE } from '../lib/config';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
+import { withSection } from '../lib/theme';
 
 function openUrl(url: string) {
   if (Platform.OS === 'web') window.open(url, '_blank');
   else Linking.openURL(url);
 }
 
-export default function Account() {
+function Account() {
   const tr = useT();
   const { prefs, updatePrefs, session, signIn, signUp, signOut, syncNow, syncStatus, syncError, lastSyncedAt } = useStore();
   const [url, setUrl] = useState(prefs.supabaseUrl);
@@ -127,3 +128,5 @@ export default function Account() {
     </Screen>
   );
 }
+
+export default withSection('me', Account);
