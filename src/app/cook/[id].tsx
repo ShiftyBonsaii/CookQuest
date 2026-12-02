@@ -194,6 +194,7 @@ export default function CookMode() {
                 servingsMade: servings,
                 portionsEaten: portion,
                 kcalPerServing: kcal,
+                nutrition: (mine ? recipe.myVersion?.nutrition : null) ?? recipe.nutrition ?? null,
                 emoji: recipe.emoji,
                 imageUrl: recipe.imageUrl ?? null,
               });

@@ -12,7 +12,7 @@ import { REWARDS, levelFromXp, weeklyQuests } from './game';
 import { resolveLang, translate } from './i18n';
 import { getSupabase, syncKind, type Kind } from './sync';
 import { planGrab, planUse } from './stash';
-import type { CookEntry, Ingredient, LocalPrefs, Product, Profile, Recipe, RecipeDraft, StashItem, SyncMeta } from './types';
+import type { CookEntry, Ingredient, LocalPrefs, LogEntry, Product, Profile, Recipe, RecipeDraft, StashItem, SyncMeta } from './types';
 
 const KEYS = {
   recipes: 'cq.recipes.v1',
@@ -22,6 +22,7 @@ const KEYS = {
   sync: 'cq.sync.v1',
   stash: 'cq.stash.v1',
   products: 'cq.products.v1',
+  logs: 'cq.logs.v1',
 };
 
 const ENV_SUPABASE_URL = SUPABASE_URL;
@@ -43,7 +44,24 @@ export const DEFAULT_PROFILE: Profile = {
     recipeLanguage: '',
     units: 'metric',
   },
+  photo: null,
+  body: { sex: '', age: null, heightCm: null, weightKg: null },
+  goal: { type: 'keep', ownText: '', ownReading: null, strict: 'balanced', training: [], daysPerWeek: 3 },
+  about: { diet: '', allergies: '', dislikes: '', kitchen: '' },
 };
+
+/** Fill in fields that older saves (or other devices on older versions) don't have. */
+function withDefaults(p: Partial<Profile>): Profile {
+  const d = DEFAULT_PROFILE;
+  return {
+    ...d,
+    ...p,
+    ai: { ...d.ai, ...p.ai },
+    body: { ...d.body, ...p.body },
+    goal: { ...d.goal, ...p.goal },
+    about: { ...d.about, ...p.about },
+  } as Profile;
+}
 
 const DEFAULT_PREFS: LocalPrefs = {
   theme: 'system',
@@ -60,8 +78,8 @@ interface SyncState {
 }
 
 const EMPTY_SYNC: SyncState = {
-  since: { recipe: 0, cook: 0, profile: 0, stash: 0, product: 0 },
-  dirty: { recipe: [], cook: [], profile: [], stash: [], product: [] },
+  since: { recipe: 0, cook: 0, profile: 0, stash: 0, product: 0, log: 0 },
+  dirty: { recipe: [], cook: [], profile: [], stash: [], product: [], log: [] },
 };
 
 export interface Reward {
@@ -95,6 +113,10 @@ interface Store {
   putProduct(p: Product): void;
   removeProduct(id: string): void;
   updateCook(id: string, patch: Partial<CookEntry>): void;
+  // Stats log: eating out and workouts
+  logs: LogEntry[];
+  putLog(entry: LogEntry): void;
+  removeLog(id: string): void;
   /** Eat leftover portions later: logs it and gives a little XP. */
   eatLeftover(id: string, portions: number): Reward;
   // cooking
@@ -152,6 +174,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [prefs, setPrefs] = useState<LocalPrefs>(DEFAULT_PREFS);
   const [stash, setStash] = useState<StashItem[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [logs, setLogs] = useState<LogEntry[]>([]);
   const [draft, setDraft] = useState<RecipeDraft | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [syncStatus, setSyncStatus] = useState<Store['syncStatus']>('off');
@@ -171,6 +194,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stashRef = useRef(stash);
   const productsRef = useRef(products);
+  const logsRef = useRef(logs);
+  logsRef.current = logs;
   stashRef.current = stash;
   productsRef.current = products;
   recipesRef.current = recipes;
@@ -180,7 +205,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // ---- load from device ----
   useEffect(() => {
     (async () => {
-      const [r, c, p, pr, s, st, pd] = await Promise.all([
+      const [r, c, p, pr, s, st, pd, lg] = await Promise.all([
         loadList<Recipe>(KEYS.recipes),
         loadList<CookEntry>(KEYS.cooks),
         load<Profile>(KEYS.profile, DEFAULT_PROFILE),
@@ -188,12 +213,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         load<SyncState>(KEYS.sync, EMPTY_SYNC),
         loadList<StashItem>(KEYS.stash),
         loadList<Product>(KEYS.products),
+        loadList<LogEntry>(KEYS.logs),
       ]);
+      setLogs(lg);
       setStash(st);
       setProducts(pd);
       setRecipes(r);
       setCooks(c);
-      setProfile({ ...DEFAULT_PROFILE, ...p, ai: { ...DEFAULT_PROFILE.ai, ...p.ai } });
+      setProfile(withDefaults(p));
       setPrefs({
         ...pr,
         // Built-in details always win, so every device uses the same project.
@@ -245,12 +272,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         profile: snap([profileRef.current]),
         stash: snap(stashRef.current),
         product: snap(productsRef.current),
+        log: snap(logsRef.current),
       };
       const rec = await syncKind(sb, 'recipe', recipesRef.current, s.since.recipe, new Set(s.dirty.recipe));
       const ck = await syncKind(sb, 'cook', cooksRef.current, s.since.cook, new Set(s.dirty.cook));
       const pr = await syncKind(sb, 'profile', [profileRef.current], s.since.profile, new Set(s.dirty.profile));
       const st = await syncKind(sb, 'stash', stashRef.current, s.since.stash, new Set(s.dirty.stash));
       const pd = await syncKind(sb, 'product', productsRef.current, s.since.product, new Set(s.dirty.product));
+      const lgs = await syncKind(sb, 'log', logsRef.current, s.since.log, new Set(s.dirty.log));
+      if (lgs.pulled) {
+        logsRef.current = lgs.merged;
+        setLogs(lgs.merged);
+        save(KEYS.logs, lgs.merged);
+      }
       if (st.pulled) {
         stashRef.current = st.merged;
         setStash(st.merged);
@@ -273,7 +307,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
       const me = pr.merged.find((x) => x.id === 'me');
       if (pr.pulled && me) {
-        const merged = { ...DEFAULT_PROFILE, ...me, ai: { ...DEFAULT_PROFILE.ai, ...me.ai } };
+        const merged = withDefaults(me);
         profileRef.current = merged;
         setProfile(merged);
         save(KEYS.profile, merged);
@@ -287,13 +321,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           return now !== snapshot[kind].get(id);
         });
       syncRef.current = {
-        since: { recipe: rec.newSince, cook: ck.newSince, profile: pr.newSince, stash: st.newSince, product: pd.newSince },
+        since: { recipe: rec.newSince, cook: ck.newSince, profile: pr.newSince, stash: st.newSince, product: pd.newSince, log: lgs.newSince },
         dirty: {
           recipe: keep('recipe', recipesRef.current),
           cook: keep('cook', cooksRef.current),
           profile: keep('profile', [profileRef.current]),
           stash: keep('stash', stashRef.current),
           product: keep('product', productsRef.current),
+          log: keep('log', logsRef.current),
         },
       };
       save(KEYS.sync, syncRef.current);
@@ -490,6 +525,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [putProduct],
   );
 
+  const putLog = useCallback<Store['putLog']>(
+    (entry) => {
+      const exists = logsRef.current.some((x) => x.id === entry.id);
+      const next = exists ? logsRef.current.map((x) => (x.id === entry.id ? entry : x)) : [entry, ...logsRef.current];
+      logsRef.current = next;
+      setLogs(next);
+      save(KEYS.logs, next);
+      markDirty('log', entry.id);
+      scheduleSync();
+    },
+    [markDirty, scheduleSync],
+  );
+
+  const removeLog = useCallback<Store['removeLog']>(
+    (id) => {
+      const l = logsRef.current.find((x) => x.id === id);
+      if (l) putLog({ ...l, deleted: true, updatedAt: Date.now() });
+    },
+    [putLog],
+  );
+
   const writeCooks = useCallback(
     (next: CookEntry[], id: string) => {
       cooksRef.current = next;
@@ -595,6 +651,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [recipes],
   );
   const visibleCooks = useMemo(() => cooks.filter((c) => !c.deleted), [cooks]);
+  const visibleLogs = useMemo(() => logs.filter((x) => !x.deleted), [logs]);
   const visibleStash = useMemo(() => stash.filter((x) => !x.deleted), [stash]);
   const visibleProducts = useMemo(() => products.filter((x) => !x.deleted).sort((a, b) => a.name.localeCompare(b.name)), [products]);
 
@@ -618,6 +675,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     removeProduct,
     updateCook,
     eatLeftover,
+    logs: visibleLogs,
+    putLog,
+    removeLog,
     logCook,
     updateProfile,
     updatePrefs,

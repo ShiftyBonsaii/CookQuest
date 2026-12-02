@@ -6,6 +6,7 @@ import { RecipeArt } from '../../components/game';
 import { Banner, Button, Card, Checkbox, Chip, Icon, IconButton, Input, Segmented, Stepper, Txt } from '../../components/ui';
 import { errorText } from '../../lib/ai/errors';
 import { makeMyVersion, suggestSwaps } from '../../lib/ai/extract';
+import { cookContext } from '../../lib/goals';
 import { scaleIngredient } from '../../lib/quantities';
 import { effectiveIngredients, haveStatus, stepsFor } from '../../lib/stash';
 import { useT } from '../../lib/i18n';
@@ -56,10 +57,10 @@ export default function RecipeScreen() {
     setAiError(null);
     try {
       if (kind === 'swaps') {
-        const all = await suggestSwaps(recipe, profile.ai);
+        const all = await suggestSwaps(recipe, profile.ai, cookContext(profile));
         updateRecipe(recipe.id, { ingredients: recipe.ingredients.map((ing, i) => ({ ...ing, swaps: all[i] })), activeSwaps: {} });
       } else {
-        const v = await makeMyVersion(recipe, note, profile.ai);
+        const v = await makeMyVersion(recipe, note, profile.ai, cookContext(profile));
         updateRecipe(recipe.id, { myVersion: v, useMyVersion: true });
         setWritingNote(false);
         setNote('');

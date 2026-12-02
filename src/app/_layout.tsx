@@ -56,6 +56,10 @@ function AppStack() {
         <Stack.Screen name="account" />
         <Stack.Screen name="product" />
         <Stack.Screen name="scan" />
+        <Stack.Screen name="goal" />
+        <Stack.Screen name="workout" />
+        <Stack.Screen name="about" />
+        <Stack.Screen name="eat-out" />
         <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
       </Stack>
     </>

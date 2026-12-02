@@ -1,60 +1,299 @@
-import React from 'react';
-import { View } from 'react-native';
-import { Card, Screen, Txt } from '../../components/ui';
-import { startOfWeek } from '../../lib/game';
-import { useT } from '../../lib/i18n';
+import { router } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { Button, Card, Icon, ProgressBar, Screen, Segmented, Txt } from '../../components/ui';
+import {
+  addDays,
+  dailyTargets,
+  dayStart,
+  mealsBetween,
+  sumNutrition,
+  targetsForDay,
+  trains,
+  workoutsBetween,
+  type Meal,
+  type Targets,
+} from '../../lib/goals';
+import { useLang, useT, type T } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
-import { useTheme } from '../../lib/theme';
+import { FONT, useTheme } from '../../lib/theme';
+
+type Period = 'today' | 'week' | 'month';
+
+function startOfWeekMon(ts: number): number {
+  const d = new Date(dayStart(ts));
+  const dow = (d.getDay() + 6) % 7;
+  return addDays(d.getTime(), -dow);
+}
+
+function MacroBars({ got, goal, tr }: { got: Targets; goal: Targets; tr: T }) {
+  const t = useTheme();
+  const rows: [string, number, number][] = [
+    [tr('stats.protein'), got.protein, goal.protein],
+    [tr('stats.carbs'), got.carbs, goal.carbs],
+    [tr('stats.fat'), got.fat, goal.fat],
+    [tr('stats.fibre'), got.fibre, goal.fibre],
+  ];
+  return (
+    <View style={{ gap: 8 }}>
+      {rows.map(([name, v, g]) => (
+        <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Txt variant="small" style={{ width: 78, fontFamily: FONT.bold, color: t.ink }}>
+            {name}
+          </Txt>
+          <View style={{ flex: 1 }}>
+            <ProgressBar value={g ? Math.min(1, v / g) : 0} height={8} />
+          </View>
+          <Txt variant="small" style={{ width: 82, textAlign: 'right' }}>
+            {Math.round(v)} / {g} g
+          </Txt>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function MealRow({ m, tr, lang }: { m: Meal; tr: T; lang: string }) {
+  const t = useTheme();
+  const time = new Date(m.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+  const where =
+    m.kind === 'out' ? tr(`place.${m.place ?? 'restaurant'}`) : m.kind === 'leftover' ? tr('stats.leftovers') : tr('stats.home');
+  const portions = m.portions ? `${m.portions} × ${tr('common.portion')} · ` : '';
+  return (
+    <Pressable
+      disabled={!m.logId}
+      onPress={() => m.logId && router.push({ pathname: '/eat-out', params: { id: m.logId } })}
+      style={{ paddingVertical: 10, borderBottomWidth: 1.5, borderBottomColor: t.line, gap: 2 }}
+    >
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Txt variant="label" style={{ flex: 1 }} numberOfLines={2}>
+          {m.title}
+        </Txt>
+        <Txt variant="small" style={{ fontFamily: FONT.bold }}>
+          {m.nutrition ? `${m.nutrition.kcal} kcal` : '?'}
+        </Txt>
+      </View>
+      <Txt variant="small">
+        {time} · {portions}
+        {where}
+        {m.nutrition?.protein ? ` · ${tr('stats.gProtein', { n: m.nutrition.protein })}` : ''}
+      </Txt>
+      {m.roast ? <Txt style={{ fontStyle: 'italic', color: t.accDark, marginTop: 2 }}>“{m.roast}”</Txt> : null}
+    </Pressable>
+  );
+}
 
 export default function StatsScreen() {
   const t = useTheme();
   const tr = useT();
-  const { cooks } = useStore();
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const todays = cooks.filter((c) => c.cookedAt >= today.getTime() && c.portionsEaten > 0);
-  const kcalToday = todays.reduce((s, c) => s + (c.kcalPerServing ?? 0) * c.portionsEaten, 0);
-  const week = cooks.filter((c) => c.cookedAt >= startOfWeek()).length;
+  const lang = useLang();
+  const { cooks, logs, recipes, profile } = useStore();
+  const [period, setPeriod] = useState<Period>('today');
+  const now = Date.now();
+  const today = dayStart(now);
+
+  const data = useMemo(() => {
+    const from = period === 'today' ? today : period === 'week' ? startOfWeekMon(now) : new Date(new Date(today).setDate(1)).getTime();
+    const to = addDays(today, 1);
+    const meals = mealsBetween(from, to, cooks, logs, recipes);
+    const workouts = workoutsBetween(from, to, logs);
+    // Per-day totals and targets.
+    const days: { start: number; home: number; out: number; target: Targets }[] = [];
+    for (let d = from; d < to; d = addDays(d, 1)) {
+      const e = addDays(d, 1);
+      const dm = meals.filter((m) => m.at >= d && m.at < e);
+      days.push({
+        start: d,
+        home: sumNutrition(dm.filter((m) => m.kind !== 'out')).kcal,
+        out: sumNutrition(dm.filter((m) => m.kind === 'out')).kcal,
+        target: targetsForDay(profile, workoutsBetween(d, e, logs)),
+      });
+    }
+    return { from, meals, workouts, days, total: sumNutrition(meals) };
+  }, [period, today, now, cooks, logs, recipes, profile]);
+
+  const nDays = data.days.length || 1;
+  // Averages only count days you logged something, so empty days don't drag them down.
+  const loggedDays = data.days.filter((d) => d.home + d.out > 0).length || 1;
+  const avg = (k: keyof Targets) => Math.round(data.days.reduce((s, d) => s + d.target[k], 0) / nDays);
+  const goal: Targets = { kcal: avg('kcal'), protein: avg('protein'), carbs: avg('carbs'), fat: avg('fat'), fibre: avg('fibre') };
+  const got: Targets =
+    period === 'today'
+      ? data.total
+      : {
+          kcal: Math.round(data.total.kcal / loggedDays),
+          protein: Math.round(data.total.protein / loggedDays),
+          carbs: Math.round(data.total.carbs / loggedDays),
+          fat: Math.round(data.total.fat / loggedDays),
+          fibre: Math.round(data.total.fibre / loggedDays),
+        };
+  const left = goal.kcal - got.kcal;
+  const outs = data.meals.filter((m) => m.kind === 'out');
+  const homeCount = data.meals.filter((m) => m.kind !== 'out').length;
+  const base = dailyTargets(profile);
+  const hour = new Date(now).getHours();
+
+  // Bars: days for week, weeks (daily average) for month.
+  const bars =
+    period === 'week'
+      ? Array.from({ length: 7 }, (_, i) => {
+          const start = addDays(data.from, i);
+          const d = data.days.find((x) => x.start === start);
+          return { label: new Date(start).toLocaleDateString(lang, { weekday: 'narrow' }), home: d?.home ?? 0, out: d?.out ?? 0 };
+        })
+      : period === 'month'
+        ? Array.from({ length: Math.ceil(data.days.length / 7) }, (_, i) => {
+            const chunk = data.days.slice(i * 7, i * 7 + 7);
+            const n = chunk.filter((d) => d.home + d.out > 0).length || 1;
+            return {
+              label: `${new Date(chunk[0].start).getDate()}.`,
+              home: Math.round(chunk.reduce((s, d) => s + d.home, 0) / n),
+              out: Math.round(chunk.reduce((s, d) => s + d.out, 0) / n),
+            };
+          })
+        : [];
+  const maxBar = Math.max(goal.kcal, ...bars.map((b) => b.home + b.out), 1);
+
   return (
-    <Screen>
+    <Screen scroll style={{ paddingBottom: 40 }}>
       <Txt variant="h1" style={{ marginBottom: 12 }}>
         {tr('stats.title')}
       </Txt>
-      <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
-        <Card style={{ flex: 1, alignItems: 'center' }}>
-          <Txt variant="h2" style={{ color: t.acc }}>
-            {Math.round(kcalToday)}
+      <Segmented
+        options={[
+          { label: tr('stats.today'), value: 'today' as Period },
+          { label: tr('stats.week'), value: 'week' as Period },
+          { label: tr('stats.month'), value: 'month' as Period },
+        ]}
+        value={period}
+        onChange={setPeriod}
+      />
+
+      <Card style={{ marginTop: 14, gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+          <Txt style={{ fontFamily: FONT.black, fontSize: 34, color: t.ink }}>{got.kcal.toLocaleString(lang)}</Txt>
+          <Txt variant="small" style={{ paddingBottom: 6 }}>
+            {period === 'today' ? tr('stats.kcalOf', { goal: goal.kcal.toLocaleString(lang) }) : tr('stats.kcalAvg', { goal: goal.kcal.toLocaleString(lang) })}
           </Txt>
-          <Txt variant="small">{tr('stats.kcalToday')}</Txt>
-        </Card>
-        <Card style={{ flex: 1, alignItems: 'center' }}>
-          <Txt variant="h2" style={{ color: t.acc }}>
-            {week}
-          </Txt>
-          <Txt variant="small">{tr('stats.mealsWeek')}</Txt>
-        </Card>
-      </View>
-      {todays.length ? (
-        <View style={{ gap: 8, marginBottom: 14 }}>
-          <Txt variant="h2">{tr('stats.today')}</Txt>
-          {todays.map((c) => (
-            <Card key={c.id}>
-              <Txt variant="label">{c.recipeTitle}</Txt>
-              <Txt variant="small">
-                {c.portionsEaten} × {tr('common.portion')}
-                {c.kcalPerServing ? ` · ${Math.round(c.kcalPerServing * c.portionsEaten)} kcal` : ''}
-              </Txt>
-            </Card>
-          ))}
         </View>
-      ) : null}
-      <Card style={{ gap: 8, alignItems: 'center', paddingVertical: 26 }}>
-        <Txt style={{ fontSize: 44 }}>📊</Txt>
-        <Txt variant="title">{tr('stats.soonTitle')}</Txt>
-        <Txt variant="mute" style={{ textAlign: 'center' }}>
-          {tr('stats.soonText')}
-        </Txt>
+        {period === 'today' ? (
+          <View style={{ gap: 6 }}>
+            <ProgressBar value={goal.kcal ? Math.min(1, got.kcal / goal.kcal) : 0} height={12} />
+            <Txt variant="label">
+              {left >= 0 ? tr('stats.left', { n: left.toLocaleString(lang) }) : tr('stats.over', { n: (-left).toLocaleString(lang) })}
+            </Txt>
+          </View>
+        ) : null}
+        <MacroBars got={got} goal={goal} tr={tr} />
+        {period === 'today' && hour >= 12 && got.protein < goal.protein * 0.5 ? (
+          <Txt variant="small">{tr('stats.proteinBehind', { n: goal.protein - got.protein })}</Txt>
+        ) : null}
+        {!base.personal ? (
+          <Pressable onPress={() => router.push('/goal')}>
+            <Txt variant="small" style={{ color: t.acc, textDecorationLine: 'underline' }}>
+              {tr('stats.setGoal')}
+            </Txt>
+          </Pressable>
+        ) : null}
       </Card>
+
+      {period === 'today' ? (
+        data.workouts.length ? (
+          <Card style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }} onPress={() => router.push('/workout')}>
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.acc, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="flame" size={20} color="#fff" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Txt variant="label">
+                {tr('stats.trainingDay')} ·{' '}
+                {data.workouts.map((w) => `${tr(`sport.${w.sport ?? 'other'}` as 'sport.other')}, ${w.minutes} ${tr('common.min')}`).join(' + ')}
+              </Txt>
+              <Txt variant="small">
+                {tr('stats.burned', { kcal: data.workouts.reduce((s, w) => s + (w.kcalBurned ?? 0), 0), goal: goal.kcal.toLocaleString(lang) })}
+              </Txt>
+            </View>
+          </Card>
+        ) : (
+          <Button
+            kind="ghost"
+            small
+            icon="barbell-outline"
+            title={trains(profile.goal) ? tr('stats.logWorkout') : tr('stats.logWorkoutAny')}
+            onPress={() => router.push('/workout')}
+            style={{ alignSelf: 'flex-start', marginTop: 6 }}
+          />
+        )
+      ) : (
+        <Card style={{ marginTop: 10, gap: 8 }}>
+          <Txt variant="label">{period === 'week' ? tr('stats.byDay') : tr('stats.byWeek')}</Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 120, gap: 6 }}>
+            {bars.map((b, i) => (
+              <View key={i} style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}>
+                {b.out ? <View style={{ height: `${(b.out / maxBar) * 100}%`, backgroundColor: t.ink, opacity: 0.75, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} /> : null}
+                <View
+                  style={{
+                    height: `${(b.home / maxBar) * 100}%`,
+                    backgroundColor: t.acc,
+                    borderTopLeftRadius: b.out ? 0 : 4,
+                    borderTopRightRadius: b.out ? 0 : 4,
+                    minHeight: b.home ? 2 : 0,
+                  }}
+                />
+              </View>
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {bars.map((b, i) => (
+              <Txt key={i} variant="small" style={{ flex: 1, textAlign: 'center', fontSize: 11 }}>
+                {b.label}
+              </Txt>
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: t.acc }} />
+              <Txt variant="small">{tr('stats.home')}</Txt>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: t.ink, opacity: 0.75 }} />
+              <Txt variant="small">{tr('stats.out')}</Txt>
+            </View>
+          </View>
+          <Txt variant="small">
+            {tr('stats.counts', { home: homeCount, out: outs.length, workouts: data.workouts.length })}
+          </Txt>
+        </Card>
+      )}
+
+      {period === 'today' ? (
+        <View style={{ marginTop: 18 }}>
+          <Txt variant="h2">{tr('stats.meals')}</Txt>
+          {data.meals.length ? (
+            data.meals.map((m) => <MealRow key={m.id} m={m} tr={tr} lang={lang} />)
+          ) : (
+            <Txt variant="mute" style={{ marginTop: 6 }}>
+              {tr('stats.noMeals')}
+            </Txt>
+          )}
+        </View>
+      ) : (
+        <View style={{ marginTop: 18 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+            <Txt variant="h2" style={{ flex: 1 }}>
+              {tr('stats.eatingOut')}
+            </Txt>
+            <Txt variant="small">{tr('stats.outCount', { n: outs.length })}</Txt>
+          </View>
+          {outs.length ? (
+            [...outs].reverse().map((m) => <MealRow key={m.id} m={m} tr={tr} lang={lang} />)
+          ) : (
+            <Txt variant="mute" style={{ marginTop: 6 }}>
+              {tr('stats.noOut')}
+            </Txt>
+          )}
+        </View>
+      )}
+      <Button icon="restaurant-outline" title={tr('stats.logOut')} onPress={() => router.push('/eat-out')} style={{ marginTop: 14 }} />
     </Screen>
   );
 }

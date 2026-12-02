@@ -30,7 +30,7 @@ const SCHEMA = `{
   "nutrition": { "kcal": number, "protein": number, "carbs": number, "fat": number, "fibre": number }  // per serving, your best estimate in kcal and grams
 }`;
 
-function systemPrompt(ai: AISettings): string {
+function systemPrompt(ai: AISettings, context = ''): string {
   const lang = ai.recipeLanguage.trim()
     ? `Write the recipe in ${ai.recipeLanguage.trim()}.`
     : 'Keep the recipe in the same language as the source.';
@@ -45,6 +45,7 @@ function systemPrompt(ai: AISettings): string {
     lang,
     units,
     'If the text is not a recipe at all, reply {"error": "not a recipe"}.',
+    context ? `${context}\nKeep the recipe itself as written; use this only to pick fitting swaps.` : '',
     'Reply with JSON only, matching this shape:',
     SCHEMA,
   ].join('\n');
@@ -130,11 +131,11 @@ export function cleanDraft(raw: RawRecipe): RecipeDraft {
   };
 }
 
-export async function extractFromText(text: string, ai: AISettings): Promise<RecipeDraft> {
+export async function extractFromText(text: string, ai: AISettings, context = ''): Promise<RecipeDraft> {
   const trimmed = text.trim();
   if (trimmed.length < 15) throw new AIError('aierr.tooShort', 'bad-output');
   const reply = await getProvider(ai).generate({
-    system: systemPrompt(ai),
+    system: systemPrompt(ai, context),
     prompt: `Here is the recipe text:\n\n${trimmed.slice(0, 40000)}`,
   });
   return cleanDraft(parseJsonReply<RawRecipe>(reply));
@@ -228,7 +229,7 @@ export function findUrl(text: string): string | null {
   return text.match(/https?:\/\/[^\s"'<>]+/i)?.[0] ?? null;
 }
 
-export async function extractFromLink(url: string, ai: AISettings): Promise<RecipeDraft> {
+export async function extractFromLink(url: string, ai: AISettings, context = ''): Promise<RecipeDraft> {
   let page: PageInfo | null = null;
   try {
     // Works in the Android app. In a desktop browser most sites block this
@@ -244,13 +245,13 @@ export async function extractFromLink(url: string, ai: AISettings): Promise<Reci
   let draft: RecipeDraft;
   if (page && page.text.length > 200) {
     const reply = await getProvider(ai).generate({
-      system: systemPrompt(ai),
+      system: systemPrompt(ai, context),
       prompt: `This recipe comes from ${url}.\n\n${page.text}`,
     });
     draft = cleanDraft(parseJsonReply<RawRecipe>(reply));
   } else {
     const reply = await getProvider(ai).generate({
-      system: systemPrompt(ai),
+      system: systemPrompt(ai, context),
       prompt: `Open this link and extract the recipe from it: ${url}\nReply with the JSON only.`,
       readUrl: url,
     });
@@ -268,7 +269,7 @@ function langLine(ai: AISettings, sample: string): string {
 }
 
 /** Ask for 2-3 alternatives per main ingredient. Returns swaps per ingredient index. */
-export async function suggestSwaps(recipe: Recipe, ai: AISettings): Promise<(SwapOption[] | undefined)[]> {
+export async function suggestSwaps(recipe: Recipe, ai: AISettings, context = ''): Promise<(SwapOption[] | undefined)[]> {
   const list = recipe.ingredients.map((i, n) => `${n}. ${[i.amount ?? '', i.unit, i.name].join(' ').trim()}`).join('\n');
   const reply = await getProvider(ai).generate({
     system: [
@@ -277,6 +278,7 @@ export async function suggestSwaps(recipe: Recipe, ai: AISettings): Promise<(Swa
       'Skip salt, water, spices and other small things (give []).',
       'Each "effect" is under 8 words and says how the dish changes, e.g. "lighter, a bit tangier".',
       langLine(ai, recipe.title),
+      context,
       'Reply with JSON only: {"swaps": [{"index": number, "options": [{"name": string, "amount": number | null, "unit": string, "effect": string}]}]}',
     ].join('\n'),
     prompt: `Recipe: ${recipe.title} (${recipe.servings} servings)\nIngredients:\n${list}`,
@@ -295,7 +297,7 @@ export async function suggestSwaps(recipe: Recipe, ai: AISettings): Promise<(Swa
 // ---------- My version ----------
 
 /** Rewrite a recipe following the cook's note, e.g. "less spicy, no mushrooms, for 1". */
-export async function makeMyVersion(recipe: Recipe, note: string, ai: AISettings): Promise<MyVersion> {
+export async function makeMyVersion(recipe: Recipe, note: string, ai: AISettings, context = ''): Promise<MyVersion> {
   const reply = await getProvider(ai).generate({
     system: [
       'You adjust a recipe to a home cook\'s wishes. Keep everything they did not ask to change.',
@@ -303,6 +305,7 @@ export async function makeMyVersion(recipe: Recipe, note: string, ai: AISettings
       'List each change in "changes" as a short sentence (under 12 words).',
       'Also re-estimate nutrition per serving.',
       langLine(ai, recipe.title),
+      context,
       ai.units === 'metric' ? 'Use metric units (g / ml), tbsp and tsp.' : '',
       'Reply with JSON only, shaped like:',
       '{"ingredients": [{"name": string, "amount": number | null, "unit": string, "note": string, "aisle": string}], "steps": [{"text": string, "minutes": number | null, "ingredients": number[]}], "changes": string[], "nutrition": {"kcal": number, "protein": number, "carbs": number, "fat": number, "fibre": number}}',

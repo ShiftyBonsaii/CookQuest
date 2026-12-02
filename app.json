@@ -55,6 +55,14 @@
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "CookQuest uses your photos for your profile picture.",
+          "cameraPermission": "CookQuest uses the camera for your profile picture and to scan barcodes.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

@@ -35,7 +35,20 @@ switched to the Claude API later.
 - My version: tell the AI how you want a recipe; it keeps the original and
   shows what changed.
 
-Full Stats, goals/training, the shop and recaps come in later stages.
+## What's in stage 3
+
+- Stats: Today / Week / Month with calories against your target, protein,
+  carbs, fat and fibre, today's meals (cooked, leftovers, eaten out) and a
+  calories-by-day chart.
+- Eating out: log what you had; the AI estimates calories and adds a playful line.
+- Workouts: log by hand (type, time, effort → estimated calories). On training
+  days Stats uses the training-day target.
+- Goal & training: pick a goal (or write your own for the AI to read), how
+  strict, training and body details → daily targets.
+- Me: profile picture, About me (diet, allergies, dislikes, kitchen). The AI
+  uses your goal and About me for swaps, My version and new recipes.
+
+The shop, styles, recaps and Health Connect come in stage 4.
 
 ## Getting the app
 

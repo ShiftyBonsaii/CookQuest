@@ -395,3 +395,29 @@ export function Banner({ text, kind = 'info', action }: { text: string; kind?: '
 export const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
 });
+
+/** A big tappable choice with a title and a line of explanation. */
+export function Option({ title, text, on, onPress }: { title: string; text?: string; on: boolean; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      style={{
+        borderWidth: 2,
+        borderColor: on ? t.acc : t.line,
+        backgroundColor: on ? t.accSoft : t.card,
+        borderRadius: 16,
+        padding: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+      }}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <Txt variant="label">{title}</Txt>
+        {text ? <Txt variant="small">{text}</Txt> : null}
+      </View>
+      {on ? <Icon name="checkmark-circle" size={22} color={t.acc} /> : null}
+    </Pressable>
+  );
+}

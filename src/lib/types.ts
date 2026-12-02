@@ -87,6 +87,8 @@ export interface CookEntry extends SyncMeta {
   servingsMade: number;
   portionsEaten: number;
   kcalPerServing?: number | null;
+  /** Full nutrition per serving at the time of cooking. */
+  nutrition?: Nutrition | null;
   /** True if this was the first time this recipe was cooked. */
   firstTime: boolean;
   /** Leftover portions eaten later, from the Stash "Ate" buttons. */
@@ -133,6 +135,42 @@ export interface Product extends SyncMeta {
   imageUrl?: string | null;
 }
 
+export type GoalType = 'muscle' | 'cut' | 'lose' | 'keep' | 'perf' | 'own';
+export type Strictness = 'strict' | 'balanced' | 'relaxed';
+
+export interface Body {
+  sex: 'male' | 'female' | '';
+  age: number | null;
+  heightCm: number | null;
+  weightKg: number | null;
+}
+
+/** How the AI understood a "My own goal" text. */
+export interface OwnGoalReading {
+  kcalDelta: number;
+  proteinPerKg: number;
+  summary: string;
+  text: string;
+}
+
+export interface Goal {
+  type: GoalType;
+  ownText: string;
+  ownReading?: OwnGoalReading | null;
+  strict: Strictness;
+  /** e.g. ['gym', 'running']. */
+  training: string[];
+  daysPerWeek: number;
+}
+
+/** Things the AI should know when suggesting swaps or writing My version. */
+export interface AboutMe {
+  diet: string;
+  allergies: string;
+  dislikes: string;
+  kitchen: string;
+}
+
 /** Game progress + preferences that follow you across devices. */
 export interface Profile extends SyncMeta {
   name: string;
@@ -141,6 +179,29 @@ export interface Profile extends SyncMeta {
   /** Quest ids already rewarded, e.g. "2026-W49:new-recipe". */
   claimedQuests: string[];
   ai: AISettings;
+  /** Small square JPEG as a data: URI. */
+  photo?: string | null;
+  body: Body;
+  goal: Goal;
+  about: AboutMe;
+}
+
+export type OutPlace = 'restaurant' | 'fastfood' | 'cafe' | 'takeaway' | 'snack';
+
+/** Something logged by hand on the Stats tab: food eaten out, or a workout. */
+export interface LogEntry extends SyncMeta {
+  at: number;
+  type: 'out' | 'workout';
+  // eating out
+  place?: OutPlace;
+  what?: string;
+  nutrition?: Nutrition | null;
+  roast?: string;
+  // workout
+  sport?: string;
+  minutes?: number;
+  effort?: 'easy' | 'medium' | 'hard';
+  kcalBurned?: number;
 }
 
 export type AIProviderName = 'gemini' | 'claude';

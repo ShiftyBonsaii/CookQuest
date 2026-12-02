@@ -5,6 +5,7 @@ import { Platform, View } from 'react-native';
 import { Banner, Button, Input, Screen, Segmented, TopBar, Txt } from '../components/ui';
 import { AIError } from '../lib/ai/provider';
 import { errorText } from '../lib/ai/errors';
+import { cookContext } from '../lib/goals';
 import { extractFromLink, extractFromText, findUrl } from '../lib/ai/extract';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
@@ -35,7 +36,7 @@ export default function AddRecipe() {
     try {
       const url = m === 'link' ? findUrl(value) ?? value.trim() : null;
       if (m === 'link' && !/^https?:\/\//i.test(url ?? '')) throw new AIError('add.notLink', 'bad-output');
-      const draft = url ? await extractFromLink(url, profile.ai) : await extractFromText(value, profile.ai);
+      const draft = url ? await extractFromLink(url, profile.ai, cookContext(profile)) : await extractFromText(value, profile.ai, cookContext(profile));
       setDraft(draft);
       router.replace('/review');
     } catch (e) {
