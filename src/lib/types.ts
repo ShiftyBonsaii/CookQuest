@@ -252,6 +252,8 @@ export interface LocalPrefs {
   seenIntro: boolean;
   /** Import workouts from Android Health Connect on this device. */
   healthConnect?: boolean;
+  /** Small vibrations when tapping buttons (default on). */
+  haptics?: boolean;
   supabaseUrl: string;
   supabaseKey: string;
 }

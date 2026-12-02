@@ -20,6 +20,7 @@ import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
 import { StoreProvider, useStore } from '../lib/store';
 import { ThemeProvider, useTheme } from '../lib/theme';
 import { HealthSync } from '../components/HealthSync';
+import { setHaptics } from '../components/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -39,6 +40,7 @@ function ShareHandler() {
 function AppStack() {
   const t = useTheme();
   const { ready, prefs } = useStore();
+  useEffect(() => setHaptics(prefs.haptics !== false), [prefs.haptics]);
   useEffect(() => {
     if (!ready) return;
     SplashScreen.hideAsync().catch(() => {});

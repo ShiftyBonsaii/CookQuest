@@ -636,6 +636,10 @@ const en = {
   'stats.recapMeals': '{n} meals cooked at home',
   'stats.energy': 'Energy eaten',
   'stats.ofGoal': 'of {n} g',
+  'settings.haptics': 'Vibrate when you tap',
+  'settings.hapticsHint': 'Small buzzes on buttons. Cooking timers still vibrate when they finish.',
+  'common.on': 'On',
+  'common.off': 'Off',
 };
 
 export type TKey = keyof typeof en;
@@ -1251,6 +1255,10 @@ const cs: Partial<Record<TKey, string>> = {
   'stats.recapMeals': 'Doma uvařeno: {n}',
   'stats.energy': 'Snědená energie',
   'stats.ofGoal': 'z {n} g',
+  'settings.haptics': 'Vibrace při klepnutí',
+  'settings.hapticsHint': 'Jemné zavibrování u tlačítek. Časovače při vaření zavibrují i tak.',
+  'common.on': 'Zapnuto',
+  'common.off': 'Vypnuto',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

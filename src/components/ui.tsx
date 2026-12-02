@@ -23,8 +23,17 @@ import { useTheme } from '../lib/theme';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
+let hapticsOn = true;
+/** Turned on or off from Settings (stored per device). */
+export function setHaptics(on: boolean) {
+  hapticsOn = on;
+}
+export function hapticsEnabled() {
+  return hapticsOn && Platform.OS !== 'web';
+}
+
 export function tap() {
-  if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
+  if (hapticsEnabled()) Haptics.selectionAsync().catch(() => {});
 }
 
 export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color?: string }) {
@@ -298,6 +307,7 @@ export function Input({ style, multiline, ...rest }: TextInputProps) {
           fontFamily: t.font.regular,
           fontSize: 15,
           textAlignVertical: multiline ? 'top' : 'center',
+          minWidth: 0,
         },
         style,
       ]}

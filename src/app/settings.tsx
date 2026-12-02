@@ -90,6 +90,16 @@ function Settings() {
           ]}
         />
       </Field>
+      <Field label={tr('settings.haptics')} hint={tr('settings.hapticsHint')}>
+        <Segmented
+          value={prefs.haptics === false ? 'off' : 'on'}
+          onChange={(v) => updatePrefs({ haptics: v === 'on' })}
+          options={[
+            { label: tr('common.on'), value: 'on' as const },
+            { label: tr('common.off'), value: 'off' as const },
+          ]}
+        />
+      </Field>
       <Field label={tr('settings.accent')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {ACCENTS.map((a) => (

@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Checkbox, Icon, IconButton, ProgressBar, Txt } from '../../components/ui';
+import { Button, Checkbox, Icon, IconButton, ProgressBar, Txt, hapticsEnabled } from '../../components/ui';
 import { Confetti } from '../../components/Confetti';
 import { levelFromXp } from '../../lib/game';
 import { playBell } from '../../lib/sound';
@@ -51,7 +51,7 @@ function Timer({ minutes }: { minutes: number }) {
         if (bell) playBell();
         if (Platform.OS !== 'web') {
           Vibration.vibrate([0, 500, 300, 500, 300, 500]);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+          if (hapticsEnabled()) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         }
       }
     }, 500);

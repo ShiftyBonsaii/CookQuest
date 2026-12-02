@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Image, Platform, Pressable, View } from 'react-native';
-import { Banner, Button, Card, Checkbox, Icon, Input, Screen, Segmented, Txt } from '../../components/ui';
+import { Banner, Button, Card, Checkbox, Icon, IconButton, Input, Screen, Segmented, Txt } from '../../components/ui';
 import { formatAmount } from '../../lib/quantities';
 import { useT, type T } from '../../lib/i18n';
 import { newId, useStore } from '../../lib/store';
@@ -120,6 +120,7 @@ function CookedCard({ c, onReward }: { c: CookEntry; onReward: (text: string) =>
 
 function AddRow({ placeholder, onAdd }: { placeholder: string; onAdd: (text: string) => void }) {
   const tr = useT();
+  const t = useTheme();
   const [text, setText] = useState('');
   const submit = () => {
     if (!text.trim()) return;
@@ -128,8 +129,16 @@ function AddRow({ placeholder, onAdd }: { placeholder: string; onAdd: (text: str
   };
   return (
     <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-      <Input value={text} onChangeText={setText} placeholder={placeholder} onSubmitEditing={submit} returnKeyType="done" style={{ flex: 1 }} />
-      <Button small icon="add" title={tr('stash.add')} onPress={submit} disabled={!text.trim()} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Input value={text} onChangeText={setText} placeholder={placeholder} onSubmitEditing={submit} returnKeyType="done" style={{ width: '100%' }} />
+      </View>
+      <IconButton
+        name="add"
+        label={tr('stash.add')}
+        onPress={submit}
+        style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: t.acc, opacity: text.trim() ? 1 : 0.5 }}
+        color={t.onAcc}
+      />
     </View>
   );
 }
