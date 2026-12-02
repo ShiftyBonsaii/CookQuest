@@ -119,10 +119,21 @@ Lots of photos can fill that up. The Android app has no such limit.
    as pasted text.
 2. **Supabase (sync):** create a project at https://supabase.com. Open the
    SQL Editor, paste `supabase/schema.sql` and run it. The script includes the
-   `grant` line that newer projects need. The project URL and publishable key
-   are built into the app (`src/lib/config.ts`, or the `SUPABASE_URL` /
-   `SUPABASE_KEY` GitHub Actions secrets), so each device only needs to sign
-   in. Keep new sign-ups turned off in Supabase until you want others to join.
+   `grant` line that newer projects need. Keep new sign-ups turned off in
+   Supabase until you want others to join.
+3. **Connect the builds to your project.** No database address is written in
+   the code, so every copy of this repo uses its own. In Supabase, open
+   Project Settings → API and copy the Project URL and the publishable key.
+   - **Android:** in GitHub, open Settings → Secrets and variables → Actions
+     and add two repository secrets, `SUPABASE_URL` and `SUPABASE_KEY`.
+   - **PC (Netlify):** in Netlify, open Site configuration → Environment
+     variables and add `EXPO_PUBLIC_SUPABASE_URL` and
+     `EXPO_PUBLIC_SUPABASE_KEY`.
+   - **Your own computer:** copy `.env.example` to `.env.local` and fill it in.
+
+   With these set, each device only needs to sign in. A build without them
+   still works: the app asks for the project address and key on the Account
+   screen instead.
 
 ## Developing
 
