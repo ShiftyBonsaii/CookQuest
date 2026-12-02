@@ -12,7 +12,7 @@ import { REWARDS, levelFromXp, weeklyQuests } from './game';
 import { resolveLang, translate } from './i18n';
 import { getSupabase, syncKind, type Kind } from './sync';
 import { planGrab, planUse } from './stash';
-import type { CookEntry, Ingredient, LocalPrefs, LogEntry, Product, Profile, Recipe, RecipeDraft, StashItem, SyncMeta } from './types';
+import type { CookEntry, Ingredient, LocalPrefs, LogEntry, PlanEntry, Product, Profile, Recipe, RecipeDraft, StashItem, SyncMeta } from './types';
 
 const KEYS = {
   recipes: 'cq.recipes.v1',
@@ -23,6 +23,7 @@ const KEYS = {
   stash: 'cq.stash.v1',
   products: 'cq.products.v1',
   logs: 'cq.logs.v1',
+  plans: 'cq.plans.v1',
 };
 
 const ENV_SUPABASE_URL = SUPABASE_URL;
@@ -80,8 +81,8 @@ interface SyncState {
 }
 
 const EMPTY_SYNC: SyncState = {
-  since: { recipe: 0, cook: 0, profile: 0, stash: 0, product: 0, log: 0 },
-  dirty: { recipe: [], cook: [], profile: [], stash: [], product: [], log: [] },
+  since: { recipe: 0, cook: 0, profile: 0, stash: 0, product: 0, log: 0, plan: 0 },
+  dirty: { recipe: [], cook: [], profile: [], stash: [], product: [], log: [], plan: [] },
 };
 
 export interface Reward {
@@ -117,6 +118,10 @@ interface Store {
   putProduct(p: Product): void;
   removeProduct(id: string): void;
   updateCook(id: string, patch: Partial<CookEntry>): void;
+  // Meal planner
+  plans: PlanEntry[];
+  putPlan(entry: PlanEntry): void;
+  removePlan(id: string): void;
   // Stats log: eating out and workouts
   logs: LogEntry[];
   putLog(entry: LogEntry): void;
@@ -181,6 +186,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [stash, setStash] = useState<StashItem[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [plans, setPlans] = useState<PlanEntry[]>([]);
   const [draft, setDraft] = useState<RecipeDraft | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [syncStatus, setSyncStatus] = useState<Store['syncStatus']>('off');
@@ -202,6 +208,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const productsRef = useRef(products);
   const logsRef = useRef(logs);
   logsRef.current = logs;
+  const plansRef = useRef(plans);
+  plansRef.current = plans;
   stashRef.current = stash;
   productsRef.current = products;
   recipesRef.current = recipes;
@@ -211,7 +219,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // ---- load from device ----
   useEffect(() => {
     (async () => {
-      const [r, c, p, pr, s, st, pd, lg] = await Promise.all([
+      const [r, c, p, pr, s, st, pd, lg, pl] = await Promise.all([
         loadList<Recipe>(KEYS.recipes),
         loadList<CookEntry>(KEYS.cooks),
         load<Profile>(KEYS.profile, DEFAULT_PROFILE),
@@ -220,8 +228,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         loadList<StashItem>(KEYS.stash),
         loadList<Product>(KEYS.products),
         loadList<LogEntry>(KEYS.logs),
+        loadList<PlanEntry>(KEYS.plans),
       ]);
       setLogs(lg);
+      setPlans(pl);
       setStash(st);
       setProducts(pd);
       setRecipes(r);
@@ -279,6 +289,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         stash: snap(stashRef.current),
         product: snap(productsRef.current),
         log: snap(logsRef.current),
+        plan: snap(plansRef.current),
       };
       const rec = await syncKind(sb, 'recipe', recipesRef.current, s.since.recipe, new Set(s.dirty.recipe));
       const ck = await syncKind(sb, 'cook', cooksRef.current, s.since.cook, new Set(s.dirty.cook));
@@ -286,6 +297,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const st = await syncKind(sb, 'stash', stashRef.current, s.since.stash, new Set(s.dirty.stash));
       const pd = await syncKind(sb, 'product', productsRef.current, s.since.product, new Set(s.dirty.product));
       const lgs = await syncKind(sb, 'log', logsRef.current, s.since.log, new Set(s.dirty.log));
+      const pls = await syncKind(sb, 'plan', plansRef.current, s.since.plan, new Set(s.dirty.plan));
+      if (pls.pulled) {
+        plansRef.current = pls.merged;
+        setPlans(pls.merged);
+        save(KEYS.plans, pls.merged);
+      }
       if (lgs.pulled) {
         logsRef.current = lgs.merged;
         setLogs(lgs.merged);
@@ -327,7 +344,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           return now !== snapshot[kind].get(id);
         });
       syncRef.current = {
-        since: { recipe: rec.newSince, cook: ck.newSince, profile: pr.newSince, stash: st.newSince, product: pd.newSince, log: lgs.newSince },
+        since: { recipe: rec.newSince, cook: ck.newSince, profile: pr.newSince, stash: st.newSince, product: pd.newSince, log: lgs.newSince, plan: pls.newSince },
         dirty: {
           recipe: keep('recipe', recipesRef.current),
           cook: keep('cook', cooksRef.current),
@@ -335,6 +352,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           stash: keep('stash', stashRef.current),
           product: keep('product', productsRef.current),
           log: keep('log', logsRef.current),
+          plan: keep('plan', plansRef.current),
         },
       };
       save(KEYS.sync, syncRef.current);
@@ -544,6 +562,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [markDirty, scheduleSync],
   );
 
+  const putPlan = useCallback<Store['putPlan']>(
+    (entry) => {
+      const exists = plansRef.current.some((x) => x.id === entry.id);
+      const next = exists ? plansRef.current.map((x) => (x.id === entry.id ? entry : x)) : [...plansRef.current, entry];
+      plansRef.current = next;
+      setPlans(next);
+      save(KEYS.plans, next);
+      markDirty('plan', entry.id);
+      scheduleSync();
+    },
+    [markDirty, scheduleSync],
+  );
+
+  const removePlan = useCallback<Store['removePlan']>(
+    (id) => {
+      const x = plansRef.current.find((p) => p.id === id);
+      if (x) putPlan({ ...x, deleted: true, updatedAt: Date.now() });
+    },
+    [putPlan],
+  );
+
   const importLogs = useCallback<Store['importLogs']>(
     (entries) => {
       const known = new Set(logsRef.current.map((l) => l.id));
@@ -674,6 +713,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
   const visibleCooks = useMemo(() => cooks.filter((c) => !c.deleted), [cooks]);
   const visibleLogs = useMemo(() => logs.filter((x) => !x.deleted), [logs]);
+  const visiblePlans = useMemo(() => plans.filter((x) => !x.deleted), [plans]);
   const visibleStash = useMemo(() => stash.filter((x) => !x.deleted), [stash]);
   const visibleProducts = useMemo(() => products.filter((x) => !x.deleted).sort((a, b) => a.name.localeCompare(b.name)), [products]);
 
@@ -697,6 +737,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     removeProduct,
     updateCook,
     eatLeftover,
+    plans: visiblePlans,
+    putPlan,
+    removePlan,
     logs: visibleLogs,
     putLog,
     removeLog,

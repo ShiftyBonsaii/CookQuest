@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { SyncMeta } from './types';
 
-export type Kind = 'recipe' | 'cook' | 'profile' | 'stash' | 'product' | 'log';
+export type Kind = 'recipe' | 'cook' | 'profile' | 'stash' | 'product' | 'log' | 'plan';
 
 let client: SupabaseClient | null = null;
 let clientKey = '';

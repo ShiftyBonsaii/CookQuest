@@ -4,7 +4,8 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GameHeader, PhotoPanel, Quests } from '../../components/game';
 import { Banner, Button, Card, Chip, Icon, IconButton, Input, Txt } from '../../components/ui';
-import { useT } from '../../lib/i18n';
+import { useLang, useT } from '../../lib/i18n';
+import { dayId, mondayOf, parseDay, upcomingToday, weekDays } from '../../lib/plan';
 import { useStore } from '../../lib/store';
 import { useTheme, withSection } from '../../lib/theme';
 import type { Recipe } from '../../lib/types';
@@ -20,7 +21,8 @@ function RecipesScreen() {
   const t = useTheme();
   const tr = useT();
   const insets = useSafeAreaInsets();
-  const { recipes, profile, cooks } = useStore();
+  const { recipes, profile, cooks, plans, getRecipe } = useStore();
+  const lang = useLang();
   const [q, setQ] = useState('');
   const [tag, setTag] = useState('All');
   const [searching, setSearching] = useState(false);
@@ -35,11 +37,17 @@ function RecipesScreen() {
     return ['All', ...[...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k)];
   }, [recipes]);
 
-  const next = useMemo(() => {
+  const suggested = useMemo(() => {
     const last = new Map<string, number>();
     cooks.forEach((c) => !c.deleted && last.set(c.recipeId, Math.max(last.get(c.recipeId) ?? 0, c.cookedAt)));
     return pickNext(recipes, last);
   }, [recipes, cooks]);
+  // Today's planned meal wins over the suggestion.
+  const plannedToday = useMemo(() => upcomingToday(plans), [plans]);
+  const plannedRecipe = plannedToday?.recipeId ? getRecipe(plannedToday.recipeId) : undefined;
+  const next = plannedRecipe ?? suggested;
+  const week = useMemo(() => weekDays(mondayOf(new Date())), []);
+  const today = dayId(new Date());
 
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -60,7 +68,7 @@ function RecipesScreen() {
   );
   const heroH = 450 + insets.top;
   const facts = next
-    ? [tr('recipes.cookNext'), next.timeMinutes ? `${next.timeMinutes} ${tr('common.min')}` : null, next.nutrition?.protein ? tr('recipes.protein', { n: Math.round(next.nutrition.protein) }) : null]
+    ? [plannedRecipe ? tr('plan.planned') : tr('recipes.cookNext'), next.timeMinutes ? `${next.timeMinutes} ${tr('common.min')}` : null, next.nutrition?.protein ? tr('recipes.protein', { n: Math.round(next.nutrition.protein) }) : null]
         .filter(Boolean)
         .join(' · ')
     : '';
@@ -85,7 +93,7 @@ function RecipesScreen() {
                   <Button
                     title={tr('recipe.startCooking')}
                     icon="play"
-                    onPress={() => router.push({ pathname: '/cook/[id]', params: { id: next.id, servings: String(next.servings) } })}
+                    onPress={() => router.push({ pathname: '/cook/[id]', params: { id: next.id, servings: String(plannedRecipe && plannedToday ? plannedToday.servings : next.servings) } })}
                     style={{ flex: 1 }}
                   />
                   <IconButton
@@ -106,6 +114,41 @@ function RecipesScreen() {
           )}
 
           <View style={{ paddingHorizontal: 20, paddingTop: 18, gap: 14 }}>
+            {recipes.length ? (
+              <Pressable onPress={() => router.push('/plan')} accessibilityLabel={tr('plan.open')} style={{ backgroundColor: t.card, borderRadius: t.r(24), padding: 14, gap: 10 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Txt variant="label" style={{ flex: 1 }}>
+                    {tr('plan.strip')}
+                  </Txt>
+                  <Txt variant="small" style={{ color: t.accInk, fontFamily: t.font.semibold }}>
+                    {tr('plan.open')}
+                  </Txt>
+                  <Icon name="chevron-forward" size={14} color={t.accInk} />
+                </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  {week.map((d) => {
+                    const date = parseDay(d);
+                    const isToday = d === today;
+                    const count = plans.filter((p) => p.day === d).length;
+                    return (
+                      <Pressable key={d} onPress={() => router.push({ pathname: '/plan', params: { day: d } })} style={{ alignItems: 'center', gap: 4, flex: 1 }}>
+                        <Text style={{ fontFamily: t.font.regular, fontSize: 11, color: t.mute, textTransform: 'capitalize' }}>
+                          {date.toLocaleDateString(lang === 'cs' ? 'cs-CZ' : 'en-GB', { weekday: 'short' }).replace('.', '')}
+                        </Text>
+                        <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? t.acc : count ? t.acc2 : t.surf }}>
+                          <Text style={{ fontFamily: t.font.semibold, fontSize: 13, color: isToday ? t.onAcc : count ? t.onAcc2 : t.ink }}>{date.getDate()}</Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', gap: 2, height: 5 }}>
+                          {Array.from({ length: Math.min(3, count) }, (_, i) => (
+                            <View key={i} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: t.ink }} />
+                          ))}
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </Pressable>
+            ) : null}
             {noKey ? (
               <Banner
                 text={tr('recipes.noKey')}

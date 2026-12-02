@@ -271,3 +271,18 @@ export interface RecipeDraft {
   sourceUrl?: string | null;
   stepsGenerated?: boolean;
 }
+
+export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+/** One planned meal in the meal planner. */
+export interface PlanEntry extends SyncMeta {
+  /** Local date, "2026-12-07". */
+  day: string;
+  meal: MealSlot;
+  recipeId?: string | null;
+  /** Shown when there's no recipe: leftovers or something typed by hand. */
+  title?: string;
+  /** Leftovers from this cooking-log entry. */
+  cookId?: string | null;
+  servings: number;
+}
