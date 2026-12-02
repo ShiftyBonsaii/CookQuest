@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import React from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -63,7 +64,11 @@ export function Screen({
   const t = useTheme();
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: t.bg }}>
-      <View style={{ flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
+      {/* Pushes the screen up when the on-screen keyboard opens, so inputs stay visible. */}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'web' ? undefined : 'padding'}
+        style={{ flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' }}
+      >
         {scroll ? (
           <ScrollView
             contentContainerStyle={[{ padding: 18, paddingBottom: 40 }, style]}
@@ -75,7 +80,7 @@ export function Screen({
           <View style={[{ flex: 1 }, style]}>{children}</View>
         )}
         {footer}
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
