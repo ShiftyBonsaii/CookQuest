@@ -2,7 +2,7 @@ import { router, useScrollToTop } from 'expo-router';
 import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GameHeader, PhotoPanel, Quests } from '../../components/game';
+import { GameHeader, PhotoPanel } from '../../components/game';
 import { Banner, Button, Card, Chip, Icon, IconButton, Input, Txt } from '../../components/ui';
 import { useLang, useT } from '../../lib/i18n';
 import { dayId, mondayOf, parseDay, upcomingToday, weekDays } from '../../lib/plan';
@@ -219,7 +219,6 @@ function RecipesScreen() {
               </View>
             )}
 
-            {recipes.length ? <Quests /> : null}
           </View>
         </View>
       </ScrollView>

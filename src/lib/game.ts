@@ -104,38 +104,92 @@ export function startOfWeek(ts = Date.now()): number {
   return d.getTime();
 }
 
+export type QuestPeriod = 'daily' | 'weekly' | 'monthly';
+
 export interface Quest {
   id: string;
   key: string;
-  title: string;
-  icon: 'star' | 'flame' | 'book';
+  period: QuestPeriod;
+  icon: 'star' | 'flame' | 'book' | 'leaf' | 'calendar';
   progress: number;
   goal: number;
   xp: number;
   coins: number;
   done: boolean;
+  /** When this quest ends (ms). */
+  endsAt: number;
 }
 
-export function weeklyQuests(recipes: Recipe[], log: CookEntry[], now = Date.now()): Quest[] {
+function startOfDayTs(ts: number): number {
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+function startOfMonth(ts: number): number {
+  const d = new Date(ts);
+  return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+}
+
+/** Leftover portions eaten since `since`. */
+function leftoverEats(log: CookEntry[], since: number): number {
+  return log.reduce((n, c) => n + (c.eats ?? []).filter((e) => e.at >= since).length, 0);
+}
+
+/**
+ * Quests right now: 1 daily, 4 weekly and 2 monthly. They're worked out from
+ * your data, and finished ones are paid out automatically (see store.grant).
+ */
+export function allQuests(recipes: Recipe[], log: CookEntry[], now = Date.now()): Quest[] {
+  const cooksAll = log.filter((e) => !e.deleted);
+  const live = recipes.filter((r) => !r.deleted);
+  const day0 = startOfDayTs(now);
+  const week0 = startOfWeek(now);
+  const month0 = startOfMonth(now);
+  const d = new Date(now);
+  const dayEnd = day0 + 86400000;
+  const weekEnd = week0 + 7 * 86400000;
+  const monthEnd = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+  const dayKeyStr = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  const monthKey = `${d.getFullYear()}-M${d.getMonth() + 1}`;
   const wk = weekId(now);
-  const since = startOfWeek(now);
-  const cooks = log.filter((e) => !e.deleted && e.cookedAt >= since);
-  const newCooks = cooks.filter((e) => e.firstTime).length;
-  const added = recipes.filter((r) => !r.deleted && r.createdAt >= since).length;
-  const make = (key: string, title: string, icon: Quest['icon'], progress: number, goal: number, xp: number, coins: number): Quest => ({
-    id: `${wk}:${key}`,
+
+  const cooksSince = (t: number) => cooksAll.filter((e) => e.cookedAt >= t);
+  const make = (period: QuestPeriod, idPrefix: string, key: string, icon: Quest['icon'], progress: number, goal: number, xp: number, coins: number, endsAt: number): Quest => ({
+    id: `${idPrefix}:${key}`,
     key,
-    title,
+    period,
     icon,
     progress: Math.min(progress, goal),
     goal,
     xp,
     coins,
     done: progress >= goal,
+    endsAt,
   });
+
+  // The daily quest changes each day.
+  const dayNo = Math.floor(day0 / 86400000);
+  const daily = [
+    make('daily', dayKeyStr, 'day-cook', 'flame', cooksSince(day0).length, 1, 30, 15, dayEnd),
+    make('daily', dayKeyStr, 'day-add', 'book', live.filter((r) => r.createdAt >= day0).length, 1, 25, 10, dayEnd),
+    make('daily', dayKeyStr, 'day-leftover', 'leaf', leftoverEats(cooksAll, day0) + cooksSince(day0).length, 1, 30, 15, dayEnd),
+  ][dayNo % 3];
+
+  const week = cooksSince(week0);
+  const month = cooksSince(month0);
   return [
-    make('new-recipe', 'Cook a new recipe this week', 'star', newCooks, 1, 100, 50),
-    make('cook-3', 'Cook 3 times this week', 'flame', cooks.length, 3, 60, 30),
-    make('add-2', 'Add 2 recipes this week', 'book', added, 2, 40, 20),
+    daily,
+    make('weekly', wk, 'new-recipe', 'star', week.filter((e) => e.firstTime).length, 1, 100, 50, weekEnd),
+    make('weekly', wk, 'cook-3', 'flame', week.length, 3, 60, 30, weekEnd),
+    make('weekly', wk, 'add-2', 'book', live.filter((r) => r.createdAt >= week0).length, 2, 40, 20, weekEnd),
+    make('weekly', wk, 'leftovers-2', 'leaf', leftoverEats(cooksAll, week0), 2, 40, 20, weekEnd),
+    make('monthly', monthKey, 'month-cook-12', 'calendar', month.length, 12, 300, 150, monthEnd),
+    make('monthly', monthKey, 'month-new-4', 'star', month.filter((e) => e.firstTime).length, 4, 250, 120, monthEnd),
   ];
+}
+
+/** Kept for older callers: just the weekly ones. */
+export function weeklyQuests(recipes: Recipe[], log: CookEntry[], now = Date.now()): Quest[] {
+  return allQuests(recipes, log, now).filter((q) => q.period === 'weekly');
 }

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, Platform, Pressable, Text, View } from 'react-native';
 import { Card, Chip, Icon, Input, ProgressBar, Screen, Txt, type IconName } from '../../components/ui';
-import { Avatar, useBadges } from '../../components/game';
+import { Avatar, useBadges, useQuests } from '../../components/game';
 import { cookingStreak, levelFromXp } from '../../lib/game';
 import { BADGES, displayTitle, unclaimedLevels } from '../../lib/shop';
 import { dailyTargets, trains } from '../../lib/goals';
@@ -38,6 +38,7 @@ function MeScreen() {
   const [name, setName] = useState(profile.name);
   const [photoMenu, setPhotoMenu] = useState(false);
   const badges = useBadges();
+  const quests = useQuests();
   const targets = dailyTargets(profile);
   const g = profile.goal;
   const a = profile.about;
@@ -136,6 +137,37 @@ function MeScreen() {
           </Pressable>
         ))}
       </View>
+
+      {(() => {
+        const done = quests.filter((q) => q.done).length;
+        const daily = quests.find((q) => q.period === 'daily');
+        return (
+          <Pressable
+            onPress={() => router.push('/quests')}
+            accessibilityLabel={tr('quests.title')}
+            style={({ pressed }) => ({ marginTop: 10, backgroundColor: t.card, borderRadius: t.r(24), padding: 14, gap: 10, opacity: pressed ? 0.8 : 1 })}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.acc2, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="flag-outline" size={19} color={t.onAcc2} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Txt variant="label">{tr('quests.title')}</Txt>
+                <Txt variant="small" numberOfLines={1}>
+                  {daily ? `${tr(`quest.${daily.key}` as 'quest.cook-3')}${daily.done ? ' ✓' : ''}` : ''}
+                </Txt>
+              </View>
+              <Text style={{ fontFamily: t.font.display, fontSize: 20, color: t.ink }}>
+                {done}/{quests.length}
+              </Text>
+              <Icon name="chevron-forward" size={18} color={t.mute} />
+            </View>
+            <View style={{ height: 8, borderRadius: 4, backgroundColor: t.surf, overflow: 'hidden' }}>
+              <View style={{ width: `${(done / Math.max(1, quests.length)) * 100}%`, height: '100%', backgroundColor: t.acc2, borderRadius: 4 }} />
+            </View>
+          </Pressable>
+        );
+      })()}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 22, marginBottom: 8 }}>
         <Txt variant="h2" style={{ flex: 1 }}>

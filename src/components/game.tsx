@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { cookingStreak, levelFromXp, weeklyQuests, type Quest } from '../lib/game';
+import { allQuests, cookingStreak, levelFromXp, type Quest } from '../lib/game';
 import { FRAME_COLOURS, displayTitle, earnedBadges, type BadgeId } from '../lib/shop';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
@@ -127,7 +127,9 @@ export function GameHeader({ onPhoto, right }: { onPhoto?: boolean; right?: Reac
 export function QuestCard({ q }: { q: Quest }) {
   const t = useTheme();
   const tr = useT();
-  const icon = q.icon === 'star' ? 'star-outline' : q.icon === 'flame' ? 'flame-outline' : 'book-outline';
+  const icon = ({ star: 'star-outline', flame: 'flame-outline', book: 'book-outline', leaf: 'leaf-outline', calendar: 'calendar-outline' } as const)[q.icon];
+  const left = q.endsAt - Date.now();
+  const leftText = left < 86400000 ? tr('quests.hoursLeft', { n: Math.max(1, Math.ceil(left / 3600000)) }) : tr('quests.daysLeft', { n: Math.ceil(left / 86400000) });
   return (
     <View
       style={{
@@ -148,6 +150,10 @@ export function QuestCard({ q }: { q: Quest }) {
           {tr(`quest.${q.key}` as 'quest.cook-3')}
         </Txt>
         <ProgressBar value={q.progress / q.goal} height={8} />
+        <Text style={{ fontFamily: t.font.regular, color: t.mute, fontSize: 11 }}>
+          {q.progress} / {q.goal}
+          {q.done ? '' : ` · ${leftText}`}
+        </Text>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Text style={{ fontFamily: t.font.semibold, color: t.ink, fontSize: 13 }}>+{q.xp} XP</Text>
@@ -157,16 +163,10 @@ export function QuestCard({ q }: { q: Quest }) {
   );
 }
 
-export function Quests() {
+/** All current quests (daily, weekly, monthly). */
+export function useQuests(): Quest[] {
   const { recipes, cooks } = useStore();
-  const quests = weeklyQuests(recipes, cooks).sort((a, b) => Number(a.done) - Number(b.done));
-  return (
-    <View style={{ gap: 8 }}>
-      {quests.slice(0, 2).map((q) => (
-        <QuestCard key={q.id} q={q} />
-      ))}
-    </View>
-  );
+  return useMemo(() => allQuests(recipes, cooks), [recipes, cooks]);
 }
 
 const TINTS = ['#f6d9cc', '#d3e3f3', '#f3e3b0', '#e6dcd0', '#d6ecd9', '#ead6ef', '#f5d5dc'];

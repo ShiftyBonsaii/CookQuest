@@ -8,7 +8,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AppState } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import { BUILT_IN_SUPABASE, SUPABASE_KEY, SUPABASE_URL } from './config';
-import { REWARDS, levelFromXp, weeklyQuests } from './game';
+import { REWARDS, allQuests, levelFromXp } from './game';
 import { resolveLang, translate } from './i18n';
 import { getSupabase, syncKind, type Kind } from './sync';
 import { planGrab, planUse } from './stash';
@@ -404,7 +404,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [markDirty, scheduleSync],
   );
 
-  /** Give XP/coins, auto-claim any finished weekly quests, return a summary. */
+  /** Give XP/coins, auto-claim any finished quests, return a summary. */
   const grant = useCallback(
     (base: { xp: number; coins: number; lines: string[] }, nextRecipes: Recipe[], nextCooks: CookEntry[]): Reward => {
       const p = profileRef.current;
@@ -412,7 +412,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       let coins = base.coins;
       const lines = [...base.lines];
       const claimed = [...p.claimedQuests];
-      for (const q of weeklyQuests(nextRecipes, nextCooks)) {
+      for (const q of allQuests(nextRecipes, nextCooks)) {
         if (q.done && !claimed.includes(q.id)) {
           claimed.push(q.id);
           xp += q.xp;
@@ -425,7 +425,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ...p,
         xp: p.xp + xp,
         coins: p.coins + coins,
-        claimedQuests: claimed.slice(-60),
+        // Level claims are kept forever; old quest ids are trimmed.
+        claimedQuests: [...claimed.filter((id) => id.startsWith('level:')), ...claimed.filter((id) => !id.startsWith('level:')).slice(-80)],
         updatedAt: Date.now(),
       });
       return { xp, coins, lines, levelBefore };
