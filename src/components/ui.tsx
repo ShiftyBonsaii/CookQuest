@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
-import React from 'react';
+import { useScrollToTop } from 'expo-router';
+import React, { useRef } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -72,6 +73,9 @@ export function Screen({
   footer?: React.ReactNode;
 }) {
   const t = useTheme();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // Tapping the tab you're already on scrolls back to the top.
+  useScrollToTop(scrollRef as Parameters<typeof useScrollToTop>[0]);
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: t.bg }}>
       {/* Pushes the screen up when the on-screen keyboard opens, so inputs stay visible. */}
@@ -81,6 +85,7 @@ export function Screen({
       >
         {scroll ? (
           <ScrollView
+            ref={scrollRef}
             contentContainerStyle={[{ padding: 18, paddingBottom: 40 }, style]}
             keyboardShouldPersistTaps="handled"
           >

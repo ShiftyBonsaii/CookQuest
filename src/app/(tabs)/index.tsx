@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { router, useScrollToTop } from 'expo-router';
+import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GameHeader, PhotoPanel, Quests } from '../../components/game';
@@ -24,6 +24,8 @@ function RecipesScreen() {
   const [q, setQ] = useState('');
   const [tag, setTag] = useState('All');
   const [searching, setSearching] = useState(false);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useScrollToTop(scrollRef as Parameters<typeof useScrollToTop>[0]);
   const { width } = useWindowDimensions();
   const cols = width > 900 ? 4 : width > 600 ? 3 : 2;
 
@@ -65,7 +67,7 @@ function RecipesScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
         <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center' }}>
           {next ? (
             <PhotoPanel recipe={next} height={heroH} radius={36} topInset={insets.top + 60} style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
