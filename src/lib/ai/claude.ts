@@ -27,7 +27,20 @@ export class ClaudeProvider implements AIProvider {
         model: this.model,
         max_tokens: 16000,
         system: req.system,
-        messages: [{ role: 'user', content: prompt }],
+        messages: [
+          {
+            role: 'user',
+            content: req.images?.length
+              ? [
+                  ...req.images.map((im) => ({
+                    type: 'image' as const,
+                    source: { type: 'base64' as const, media_type: im.mime as 'image/jpeg', data: im.base64 },
+                  })),
+                  { type: 'text' as const, text: prompt },
+                ]
+              : prompt,
+          },
+        ],
         ...(req.readUrl
           ? { tools: [{ type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 2 } as unknown as Anthropic.ToolUnion] }
           : {}),

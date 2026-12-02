@@ -660,6 +660,8 @@ const en = {
   'levels.bigBonus': 'Big milestone: triple Cookaroos',
   'stash.didYouMean': 'Save as:',
   'intro.tipTop': 'Tip: each tab remembers where you were. Tap the tab you\'re on again to jump back to the top.',
+  'add.fromPhoto': 'Photo',
+  'add.photoHint': 'Take a photo of a cookbook page, a handwritten recipe or a screenshot. Up to 3 photos for recipes that go over several pages. Keep the text sharp and the page flat.',
 };
 
 export type TKey = keyof typeof en;
@@ -1299,6 +1301,8 @@ const cs: Partial<Record<TKey, string>> = {
   'levels.bigBonus': 'Velký milník: trojnásobek Cookaroos',
   'stash.didYouMean': 'Uložit jako:',
   'intro.tipTop': 'Tip: každá záložka si pamatuje, kde jsi skončil. Klepni znovu na záložku, na které jsi, a vrátíš se nahoru.',
+  'add.fromPhoto': 'Fotka',
+  'add.photoHint': 'Vyfoť stránku z kuchařky, ručně psaný recept nebo snímek obrazovky. Až 3 fotky, pokud recept pokračuje na další stránce. Ať je text ostrý a stránka rovná.',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

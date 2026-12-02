@@ -77,7 +77,12 @@ export class GeminiProvider implements AIProvider {
   private async call(model: string, req: AIRequest): Promise<string> {
     const body: Record<string, unknown> = {
       systemInstruction: { parts: [{ text: req.system }] },
-      contents: [{ role: 'user', parts: [{ text: req.prompt }] }],
+      contents: [
+        {
+          role: 'user',
+          parts: [...(req.images ?? []).map((im) => ({ inline_data: { mime_type: im.mime, data: im.base64 } })), { text: req.prompt }],
+        },
+      ],
       generationConfig: { temperature: 0.4 },
     };
     if (req.readUrl) {

@@ -141,6 +141,20 @@ export async function extractFromText(text: string, ai: AISettings, context = ''
   return cleanDraft(parseJsonReply<RawRecipe>(reply));
 }
 
+/** Read a recipe from photos (a cookbook page, a handwritten card, a screenshot). */
+export async function extractFromImages(images: { mime: string; base64: string }[], ai: AISettings, context = ''): Promise<RecipeDraft> {
+  if (!images.length) throw new AIError('aierr.tooShort', 'bad-output');
+  const reply = await getProvider(ai).generate({
+    system: systemPrompt(ai, context),
+    prompt:
+      images.length > 1
+        ? `These ${images.length} photos show one recipe, in order (it may continue across pages). Read all the text, including handwriting, and extract the recipe.`
+        : 'This photo shows a recipe (a cookbook page, a handwritten card or a screenshot). Read all the text, including handwriting, and extract the recipe.',
+    images,
+  });
+  return cleanDraft(parseJsonReply<RawRecipe>(reply));
+}
+
 // ---------- Links ----------
 
 interface PageInfo {
