@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { PhotoPanel } from '../../components/game';
 import { Button, Card, Icon, ProgressBar, Screen, Segmented, Txt } from '../../components/ui';
 import {
   addDays,
@@ -26,29 +27,38 @@ function startOfWeekMon(ts: number): number {
   return addDays(d.getTime(), -dow);
 }
 
-function MacroBars({ got, goal, tr }: { got: Targets; goal: Targets; tr: T }) {
+function MacroTiles({ got, goal, tr }: { got: Targets; goal: Targets; tr: T }) {
   const t = useTheme();
-  const rows: [string, number, number][] = [
-    [tr('stats.protein'), got.protein, goal.protein],
-    [tr('stats.carbs'), got.carbs, goal.carbs],
-    [tr('stats.fat'), got.fat, goal.fat],
-    [tr('stats.fibre'), got.fibre, goal.fibre],
+  const tiles: [string, number, number, string, string][] = [
+    [tr('stats.protein'), got.protein, goal.protein, t.acc, t.onAcc],
+    [tr('stats.carbs'), got.carbs, goal.carbs, t.acc2, t.onAcc2],
+    [tr('stats.fat'), got.fat, goal.fat, t.card, t.ink],
   ];
   return (
     <View style={{ gap: 8 }}>
-      {rows.map(([name, v, g]) => (
-        <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Txt variant="small" style={{ width: 78, fontFamily: t.font.bold, color: t.ink }}>
-            {name}
-          </Txt>
-          <View style={{ flex: 1 }}>
-            <ProgressBar value={g ? Math.min(1, v / g) : 0} height={8} />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {tiles.map(([name, v, g, bg, fg]) => (
+          <View key={name} style={{ flex: 1, backgroundColor: bg, borderRadius: t.r(22), padding: 14 }}>
+            <Text style={{ fontFamily: t.font.regular, fontSize: 12, color: fg, opacity: 0.8 }}>{name}</Text>
+            <Text style={{ fontFamily: t.font.display, fontSize: 30, color: fg }}>
+              {Math.round(v)}
+              <Text style={{ fontFamily: t.font.regular, fontSize: 13 }}> g</Text>
+            </Text>
+            <Text style={{ fontFamily: t.font.regular, fontSize: 11, color: fg, opacity: 0.75 }}>{tr('stats.ofGoal', { n: g })}</Text>
           </View>
-          <Txt variant="small" style={{ width: 82, textAlign: 'right' }}>
-            {Math.round(v)} / {g} g
-          </Txt>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.card, borderRadius: t.r(18), paddingHorizontal: 14, paddingVertical: 10 }}>
+        <Txt variant="small" style={{ width: 70, color: t.ink }}>
+          {tr('stats.fibre')}
+        </Txt>
+        <View style={{ flex: 1 }}>
+          <ProgressBar value={goal.fibre ? Math.min(1, got.fibre / goal.fibre) : 0} height={8} />
         </View>
-      ))}
+        <Txt variant="small">
+          {Math.round(got.fibre)} / {goal.fibre} g
+        </Txt>
+      </View>
     </View>
   );
 }
@@ -63,7 +73,7 @@ function MealRow({ m, tr, lang }: { m: Meal; tr: T; lang: string }) {
     <Pressable
       disabled={!m.logId}
       onPress={() => m.logId && router.push({ pathname: '/eat-out', params: { id: m.logId } })}
-      style={{ paddingVertical: 10, borderBottomWidth: 1.5, borderBottomColor: t.line, gap: 2 }}
+      style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.line, gap: 2 }}
     >
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Txt variant="label" style={{ flex: 1 }} numberOfLines={2}>
@@ -78,7 +88,7 @@ function MealRow({ m, tr, lang }: { m: Meal; tr: T; lang: string }) {
         {where}
         {m.nutrition?.protein ? ` · ${tr('stats.gProtein', { n: m.nutrition.protein })}` : ''}
       </Txt>
-      {m.roast ? <Txt style={{ fontStyle: 'italic', color: t.accDark, marginTop: 2 }}>“{m.roast}”</Txt> : null}
+      {m.roast ? <Txt style={{ fontStyle: 'italic', color: t.mute, marginTop: 2 }}>“{m.roast}”</Txt> : null}
     </Pressable>
   );
 }
@@ -154,6 +164,18 @@ function StatsScreen() {
         : [];
   const maxBar = Math.max(goal.kcal, ...bars.map((b) => b.home + b.out), 1);
 
+  // This month's recap card: count of home cooks, photo of the most cooked recipe.
+  const recap = useMemo(() => {
+    const d = new Date(today);
+    const from = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+    const mine = cooks.filter((c) => !c.deleted && c.cookedAt >= from);
+    const counts = new Map<string, number>();
+    mine.forEach((c) => counts.set(c.recipeId, (counts.get(c.recipeId) ?? 0) + 1));
+    const ranked = [...recipes].filter((r) => counts.has(r.id)).sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0));
+    const photo = ranked.find((r) => r.imageUrl) ?? ranked[0] ?? recipes.find((r) => r.imageUrl) ?? { id: 'recap', emoji: '🍽️', imageUrl: null };
+    return { home: mine.length, photo, month: d.toLocaleDateString(lang, { month: 'long' }) };
+  }, [cooks, recipes, today, lang]);
+
   return (
     <Screen scroll style={{ paddingBottom: 40 }}>
       <Txt variant="h1" style={{ marginBottom: 12 }}>
@@ -169,39 +191,42 @@ function StatsScreen() {
         onChange={setPeriod}
       />
 
-      <Card style={{ marginTop: 14, gap: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-          <Txt style={{ fontFamily: t.font.black, fontSize: 34, color: t.ink }}>{got.kcal.toLocaleString(lang)}</Txt>
-          <Txt variant="small" style={{ paddingBottom: 6 }}>
+      <View style={{ marginTop: 14, gap: 8, backgroundColor: t.night, borderRadius: t.r(28), padding: 20 }}>
+        <Text style={{ fontFamily: t.font.regular, fontSize: 13, color: t.nightMute }}>{tr('stats.energy')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+          <Text style={{ fontFamily: t.font.display, fontSize: 60, lineHeight: 66, color: t.onNight }}>{got.kcal.toLocaleString(lang)}</Text>
+          <Text style={{ fontFamily: t.font.regular, fontSize: 14, color: t.nightMute }}>
             {period === 'today' ? tr('stats.kcalOf', { goal: goal.kcal.toLocaleString(lang) }) : tr('stats.kcalAvg', { goal: goal.kcal.toLocaleString(lang) })}
-          </Txt>
+          </Text>
         </View>
         {period === 'today' ? (
-          <View style={{ gap: 6 }}>
-            <ProgressBar value={goal.kcal ? Math.min(1, got.kcal / goal.kcal) : 0} height={12} />
-            <Txt variant="label">
+          <View style={{ gap: 8 }}>
+            <View style={{ height: 14, borderRadius: 7, backgroundColor: '#3a3a3a', overflow: 'hidden' }}>
+              <View style={{ width: `${goal.kcal ? Math.min(1, got.kcal / goal.kcal) * 100 : 0}%`, height: '100%', borderRadius: 7, backgroundColor: t.acc }} />
+            </View>
+            <Text style={{ fontFamily: t.font.semibold, fontSize: 14, color: t.onNight }}>
               {left >= 0 ? tr('stats.left', { n: left.toLocaleString(lang) }) : tr('stats.over', { n: (-left).toLocaleString(lang) })}
-            </Txt>
+            </Text>
           </View>
         ) : null}
-        <MacroBars got={got} goal={goal} tr={tr} />
         {period === 'today' && hour >= 12 && got.protein < goal.protein * 0.5 ? (
-          <Txt variant="small">{tr('stats.proteinBehind', { n: goal.protein - got.protein })}</Txt>
+          <Text style={{ fontFamily: t.font.regular, fontSize: 13, color: t.nightMute }}>{tr('stats.proteinBehind', { n: goal.protein - got.protein })}</Text>
         ) : null}
         {!base.personal ? (
           <Pressable onPress={() => router.push('/goal')}>
-            <Txt variant="small" style={{ color: t.acc, textDecorationLine: 'underline' }}>
-              {tr('stats.setGoal')}
-            </Txt>
+            <Text style={{ fontFamily: t.font.regular, fontSize: 13, color: t.acc, textDecorationLine: 'underline' }}>{tr('stats.setGoal')}</Text>
           </Pressable>
         ) : null}
-      </Card>
+      </View>
+      <View style={{ marginTop: 10 }}>
+        <MacroTiles got={got} goal={goal} tr={tr} />
+      </View>
 
       {period === 'today' ? (
         data.workouts.length ? (
           <Card style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }} onPress={() => router.push('/workout')}>
             <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.acc, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="flame" size={20} color="#fff" />
+              <Icon name="flame" size={20} color={t.onAcc} />
             </View>
             <View style={{ flex: 1 }}>
               <Txt variant="label">
@@ -226,17 +251,20 @@ function StatsScreen() {
       ) : (
         <Card style={{ marginTop: 10, gap: 8 }}>
           <Txt variant="label">{period === 'week' ? tr('stats.byDay') : tr('stats.byWeek')}</Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 120, gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 120, gap: 8 }}>
             {bars.map((b, i) => (
               <View key={i} style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}>
-                {b.out ? <View style={{ height: `${(b.out / maxBar) * 100}%`, backgroundColor: t.ink, opacity: 0.75, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} /> : null}
+                {b.out ? <View style={{ height: `${(b.out / maxBar) * 100}%`, backgroundColor: t.acc2, borderTopLeftRadius: 10, borderTopRightRadius: 10 }} /> : null}
                 <View
                   style={{
                     height: `${(b.home / maxBar) * 100}%`,
-                    backgroundColor: t.acc,
-                    borderTopLeftRadius: b.out ? 0 : 4,
-                    borderTopRightRadius: b.out ? 0 : 4,
-                    minHeight: b.home ? 2 : 0,
+                    backgroundColor: t.night,
+                    borderTopLeftRadius: b.out ? 0 : 10,
+                    borderTopRightRadius: b.out ? 0 : 10,
+                    borderBottomLeftRadius: 10,
+                    borderBottomRightRadius: 10,
+                    minHeight: b.home || b.out ? 6 : 6,
+                    opacity: b.home || b.out ? 1 : 0.12,
                   }}
                 />
               </View>
@@ -251,11 +279,11 @@ function StatsScreen() {
           </View>
           <View style={{ flexDirection: 'row', gap: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: t.acc }} />
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.night }} />
               <Txt variant="small">{tr('stats.home')}</Txt>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: t.ink, opacity: 0.75 }} />
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.acc2 }} />
               <Txt variant="small">{tr('stats.out')}</Txt>
             </View>
           </View>
@@ -298,21 +326,28 @@ function StatsScreen() {
       <Txt variant="h2" style={{ marginTop: 24, marginBottom: 8 }}>
         {tr('stats.recaps')}
       </Txt>
-      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        {[
-          { label: tr('stats.recapThisMonth'), period: 'month', offset: '0', colour: t.acc },
-          { label: tr('stats.recapLastMonth'), period: 'month', offset: '-1', colour: '#1f6fb2' },
-          { label: tr('stats.recapYear'), period: 'year', offset: '0', colour: '#8e3b8a' },
-        ].map((r) => (
-          <Pressable
-            key={r.label}
-            onPress={() => router.push({ pathname: '/recap', params: { period: r.period, offset: r.offset } })}
-            style={{ flexGrow: 1, width: '30%', minHeight: 84, borderRadius: t.r(16), backgroundColor: r.colour, padding: 12, justifyContent: 'space-between' }}
-          >
-            <Icon name="sparkles" size={18} color="#fff" />
-            <Txt style={{ color: '#fff', fontFamily: t.font.heavy }}>{r.label}</Txt>
-          </Pressable>
-        ))}
+      <Pressable
+        onPress={() => router.push({ pathname: '/recap', params: { period: 'month', offset: '0' } })}
+        accessibilityLabel={tr('stats.recapThisMonth')}
+        style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+      >
+        <PhotoPanel recipe={recap.photo} height={190} radius={28}>
+          <View style={{ padding: 18, flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={{ fontFamily: t.font.regular, fontSize: 12, color: '#e6e6e6' }}>{tr('stats.recapCard', { month: recap.month })}</Text>
+              <Text style={{ fontFamily: t.font.display, fontSize: 32, lineHeight: 36, color: '#ffffff', textTransform: 'uppercase' }}>
+                {tr('stats.recapMeals', { n: recap.home })}
+              </Text>
+            </View>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.acc, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="arrow-forward" size={20} color={t.onAcc} />
+            </View>
+          </View>
+        </PhotoPanel>
+      </Pressable>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+        <Button small kind="secondary" title={tr('stats.recapLastMonth')} onPress={() => router.push({ pathname: '/recap', params: { period: 'month', offset: '-1' } })} style={{ flex: 1 }} />
+        <Button small kind="secondary" title={tr('stats.recapYear')} onPress={() => router.push({ pathname: '/recap', params: { period: 'year', offset: '0' } })} style={{ flex: 1 }} />
       </View>
     </Screen>
   );

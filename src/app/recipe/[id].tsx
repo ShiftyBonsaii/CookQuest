@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { RecipeArt } from '../../components/game';
+import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PhotoPanel } from '../../components/game';
 import { Banner, Button, Card, Checkbox, Chip, Icon, IconButton, Input, Segmented, Stepper, Txt } from '../../components/ui';
 import { errorText } from '../../lib/ai/errors';
 import { makeMyVersion, suggestSwaps } from '../../lib/ai/extract';
@@ -29,6 +29,7 @@ function RecipeScreen() {
   const [note, setNote] = useState('');
   const [writingNote, setWritingNote] = useState(false);
   const [grabMsg, setGrabMsg] = useState<string | null>(null);
+  const insets = useSafeAreaInsets();
 
   if (!recipe) {
     return (
@@ -77,13 +78,16 @@ function RecipeScreen() {
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
         <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
-          <View>
-            <RecipeArt recipe={recipe} height={240} plate={150} />
-            <SafeAreaView edges={['top']} style={{ position: 'absolute', left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
-              <IconButton name="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ backgroundColor: t.card }} />
-              <IconButton name="create-outline" label="Edit recipe" onPress={() => router.push({ pathname: '/review', params: { id: recipe.id } })} style={{ backgroundColor: t.card }} />
-            </SafeAreaView>
-          </View>
+          <PhotoPanel recipe={recipe} height={340 + insets.top} radius={36} topInset={insets.top + 50} style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
+            <View style={{ position: 'absolute', left: 20, right: 20, top: insets.top + 10, flexDirection: 'row', justifyContent: 'space-between' }}>
+              <IconButton name="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ backgroundColor: '#ffffff' }} color="#1c1c1c" />
+              <IconButton name="create-outline" label="Edit recipe" onPress={() => router.push({ pathname: '/review', params: { id: recipe.id } })} style={{ backgroundColor: '#ffffff' }} color="#1c1c1c" />
+            </View>
+            <View style={{ padding: 20, paddingBottom: 22, gap: 6 }}>
+              {timesCooked ? <Text style={{ color: '#e6e6e6', fontFamily: t.font.regular, fontSize: 13 }}>{tr('recipe.cookedTimes', { n: timesCooked })}</Text> : null}
+              <Text style={{ color: '#ffffff', fontFamily: t.font.display, fontSize: 44, lineHeight: 48, textTransform: 'uppercase' }}>{recipe.title}</Text>
+            </View>
+          </PhotoPanel>
 
           <View style={{ padding: 18, gap: 14 }}>
             {showReward && reward ? (
@@ -92,13 +96,27 @@ function RecipeScreen() {
                 action={<Button small kind="ghost" title={tr('common.nice')} onPress={() => setShowReward(false)} style={{ alignSelf: 'flex-start' }} />}
               />
             ) : null}
-            <Txt variant="h1">{recipe.title}</Txt>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-              {recipe.tags.map((tg) => (
-                <Chip key={tg} label={tg} small />
+            {recipe.tags.length ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                {recipe.tags.map((tg) => (
+                  <Chip key={tg} label={tg} small />
+                ))}
+              </View>
+            ) : null}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {[
+                { k: tr('recipe.time'), v: recipe.timeMinutes ? String(recipe.timeMinutes) : '–', u: recipe.timeMinutes ? ` ${tr('common.min')}` : '', soft: false },
+                { k: tr('recipe.protein'), v: n?.protein != null ? String(Math.round(n.protein)) : '–', u: n?.protein != null ? ' g' : '', soft: true },
+                { k: tr('recipe.kcal'), v: n?.kcal != null ? String(Math.round(n.kcal)) : '–', u: '', soft: false },
+              ].map((x) => (
+                <View key={x.k} style={{ flex: 1, backgroundColor: x.soft ? t.acc2 : t.card, borderRadius: t.r(20), paddingVertical: 12, paddingHorizontal: 14 }}>
+                  <Text style={{ fontFamily: t.font.regular, fontSize: 12, color: x.soft ? t.onAcc2 : t.mute }}>{x.k}</Text>
+                  <Text style={{ fontFamily: t.font.display, fontSize: 26, color: x.soft ? t.onAcc2 : t.ink }}>
+                    {x.v}
+                    <Text style={{ fontFamily: t.font.regular, fontSize: 13 }}>{x.u}</Text>
+                  </Text>
+                </View>
               ))}
-              {recipe.timeMinutes ? <Txt variant="small">· {recipe.timeMinutes} {tr('common.min')}</Txt> : null}
-              {timesCooked ? <Txt variant="small">· {tr('recipe.cookedTimes', { n: timesCooked })}</Txt> : null}
             </View>
 
             {recipe.myVersion ? (
@@ -112,7 +130,7 @@ function RecipeScreen() {
               />
             ) : null}
             {mine ? (
-              <Card style={{ gap: 6, backgroundColor: t.accSoft, borderColor: t.accSoft }}>
+              <Card style={{ gap: 6, backgroundColor: t.accSoft }}>
                 <Txt variant="label" style={{ color: t.accDark }}>
                   {tr('mine.changes')}
                 </Txt>
@@ -125,7 +143,8 @@ function RecipeScreen() {
               </Card>
             ) : null}
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+            <Card style={{ paddingBottom: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
               <Txt variant="h2" style={{ flex: 1 }}>
                 {tr('recipe.ingredients')}
               </Txt>
@@ -146,7 +165,7 @@ function RecipeScreen() {
                 const isSwapped = swapped.has(i);
                 const have = haveStatus(stash, ing, factor);
                 return (
-                  <View key={i} style={{ borderBottomWidth: 1.5, borderBottomColor: t.line }}>
+                  <View key={i} style={{ borderTopWidth: 1, borderTopColor: t.line }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
                       <Checkbox
                         checked={ticked.has(i)}
@@ -186,7 +205,7 @@ function RecipeScreen() {
                           accessibilityLabel={tr('swap.title')}
                           style={{ padding: 6, borderRadius: 10, backgroundColor: isSwapped || openSwap === i ? t.accSoft : t.surf }}
                         >
-                          <Icon name="swap-horizontal" size={18} color={isSwapped ? t.acc : t.mute} />
+                          <Icon name="swap-horizontal" size={18} color={isSwapped ? t.accInk : t.mute} />
                         </Pressable>
                       ) : null}
                     </View>
@@ -205,7 +224,7 @@ function RecipeScreen() {
                                 }}
                                 style={{
                                   borderWidth: 1.5,
-                                  borderColor: on ? t.acc : t.line,
+                                  borderColor: on ? t.night : t.line,
                                   backgroundColor: on ? t.accSoft : t.card,
                                   borderRadius: 12,
                                   paddingHorizontal: 12,
@@ -227,24 +246,10 @@ function RecipeScreen() {
                 );
               })}
             </View>
+            </Card>
 
-            {grabMsg ? <Banner text={grabMsg} action={<Button small kind="ghost" title={tr('recipe.openStash')} onPress={() => router.push('/stash')} style={{ alignSelf: 'flex-start' }} />} /> : null}
             {aiError ? <Banner kind="error" text={aiError} /> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Button
-                kind="secondary"
-                small
-                icon="cart-outline"
-                title={tr('recipe.addMissing')}
-                onPress={() => {
-                  const r = addToGrab(recipe, ings, factor);
-                  setGrabMsg(
-                    r.added
-                      ? tr('recipe.addedToGrab', { n: r.added, skipped: r.skipped })
-                      : tr('recipe.haveAll'),
-                  );
-                }}
-              />
               {!mine && !hasSwaps ? (
                 <Button kind="secondary" small icon="swap-horizontal" title={tr('swap.suggest')} loading={aiBusy === 'swaps'} disabled={!!aiBusy} onPress={() => runAI('swaps')} />
               ) : null}
@@ -287,16 +292,14 @@ function RecipeScreen() {
               </Card>
             ) : null}
 
-            <Button title={tr('recipe.startCooking')} icon="flame" onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} />
-
             <Txt variant="h2" style={{ marginTop: 10 }}>
               {tr('recipe.steps')}
             </Txt>
             {!mine && recipe.stepsGenerated ? <Txt variant="small">{tr('recipe.generated')}</Txt> : null}
             {steps.map((s, i) => (
               <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
-                <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: t.accSoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <Txt variant="label" style={{ color: t.accDark }}>
+                <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: t.night, alignItems: 'center', justifyContent: 'center' }}>
+                  <Txt variant="label" style={{ color: t.onNight }}>
                     {i + 1}
                   </Txt>
                 </View>
@@ -342,6 +345,37 @@ function RecipeScreen() {
             </View>
           </View>
         </ScrollView>
+        <View style={{ paddingHorizontal: 20, paddingBottom: 12, paddingTop: 6, gap: 8 }}>
+          {grabMsg ? (
+            <Banner
+              text={grabMsg}
+              action={
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Button small kind="secondary" title={tr('recipe.openStash')} onPress={() => router.push('/stash')} />
+                  <Button small kind="ghost" title={tr('common.nice')} onPress={() => setGrabMsg(null)} />
+                </View>
+              }
+            />
+          ) : null}
+          <View style={{ flexDirection: 'row', gap: 8, backgroundColor: t.night, borderRadius: t.r(34), padding: 8 }}>
+            <Button
+              title={tr('recipe.startCooking')}
+              icon="play"
+              onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })}
+              style={{ flex: 1 }}
+            />
+            <IconButton
+              name="cart-outline"
+              label={tr('recipe.addMissing')}
+              onPress={() => {
+                const r = addToGrab(recipe, ings, factor);
+                setGrabMsg(r.added ? tr('recipe.addedToGrab', { n: r.added, skipped: r.skipped }) : tr('recipe.haveAll'));
+              }}
+              style={{ width: 52, height: 52, borderRadius: t.r(26), backgroundColor: t.dark ? '#444444' : '#333333' }}
+              color="#ffffff"
+            />
+          </View>
+        </View>
       </View>
     </SafeAreaView>
   );

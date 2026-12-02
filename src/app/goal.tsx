@@ -45,7 +45,7 @@ function HealthCard() {
   return (
     <Card style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Icon name="heart-circle-outline" size={26} color={t.acc} />
+        <Icon name="heart-circle-outline" size={26} color={t.accInk} />
         <View style={{ flex: 1 }}>
           <Txt variant="label">Health Connect</Txt>
           <Txt variant="small">{prefs.healthConnect ? tr('health.on') : tr('health.text')}</Txt>

@@ -6,6 +6,8 @@ import {
   Nunito_900Black,
   useFonts,
 } from '@expo-google-fonts/nunito';
+import { Oswald_500Medium, Oswald_600SemiBold } from '@expo-google-fonts/oswald';
+import { Poppins_300Light, Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';
 import { PixelifySans_400Regular, PixelifySans_500Medium, PixelifySans_600SemiBold, PixelifySans_700Bold } from '@expo-google-fonts/pixelify-sans';
 import { Righteous_400Regular } from '@expo-google-fonts/righteous';
 import { Stack, router } from 'expo-router';
@@ -84,6 +86,13 @@ export default function RootLayout() {
     PixelifySans_600SemiBold,
     PixelifySans_700Bold,
     Righteous_400Regular,
+    Poppins_300Light,
+    Poppins_400Regular,
+    Poppins_500Medium,
+    Poppins_600SemiBold,
+    Poppins_700Bold,
+    Oswald_500Medium,
+    Oswald_600SemiBold,
   });
   if (!fontsLoaded) return null;
   const app = (

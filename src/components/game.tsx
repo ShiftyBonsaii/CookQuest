@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useMemo } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Image, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { cookingStreak, levelFromXp, weeklyQuests, type Quest } from '../lib/game';
 import { FRAME_COLOURS, displayTitle, earnedBadges, type BadgeId } from '../lib/shop';
 import { useT } from '../lib/i18n';
@@ -8,6 +9,8 @@ import { useStore } from '../lib/store';
 import { mix, useTheme } from '../lib/theme';
 import type { Recipe } from '../lib/types';
 import { Icon, ProgressBar, Txt } from './ui';
+
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** Badges you've earned so far (worked out from your data). */
 export function useBadges(): Set<BadgeId> {
@@ -20,7 +23,7 @@ export function Avatar({ size = 92, frame }: { size?: number; frame?: string | n
   const t = useTheme();
   const { profile } = useStore();
   const f = frame === undefined ? profile.shop.frame : frame;
-  const ring = f ? FRAME_COLOURS[f] ?? t.accSoft : t.accSoft;
+  const ring = f ? FRAME_COLOURS[f] ?? t.acc : t.acc;
   const border = Math.max(3, Math.round(size / 22));
   return (
     <View style={{ width: size, height: size }}>
@@ -32,14 +35,14 @@ export function Avatar({ size = 92, frame }: { size?: number; frame?: string | n
             width: size,
             height: size,
             borderRadius: size / 2,
-            backgroundColor: t.acc,
+            backgroundColor: t.acc2,
             borderWidth: border,
             borderColor: ring,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Text style={{ color: '#fff', fontFamily: t.font.black, fontSize: size * 0.4 }}>{(profile.name || '?').slice(0, 1).toUpperCase()}</Text>
+          <Text style={{ color: t.onAcc2, fontFamily: t.font.bold, fontSize: size * 0.38 }}>{(profile.name || '?').slice(0, 1).toUpperCase()}</Text>
         </View>
       )}
       {f === 'frame.chef' ? <Text style={{ position: 'absolute', top: -size * 0.3, alignSelf: 'center', fontSize: size * 0.4 }}>👨‍🍳</Text> : null}
@@ -49,53 +52,55 @@ export function Avatar({ size = 92, frame }: { size?: number; frame?: string | n
   );
 }
 
-export function GameHeader() {
+/** Level, XP, streak and coins. `onPhoto` draws it in white for use over a photo. */
+export function GameHeader({ onPhoto, right }: { onPhoto?: boolean; right?: React.ReactNode }) {
   const t = useTheme();
   const tr = useT();
   const { profile, cooks } = useStore();
   const badges = useBadges();
   const { level, into, needed } = levelFromXp(profile.xp);
   const streak = cookingStreak(cooks);
+  const ink = onPhoto ? '#ffffff' : t.ink;
+  const mute = onPhoto ? 'rgba(255,255,255,0.8)' : t.mute;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 6 }}>
-      <Pressable
-        onPress={() => router.push('/me')}
-        style={{
-          width: 46,
-          height: 46,
-          borderRadius: t.r(12),
-          backgroundColor: t.acc,
-          borderBottomWidth: 4,
-          borderBottomColor: t.accDark,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Text style={{ color: '#fff', fontFamily: t.font.black, fontSize: 20 }}>{level}</Text>
-      </Pressable>
-      <View style={{ flex: 1, gap: 5 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Txt variant="small" style={{ color: t.ink }} numberOfLines={1}>
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Pressable onPress={() => router.push('/me')} accessibilityLabel={tr('tab.me')}>
+          <Avatar size={44} />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Text numberOfLines={1} style={{ fontFamily: t.font.regular, fontSize: 12, color: mute }}>
             {tr(displayTitle(profile, badges))}
-          </Txt>
-          <Txt variant="small" style={{ color: t.ink }}>
-            {into} / {needed} XP
-          </Txt>
+          </Text>
+          <Text numberOfLines={1} style={{ fontFamily: t.font.semibold, fontSize: 15, color: ink }}>
+            {cap(tr('game.level', { n: level }))}
+          </Text>
         </View>
-        <ProgressBar value={into / needed} />
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 3, height: 44, paddingHorizontal: 12, borderRadius: t.r(22), backgroundColor: onPhoto ? 'rgba(255,255,255,0.18)' : t.card }}
+          accessibilityLabel={`${streak} day cooking streak`}
+        >
+          <Icon name="flame" size={18} color={streak ? (onPhoto ? '#ffb46b' : t.xp) : mute} />
+          <Text style={{ fontFamily: t.font.semibold, fontSize: 14, color: ink }}>{streak}</Text>
+        </View>
+        <Pressable
+          onPress={() => router.push('/shop')}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 14, borderRadius: t.r(22), backgroundColor: onPhoto ? '#ffffff' : t.card }}
+          accessibilityLabel={`${profile.coins} coins, open the shop`}
+        >
+          <Icon name="logo-bitcoin" size={17} color={onPhoto ? '#1c1c1c' : t.gold} />
+          <Text style={{ fontFamily: t.font.semibold, fontSize: 14, color: onPhoto ? '#1c1c1c' : t.ink }}>{profile.coins.toLocaleString()}</Text>
+        </Pressable>
+        {right}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }} accessibilityLabel={`${streak} day cooking streak`}>
-        <Icon name="flame" size={20} color={streak ? t.xp : t.mute} />
-        <Text style={{ fontFamily: t.font.black, fontSize: 17, color: streak ? t.xp : t.mute }}>{streak}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <ProgressBar value={into / needed} height={8} />
+        </View>
+        <Text style={{ fontFamily: t.font.regular, fontSize: 12, color: mute }}>
+          {into} / {needed} XP
+        </Text>
       </View>
-      <Pressable
-        onPress={() => router.push('/shop')}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: t.goldSoft, paddingHorizontal: 10, paddingVertical: 6, borderRadius: t.r(999) }}
-        accessibilityLabel={`${profile.coins} coins, open the shop`}
-      >
-        <Icon name="logo-bitcoin" size={16} color={t.gold} />
-        <Text style={{ fontFamily: t.font.black, fontSize: 15, color: t.gold }}>{profile.coins.toLocaleString()}</Text>
-      </Pressable>
     </View>
   );
 }
@@ -110,27 +115,24 @@ export function QuestCard({ q }: { q: Quest }) {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        padding: 12,
-        borderRadius: t.r(16),
-        borderWidth: 2,
-        borderBottomWidth: 5,
-        borderColor: t.line,
+        padding: 14,
+        borderRadius: t.r(24),
         backgroundColor: t.card,
         opacity: q.done ? 0.7 : 1,
       }}
     >
-      <View style={{ width: 38, height: 38, borderRadius: t.r(10), backgroundColor: t.accSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={q.done ? 'checkmark' : icon} size={20} color={t.acc} />
+      <View style={{ width: 40, height: 40, borderRadius: t.r(20), backgroundColor: q.done ? t.acc : t.acc2, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={q.done ? 'checkmark' : icon} size={19} color={q.done ? t.onAcc : t.onAcc2} />
       </View>
       <View style={{ flex: 1, gap: 6 }}>
         <Txt variant="label" style={{ textDecorationLine: q.done ? 'line-through' : 'none' }}>
           {tr(`quest.${q.key}` as 'quest.cook-3')}
         </Txt>
-        <ProgressBar value={q.progress / q.goal} color={q.done ? t.good : t.good} height={8} />
+        <ProgressBar value={q.progress / q.goal} height={8} />
       </View>
       <View style={{ alignItems: 'flex-end' }}>
-        <Text style={{ fontFamily: t.font.black, color: t.xp, fontSize: 13 }}>+{q.xp} XP</Text>
-        <Text style={{ fontFamily: t.font.black, color: t.gold, fontSize: 13 }}>+{q.coins} {tr('game.coins')}</Text>
+        <Text style={{ fontFamily: t.font.semibold, color: t.ink, fontSize: 13 }}>+{q.xp} XP</Text>
+        <Text style={{ fontFamily: t.font.regular, color: t.mute, fontSize: 12 }}>+{q.coins} {tr('game.coins')}</Text>
       </View>
     </View>
   );
@@ -184,6 +186,50 @@ export function RecipeArt({ recipe, height = 120, plate = 84 }: { recipe: Pick<R
       >
         <Text style={{ fontSize: plate * 0.5 }}>{recipe.emoji || '🍽️'}</Text>
       </View>
+    </View>
+  );
+}
+
+/** Darkens the bottom of a photo so white text on it stays readable. */
+export function Shade({ height = 200 }: { height?: number | `${number}%` }) {
+  return (
+    <LinearGradient
+      pointerEvents="none"
+      colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.72)']}
+      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height }}
+    />
+  );
+}
+
+/** A recipe's photo (or emoji plate) filling a box, with text laid over its darkened bottom. */
+export function PhotoPanel({
+  recipe,
+  height,
+  radius = 28,
+  style,
+  children,
+  topInset = 0,
+}: {
+  recipe: Pick<Recipe, 'id' | 'emoji' | 'imageUrl'>;
+  height: number;
+  radius?: number;
+  style?: StyleProp<ViewStyle>;
+  children?: React.ReactNode;
+  topInset?: number;
+}) {
+  const t = useTheme();
+  const tint = mix(tintFor(recipe.id), '#2b2724', t.dark ? 0.75 : 0.55);
+  return (
+    <View style={[{ height, borderRadius: t.r(radius), overflow: 'hidden', backgroundColor: tint }, style]}>
+      {recipe.imageUrl ? (
+        <Image source={{ uri: recipe.imageUrl }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} resizeMode="cover" />
+      ) : (
+        <View style={{ position: 'absolute', left: 0, right: 0, top: topInset, bottom: height * 0.5, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: Math.min(96, (height - topInset) * 0.26), opacity: 0.95 }}>{recipe.emoji || '🍽️'}</Text>
+        </View>
+      )}
+      <Shade height={Math.min(height, Math.max(140, height * 0.6))} />
+      <View style={{ flex: 1, justifyContent: 'flex-end' }}>{children}</View>
     </View>
   );
 }

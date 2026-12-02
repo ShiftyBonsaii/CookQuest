@@ -626,6 +626,16 @@ const en = {
   "health.install": "Health Connect needs to be installed or updated from Google Play first.",
   "health.denied": "CookQuest needs permission to read your workouts. Try again and allow it.",
   "health.failed": "Health Connect had a problem: {error}",
+  'recipes.cookNext': 'Cook next',
+  'recipes.protein': '{n} g protein',
+  'recipe.time': 'Time',
+  'recipe.protein': 'Protein',
+  'recipe.kcal': 'kcal',
+  'recipe.cookedTimesLast': 'Cooked {n}×',
+  'stats.recapCard': 'Your {month} recap',
+  'stats.recapMeals': '{n} meals cooked at home',
+  'stats.energy': 'Energy eaten',
+  'stats.ofGoal': 'of {n} g',
 };
 
 export type TKey = keyof typeof en;
@@ -1231,6 +1241,16 @@ const cs: Partial<Record<TKey, string>> = {
   "health.install": "Health Connect je potřeba nejdřív nainstalovat nebo aktualizovat z Google Play.",
   "health.denied": "CookQuest potřebuje povolení číst tvoje tréninky. Zkus to znovu a povol to.",
   "health.failed": "Health Connect měl problém: {error}",
+  'recipes.cookNext': 'Na řadě',
+  'recipes.protein': '{n} g bílkovin',
+  'recipe.time': 'Čas',
+  'recipe.protein': 'Bílkoviny',
+  'recipe.kcal': 'kcal',
+  'recipe.cookedTimesLast': 'Uvařeno {n}×',
+  'stats.recapCard': 'Tvoje shrnutí: {month}',
+  'stats.recapMeals': 'Doma uvařeno: {n}',
+  'stats.energy': 'Snědená energie',
+  'stats.ofGoal': 'z {n} g',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

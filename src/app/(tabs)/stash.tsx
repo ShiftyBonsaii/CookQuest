@@ -149,7 +149,7 @@ function SmallBtn({ icon, label, onPress, active }: { icon: React.ComponentProps
       accessibilityLabel={label}
       style={{ width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? t.accSoft : t.surf }}
     >
-      <Icon name={icon} size={18} color={active ? t.acc : t.ink} />
+      <Icon name={icon} size={18} color={active ? t.accInk : t.ink} />
     </Pressable>
   );
 }

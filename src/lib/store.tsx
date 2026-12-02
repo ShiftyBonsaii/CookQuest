@@ -67,7 +67,7 @@ function withDefaults(p: Partial<Profile>): Profile {
 
 const DEFAULT_PREFS: LocalPrefs = {
   theme: 'system',
-  accent: '#e0522f',
+  accent: '#d7f36b',
   language: 'system',
   seenIntro: false,
   supabaseUrl: ENV_SUPABASE_URL,

@@ -11,15 +11,15 @@ import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { useTheme, withSection } from '../../lib/theme';
 
-function Row({ icon, title, sub, onPress }: { icon: IconName; title: string; sub?: string; onPress: () => void }) {
+function Row({ icon, title, sub, onPress, hi, first }: { icon: IconName; title: string; sub?: string; onPress: () => void; hi?: boolean; first?: boolean }) {
   const t = useTheme();
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderTopWidth: first ? 0 : 1, borderTopColor: t.line, opacity: pressed ? 0.6 : 1 })}
     >
-      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: t.accSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={20} color={t.acc} />
+      <View style={{ width: 40, height: 40, borderRadius: t.r(20), backgroundColor: hi ? t.acc : t.surf, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={19} color={hi ? t.onAcc : t.ink} />
       </View>
       <View style={{ flex: 1 }}>
         <Txt variant="label">{title}</Txt>
@@ -63,15 +63,29 @@ function MeScreen() {
 
   return (
     <Screen>
-      <View style={{ alignItems: 'center', gap: 8, marginTop: 10 }}>
-        <Pressable onPress={() => setPhotoMenu((x) => !x)} accessibilityLabel={tr('me.photo')}>
-          <Avatar size={92} />
-          <View style={{ position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderRadius: 15, backgroundColor: t.card, borderWidth: 2, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="camera-outline" size={15} color={t.ink} />
+      <Card style={{ gap: 14, marginTop: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Pressable onPress={() => setPhotoMenu((x) => !x)} accessibilityLabel={tr('me.photo')}>
+            <Avatar size={72} />
+            <View style={{ position: 'absolute', right: -4, bottom: -4, width: 30, height: 30, borderRadius: 15, backgroundColor: t.night, borderWidth: 2, borderColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="camera-outline" size={14} color={t.onNight} />
+            </View>
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Input
+              value={name}
+              onChangeText={setName}
+              onBlur={() => name !== profile.name && updateProfile({ name: name.trim() })}
+              placeholder={tr('me.namePh')}
+              style={{ fontFamily: t.font.semibold, fontSize: 22, backgroundColor: 'transparent', borderColor: 'transparent', paddingHorizontal: 0, paddingVertical: 2 }}
+            />
+            <Txt variant="small">
+              {tr(displayTitle(profile, badges))} · {tr('game.level', { n: level })}
+            </Txt>
           </View>
-        </Pressable>
+        </View>
         {photoMenu ? (
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             {Platform.OS !== 'web' ? <Chip small label={tr('me.takePhoto')} onPress={() => choosePhoto('camera')} /> : null}
             <Chip small label={tr('me.choosePhoto')} onPress={() => choosePhoto('library')} />
             {profile.photo ? (
@@ -86,35 +100,33 @@ function MeScreen() {
             ) : null}
           </View>
         ) : null}
-        <Input
-          value={name}
-          onChangeText={setName}
-          onBlur={() => name !== profile.name && updateProfile({ name: name.trim() })}
-          placeholder={tr('me.namePh')}
-          style={{ textAlign: 'center', fontFamily: t.font.black, fontSize: 22, backgroundColor: 'transparent', borderColor: 'transparent', minWidth: 200 }}
-        />
-        <Txt variant="small" style={{ color: t.acc, fontFamily: t.font.heavy }}>
-          {tr(displayTitle(profile, badges))} · {tr('game.level', { n: level })}
-        </Txt>
-        <View style={{ width: '80%', gap: 4 }}>
-          <ProgressBar value={into / needed} />
-          <Txt variant="small" style={{ textAlign: 'center' }}>
+        <View style={{ gap: 6 }}>
+          <ProgressBar value={into / needed} height={12} />
+          <Txt variant="small">
             {into} / {needed} XP
           </Txt>
         </View>
-      </View>
+      </Card>
 
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
-        {[
-          [tr('me.recipes'), recipes.length],
-          [tr('me.cooked'), cooks.length],
-          [tr('me.streak'), cookingStreak(cooks)],
-          [tr('me.coins'), profile.coins],
-        ].map(([label, v]) => (
-          <Card key={label as string} style={{ flex: 1, alignItems: 'center', paddingHorizontal: 4 }}>
-            <Txt variant="title">{String(v)}</Txt>
-            <Txt variant="small">{label as string}</Txt>
-          </Card>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+        {(
+          [
+            [tr('me.recipes'), recipes.length, t.card, t.ink, t.mute],
+            [tr('me.cooked'), cooks.length, t.card, t.ink, t.mute],
+            [tr('me.streak'), cookingStreak(cooks), t.acc2, t.onAcc2, t.onAcc2],
+            [tr('me.coins'), profile.coins, t.night, t.acc, t.nightMute],
+          ] as [string, number, string, string, string][]
+        ).map(([label, v, bg, fg, sub]) => (
+          <Pressable
+            key={label}
+            onPress={label === tr('me.coins') ? () => router.push('/shop') : undefined}
+            style={{ flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 4, borderRadius: t.r(20), backgroundColor: bg }}
+          >
+            <Text style={{ fontFamily: t.font.display, fontSize: 26, color: fg }}>{String(v)}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: t.font.regular, fontSize: 11, color: sub, opacity: label === tr('me.streak') ? 0.8 : 1 }}>
+              {label}
+            </Text>
+          </Pressable>
         ))}
       </View>
 
@@ -123,7 +135,7 @@ function MeScreen() {
           {tr('me.about')}
         </Txt>
         <Pressable onPress={() => router.push('/about')} hitSlop={8}>
-          <Txt variant="small" style={{ color: t.acc, fontFamily: t.font.heavy }}>
+          <Txt variant="small" style={{ color: t.accInk, fontFamily: t.font.heavy }}>
             {tr('me.edit')}
           </Txt>
         </Pressable>
@@ -133,7 +145,7 @@ function MeScreen() {
           <Pressable
             key={k}
             onPress={() => router.push(to as '/goal')}
-            style={{ width: '48%', flexGrow: 1, backgroundColor: t.card, borderWidth: 2, borderColor: t.line, borderRadius: 14, padding: 10 }}
+            style={{ width: '48%', flexGrow: 1, backgroundColor: t.card, borderRadius: t.r(20), paddingVertical: 12, paddingHorizontal: 14 }}
           >
             <Txt variant="small">{k}</Txt>
             <Txt variant="label" numberOfLines={2}>
@@ -146,8 +158,8 @@ function MeScreen() {
         {tr('me.aboutUse')}
       </Txt>
 
-      <Card style={{ marginTop: 18, paddingVertical: 4 }}>
-        <Row icon="storefront-outline" title={tr('shop.title')} sub={tr('me.shopSub', { n: profile.coins })} onPress={() => router.push('/shop')} />
+ <Card style={{ marginTop: 18, paddingVertical: 4 }}>
+        <Row first hi icon="storefront-outline" title={tr('shop.title')} sub={tr('me.shopSub', { n: profile.coins })} onPress={() => router.push('/shop')} />
         <Row icon="barbell-outline" title={tr('goal.title')} sub={tr(`goal.${g.type}`)} onPress={() => router.push('/goal')} />
         <Row icon="sparkles-outline" title={tr('me.ai')} sub={aiReady ? tr('me.aiUsing', { name: profile.ai.provider === 'gemini' ? 'Gemini' : 'Claude' }) : tr('me.aiNotSet')} onPress={() => router.push('/settings')} />
         <Row
@@ -168,11 +180,11 @@ function MeScreen() {
         {BADGES.map((b) => {
           const on = badges.has(b.id);
           return (
-            <View key={b.id} style={{ width: '31%', flexGrow: 1, alignItems: 'center', gap: 4, padding: 10, borderRadius: t.r(14), backgroundColor: t.card, borderWidth: 2, borderColor: t.line, opacity: on ? 1 : 0.45 }}>
+            <View key={b.id} style={{ width: '31%', flexGrow: 1, alignItems: 'center', gap: 4, padding: 12, borderRadius: t.r(20), backgroundColor: t.card, opacity: on ? 1 : 0.45 }}>
               <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: on ? b.colour : t.surf, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ fontSize: 22 }}>{on ? b.icon : '🔒'}</Text>
               </View>
-              <Txt variant="small" style={{ textAlign: 'center', fontFamily: t.font.bold, color: t.ink }}>
+              <Txt variant="small" style={{ textAlign: 'center', fontFamily: t.font.semibold, color: t.ink }}>
                 {tr(`badge.${b.id}` as 'badge.master')}
               </Txt>
               <Txt variant="small" style={{ textAlign: 'center', fontSize: 11 }}>
@@ -183,7 +195,7 @@ function MeScreen() {
         })}
       </View>
       <Pressable onPress={() => router.push('/welcome')} style={{ alignSelf: 'center', marginTop: 10, padding: 8 }}>
-        <Txt variant="small" style={{ color: t.acc, textDecorationLine: 'underline' }}>
+        <Txt variant="small" style={{ color: t.accInk, textDecorationLine: 'underline' }}>
           {tr('me.intro')}
         </Txt>
       </Pressable>

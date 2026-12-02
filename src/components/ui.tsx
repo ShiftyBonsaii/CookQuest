@@ -32,18 +32,19 @@ export function Icon({ name, size = 22, color }: { name: IconName; size?: number
   return <Ionicons name={name} size={size} color={color ?? t.ink} />;
 }
 
-type TxtVariant = 'body' | 'small' | 'label' | 'title' | 'h1' | 'h2' | 'mute';
+type TxtVariant = 'body' | 'small' | 'label' | 'title' | 'h1' | 'h2' | 'mute' | 'display';
 
 export function Txt({ variant = 'body', style, ...rest }: TextProps & { variant?: TxtVariant }) {
   const t = useTheme();
   const base: Record<TxtVariant, TextStyle> = {
-    body: { fontFamily: t.font.regular, fontSize: 16, color: t.ink, lineHeight: 22 },
-    small: { fontFamily: t.font.semibold, fontSize: 13, color: t.mute, lineHeight: 18 },
+    body: { fontFamily: t.font.regular, fontSize: 15, color: t.ink, lineHeight: 22 },
+    small: { fontFamily: t.font.regular, fontSize: 13, color: t.mute, lineHeight: 18 },
     mute: { fontFamily: t.font.regular, fontSize: 15, color: t.mute, lineHeight: 21 },
-    label: { fontFamily: t.font.bold, fontSize: 15, color: t.ink },
-    title: { fontFamily: t.font.heavy, fontSize: 20, color: t.ink },
-    h2: { fontFamily: t.font.heavy, fontSize: 22, color: t.ink },
-    h1: { fontFamily: t.font.black, fontSize: 32, color: t.ink, lineHeight: 38 },
+    label: { fontFamily: t.font.semibold, fontSize: 15, color: t.ink },
+    title: { fontFamily: t.font.display, fontSize: 24, color: t.ink, lineHeight: 30 },
+    h2: { fontFamily: t.font.bold, fontSize: 18, color: t.ink },
+    h1: { fontFamily: t.font.display, fontSize: 36, color: t.ink, lineHeight: 42, textTransform: 'uppercase' },
+    display: { fontFamily: t.font.display, fontSize: 44, color: t.ink, lineHeight: 50 },
   };
   return <Text {...rest} style={[base[variant], style]} />;
 }
@@ -85,7 +86,7 @@ export function Screen({
   );
 }
 
-/** Chunky game-style button with a darker "3D" bottom edge. */
+/** Rounded pill button. */
 export function Button({
   title,
   onPress,
@@ -98,7 +99,7 @@ export function Button({
 }: {
   title: string;
   onPress?: () => void;
-  kind?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'dark';
   icon?: IconName;
   disabled?: boolean;
   loading?: boolean;
@@ -107,10 +108,11 @@ export function Button({
 }) {
   const t = useTheme();
   const colors = {
-    primary: { bg: t.acc, edge: t.accDark, fg: t.onAcc, border: t.acc },
-    secondary: { bg: t.card, edge: t.line, fg: t.ink, border: t.line },
-    ghost: { bg: 'transparent', edge: 'transparent', fg: t.acc, border: 'transparent' },
-    danger: { bg: t.card, edge: t.line, fg: '#d33', border: t.line },
+    primary: { bg: t.acc, fg: t.onAcc, border: t.acc },
+    secondary: { bg: t.card, fg: t.ink, border: t.line },
+    ghost: { bg: 'transparent', fg: t.accInk, border: 'transparent' },
+    danger: { bg: t.card, fg: t.dark ? '#ff8a8a' : '#c02626', border: t.line },
+    dark: { bg: t.night, fg: t.onNight, border: t.night },
   }[kind];
   const off = disabled || loading;
   return (
@@ -125,39 +127,28 @@ export function Button({
         {
           backgroundColor: colors.bg,
           borderColor: colors.border,
-          borderWidth: kind === 'secondary' || kind === 'danger' ? 2 : 0,
-          borderBottomWidth: kind === 'ghost' ? 0 : pressed ? 2 : 5,
-          borderBottomColor: colors.edge,
-          marginTop: pressed && kind !== 'ghost' ? 3 : 0,
-          borderRadius: t.r(16),
-          paddingVertical: small ? 9 : 15,
-          paddingHorizontal: small ? 14 : 20,
+          borderWidth: kind === 'secondary' || kind === 'danger' ? 1.5 : 0,
+          borderRadius: t.r(999),
+          minHeight: small ? 40 : 52,
+          paddingVertical: small ? 8 : 13,
+          paddingHorizontal: small ? 16 : 22,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
           gap: 8,
-          opacity: off ? 0.55 : 1,
+          opacity: off ? 0.5 : pressed ? 0.8 : 1,
+          transform: [{ scale: pressed ? 0.98 : 1 }],
         },
         style,
       ]}
     >
-      {loading ? <ActivityIndicator color={colors.fg} /> : icon ? <Icon name={icon} size={small ? 18 : 20} color={colors.fg} /> : null}
-      <Text
-        style={{
-          color: colors.fg,
-          fontFamily: t.font.black,
-          fontSize: small ? 14 : 16,
-          letterSpacing: kind === 'ghost' ? 0 : 0.6,
-          textTransform: kind === 'ghost' ? 'none' : 'uppercase',
-        }}
-      >
-        {title}
-      </Text>
+      {loading ? <ActivityIndicator color={colors.fg} /> : icon ? <Icon name={icon} size={small ? 17 : 19} color={colors.fg} /> : null}
+      <Text style={{ color: colors.fg, fontFamily: t.font.semibold, fontSize: small ? 14 : 15 }}>{title}</Text>
     </Pressable>
   );
 }
 
-export function IconButton({ name, onPress, label, style }: { name: IconName; onPress: () => void; label: string; style?: StyleProp<ViewStyle> }) {
+export function IconButton({ name, onPress, label, style, color }: { name: IconName; onPress: () => void; label: string; style?: StyleProp<ViewStyle>; color?: string }) {
   const t = useTheme();
   return (
     <Pressable
@@ -167,13 +158,13 @@ export function IconButton({ name, onPress, label, style }: { name: IconName; on
         tap();
         onPress();
       }}
-      hitSlop={8}
+      hitSlop={6}
       style={({ pressed }) => [
-        { width: 42, height: 42, borderRadius: 21, backgroundColor: t.surf, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 },
+        { width: 44, height: 44, borderRadius: t.r(22), backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 },
         style,
       ]}
     >
-      <Icon name={name} size={22} />
+      <Icon name={name} size={21} color={color} />
     </Pressable>
   );
 }
@@ -192,11 +183,10 @@ export function Card({
   const t = useTheme();
   const s: ViewStyle = {
     backgroundColor: t.card,
-    borderRadius: t.r(18),
-    borderWidth: 2,
+    borderRadius: t.r(24),
+    borderWidth: t.style === 'classic' ? 0 : 2,
     borderColor: t.line,
-    borderBottomWidth: 5,
-    padding: 14,
+    padding: 16,
   };
   if (onPress)
     return (
@@ -217,17 +207,15 @@ export function Chip({ label, active, onPress, small }: { label: string; active?
       }}
       disabled={!onPress}
       style={{
-        paddingHorizontal: small ? 10 : 15,
-        paddingVertical: small ? 4 : 8,
+        paddingHorizontal: small ? 10 : 18,
+        paddingVertical: small ? 3 : 0,
+        minHeight: small ? undefined : 40,
+        justifyContent: 'center',
         borderRadius: t.r(999),
-        backgroundColor: active ? t.acc : small ? t.accSoft : t.card,
-        borderWidth: small ? 0 : 2,
-        borderColor: active ? t.acc : t.line,
-        borderBottomWidth: small ? 0 : 4,
-        borderBottomColor: active ? t.accDark : t.line,
+        backgroundColor: active ? (t.dark ? t.ink : t.night) : small ? t.accSoft : t.card,
       }}
     >
-      <Text style={{ fontFamily: t.font.heavy, fontSize: small ? 13 : 15, color: active ? t.onAcc : small ? t.accDark : t.ink }}>{label}</Text>
+      <Text style={{ fontFamily: active ? t.font.semibold : t.font.regular, fontSize: small ? 12 : 14, color: active ? (t.dark ? t.bg : t.onNight) : small ? t.accDark : t.ink }}>{label}</Text>
     </Pressable>
   );
 }
@@ -248,13 +236,13 @@ export function Checkbox({ checked, onChange, size = 26 }: { checked: boolean; o
         height: size,
         borderRadius: t.r(8),
         borderWidth: 2,
-        borderColor: checked ? t.good : t.line,
-        backgroundColor: checked ? t.good : t.card,
+        borderColor: checked ? t.night : t.dark ? '#555555' : '#c8c8c8',
+        backgroundColor: checked ? t.night : t.card,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      {checked ? <Ionicons name="checkmark" size={size - 8} color="#fff" /> : null}
+      {checked ? <Ionicons name="checkmark" size={size - 8} color={t.acc} /> : null}
     </Pressable>
   );
 }
@@ -262,27 +250,28 @@ export function Checkbox({ checked, onChange, size = 26 }: { checked: boolean; o
 export function Segmented<T extends string>({ options, value, onChange }: { options: { label: string; value: T }[]; value: T; onChange: (v: T) => void }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: t.card, borderRadius: t.r(16), borderWidth: 2, borderColor: t.line, padding: 4, gap: 4 }}>
+    <View style={{ flexDirection: 'row', backgroundColor: t.card, borderRadius: t.r(999), padding: 4, gap: 4 }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <Pressable
             key={o.value}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
             onPress={() => {
               tap();
               onChange(o.value);
             }}
             style={{
               flex: 1,
-              paddingVertical: 10,
-              borderRadius: t.r(12),
+              minHeight: 38,
+              justifyContent: 'center',
+              borderRadius: t.r(999),
               alignItems: 'center',
-              backgroundColor: on ? t.acc : 'transparent',
-              borderBottomWidth: on ? 4 : 0,
-              borderBottomColor: t.accDark,
+              backgroundColor: on ? (t.dark ? t.ink : t.night) : 'transparent',
             }}
           >
-            <Text style={{ fontFamily: t.font.heavy, fontSize: 15, color: on ? t.onAcc : t.mute }}>{o.label}</Text>
+            <Text style={{ fontFamily: on ? t.font.semibold : t.font.regular, fontSize: 14, color: on ? (t.dark ? t.bg : t.onNight) : t.ink }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -299,15 +288,15 @@ export function Input({ style, multiline, ...rest }: TextInputProps) {
       {...rest}
       style={[
         {
-          backgroundColor: t.surf,
+          backgroundColor: t.card,
           color: t.ink,
-          borderRadius: t.r(14),
-          borderWidth: 2,
+          borderRadius: t.r(multiline ? 20 : 26),
+          borderWidth: 1.5,
           borderColor: t.line,
-          paddingHorizontal: 14,
-          paddingVertical: 12,
-          fontFamily: t.font.semibold,
-          fontSize: 16,
+          paddingHorizontal: 18,
+          paddingVertical: 13,
+          fontFamily: t.font.regular,
+          fontSize: 15,
           textAlignVertical: multiline ? 'top' : 'center',
         },
         style,
@@ -335,7 +324,7 @@ export function Stepper({ value, onChange, min = 1, max = 99 }: { value: number;
         tap();
         onChange(Math.max(min, Math.min(max, value + delta)));
       }}
-      style={{ width: 36, height: 36, borderRadius: t.r(18), backgroundColor: t.surf, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: 40, height: 40, borderRadius: t.r(20), backgroundColor: t.surf, alignItems: 'center', justifyContent: 'center' }}
     >
       <Icon name={icon} size={20} />
     </Pressable>
@@ -343,7 +332,7 @@ export function Stepper({ value, onChange, min = 1, max = 99 }: { value: number;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       {btn('remove', -1)}
-      <Text style={{ fontFamily: t.font.black, fontSize: 18, color: t.ink, minWidth: 22, textAlign: 'center' }}>{value}</Text>
+      <Text style={{ fontFamily: t.font.display, fontSize: 20, color: t.ink, minWidth: 22, textAlign: 'center' }}>{value}</Text>
       {btn('add', 1)}
     </View>
   );
@@ -354,7 +343,7 @@ export function TopBar({ title, onBack, right }: { title?: string; onBack?: () =
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 10 }}>
       {onBack ? <IconButton name="chevron-back" label="Back" onPress={onBack} /> : null}
       {title ? (
-        <Txt variant="title" style={{ flex: 1, fontSize: 18 }} numberOfLines={1}>
+        <Txt variant="title" style={{ flex: 1, fontSize: 22, textTransform: 'uppercase' }} numberOfLines={1}>
           {title}
         </Txt>
       ) : (
@@ -368,7 +357,7 @@ export function TopBar({ title, onBack, right }: { title?: string; onBack?: () =
 export function ProgressBar({ value, color, height = 10 }: { value: number; color?: string; height?: number }) {
   const t = useTheme();
   return (
-    <View style={{ height, borderRadius: height, backgroundColor: t.dark ? '#2c2b29' : '#e6e4e1', overflow: 'hidden' }}>
+    <View style={{ height, borderRadius: height, backgroundColor: t.dark ? '#333333' : '#e4e4e4', overflow: 'hidden' }}>
       <View style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, height: '100%', borderRadius: height, backgroundColor: color ?? t.acc }} />
     </View>
   );
@@ -380,13 +369,13 @@ export function Banner({ text, kind = 'info', action }: { text: string; kind?: '
     <View
       style={{
         backgroundColor: kind === 'error' ? (t.dark ? '#3a1d1d' : '#fdecec') : t.accSoft,
-        borderRadius: t.r(14),
-        padding: 12,
+        borderRadius: t.r(20),
+        padding: 14,
         gap: 8,
         marginBottom: 12,
       }}
     >
-      <Txt style={{ color: kind === 'error' ? (t.dark ? '#ffb4b4' : '#a32020') : t.ink, fontFamily: t.font.semibold }}>{text}</Txt>
+      <Txt style={{ color: kind === 'error' ? (t.dark ? '#ffb4b4' : '#a32020') : t.dark ? t.ink : '#1c1c1c', fontFamily: t.font.semibold }}>{text}</Txt>
       {action}
     </View>
   );
@@ -404,9 +393,9 @@ export function Option({ title, text, on, onPress }: { title: string; text?: str
       onPress={onPress}
       style={{
         borderWidth: 2,
-        borderColor: on ? t.acc : t.line,
-        backgroundColor: on ? t.accSoft : t.card,
-        borderRadius: t.r(16),
+        borderColor: on ? t.night : t.card,
+        backgroundColor: t.card,
+        borderRadius: t.r(20),
         padding: 14,
         flexDirection: 'row',
         alignItems: 'center',
@@ -417,7 +406,7 @@ export function Option({ title, text, on, onPress }: { title: string; text?: str
         <Txt variant="label">{title}</Txt>
         {text ? <Txt variant="small">{text}</Txt> : null}
       </View>
-      {on ? <Icon name="checkmark-circle" size={22} color={t.acc} /> : null}
+      {on ? <Icon name="checkmark-circle" size={22} color={t.ink} /> : null}
     </Pressable>
   );
 }

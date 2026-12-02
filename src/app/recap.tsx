@@ -6,7 +6,7 @@ import { Icon } from '../components/ui';
 import { addDays, dayStart, mealsBetween, sumNutrition, targetsForDay, workoutsBetween } from '../lib/goals';
 import { useLang, useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
-import { useTheme, withSection } from '../lib/theme';
+import { textOn, useTheme, withSection } from '../lib/theme';
 
 interface Slide {
   kicker: string;
@@ -74,7 +74,7 @@ function RecapScreen() {
     home.forEach((c) => recipes.find((r) => r.id === c.recipeId)?.tags.forEach((tg) => tagCounts.set(tg, (tagCounts.get(tg) ?? 0) + 1)));
     const topTag = [...tagCounts.entries()].sort((a, b) => b[1] - a[1])[0];
 
-    const palette = comic ? ['#ffd23f', '#3bceac', '#ee4266', '#540d6e', '#0ead69', '#ff8c42'] : [t.acc, '#1f6fb2', '#2f8f4e', '#1d1b19', '#8e3b8a', '#c2410c'];
+    const palette = comic ? ['#ffd23f', '#3bceac', '#ee4266', '#540d6e', '#0ead69', '#ff8c42'] : [t.acc, '#c9bff7', '#1c1c1c', '#2b2724', '#3d3570', '#ffbe98'];
     const out: Slide[] = [
       {
         kicker: period === 'year' ? tr('recap.yearIn', { label }) : tr('recap.monthIn', { label }),
@@ -130,23 +130,25 @@ function RecapScreen() {
     Share.share({ message: `${tr('recap.shareTitle', { label })}\n\n${text}` }).catch(() => {});
   };
 
-  const fontBig = comic ? 'Righteous_400Regular' : t.font.black;
-  const fontText = comic ? 'Righteous_400Regular' : t.font.heavy;
+  const fontBig = comic ? 'Righteous_400Regular' : t.font.display;
+  const fontText = comic ? 'Righteous_400Regular' : t.font.semibold;
+  const inkFor = (c: string) => (comic ? '#111' : textOn(c));
+  const top = inkFor(slides[page]?.colour ?? t.acc);
 
   return (
     <View style={{ flex: 1, backgroundColor: slides[page]?.colour ?? t.acc }}>
       <SafeAreaView style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', gap: 4, paddingHorizontal: 16, paddingTop: 8 }}>
           {slides.map((_, i) => (
-            <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= page ? '#ffffff' : 'rgba(255,255,255,0.35)' }} />
+            <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: top, opacity: i <= page ? 1 : 0.3 }} />
           ))}
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 8 }}>
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/stats'))} hitSlop={10} accessibilityLabel={tr('common.back')} style={{ padding: 6 }}>
-            <Icon name="close" size={26} color={comic ? "#111" : "#fff"} />
+            <Icon name="close" size={26} color={top} />
           </Pressable>
           <Pressable onPress={share} hitSlop={10} accessibilityLabel={tr('recap.shareBtn')} style={{ padding: 6 }}>
-            <Icon name="share-outline" size={24} color={comic ? "#111" : "#fff"} />
+            <Icon name="share-outline" size={24} color={top} />
           </Pressable>
         </View>
         <ScrollView
@@ -161,7 +163,7 @@ function RecapScreen() {
         >
           {slides.map((s, i) => (
             <View key={i} style={{ width, height: pageH || undefined, padding: 28, justifyContent: 'space-between', paddingBottom: 60 }}>
-              <Text style={{ color: comic ? '#111' : '#fff', fontFamily: fontText, fontSize: 20, opacity: 0.9, marginTop: 20 }}>{s.kicker}</Text>
+              <Text style={{ color: inkFor(s.colour), fontFamily: fontText, fontSize: 20, opacity: 0.9, marginTop: 20 }}>{s.kicker}</Text>
               <View
                 style={
                   comic
@@ -169,11 +171,11 @@ function RecapScreen() {
                     : undefined
                 }
               >
-                {s.big ? <Text style={{ color: comic ? '#111' : '#fff', fontFamily: fontBig, fontSize: 84, lineHeight: 92 }}>{s.big}</Text> : null}
-                <Text style={{ color: comic ? '#111' : '#fff', fontFamily: fontText, fontSize: s.big ? 24 : 34, lineHeight: s.big ? 30 : 40 }}>{s.text}</Text>
+                {s.big ? <Text style={{ color: inkFor(s.colour), fontFamily: fontBig, fontSize: 84, lineHeight: 92 }}>{s.big}</Text> : null}
+                <Text style={{ color: inkFor(s.colour), fontFamily: fontText, fontSize: s.big ? 24 : 34, lineHeight: s.big ? 30 : 40 }}>{s.text}</Text>
                 {comic ? <Text style={{ position: 'absolute', right: -10, top: -22, fontSize: 34 }}>💥</Text> : null}
               </View>
-              <Text style={{ color: comic ? '#111' : '#fff', fontFamily: comic ? 'Righteous_400Regular' : t.font.semibold, fontSize: 18, lineHeight: 25 }}>{s.foot}</Text>
+              <Text style={{ color: inkFor(s.colour), fontFamily: comic ? 'Righteous_400Regular' : t.font.semibold, fontSize: 18, lineHeight: 25 }}>{s.foot}</Text>
             </View>
           ))}
         </ScrollView>

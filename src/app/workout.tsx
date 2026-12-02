@@ -77,7 +77,7 @@ function WorkoutScreen() {
           onChange={setWhen}
         />
         <Card style={{ alignItems: 'center', gap: 2 }}>
-          <Txt variant="h2" style={{ color: t.acc }}>
+          <Txt variant="h2" style={{ color: t.accInk }}>
             ≈ {kcal} kcal
           </Txt>
           <Txt variant="small" style={{ textAlign: 'center' }}>

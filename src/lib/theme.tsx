@@ -12,15 +12,22 @@ export interface Fonts {
   bold: string;
   heavy: string;
   black: string;
+  /** Tall condensed font for big titles and numbers. */
+  display: string;
+  light: string;
 }
 
+export const DEFAULT_ACCENT = '#d7f36b';
+/** The old default; people who never changed it get the new lime. */
+const OLD_DEFAULT = '#e0522f';
+
 export const ACCENTS = [
-  { name: 'Tomato', value: '#e0522f' },
+  { name: 'Lime', value: '#d7f36b' },
+  { name: 'Lavender', value: '#c9bff7' },
+  { name: 'Peach', value: '#ffbe98' },
+  { name: 'Sky', value: '#a9d8ff' },
+  { name: 'Mint', value: '#a6ebc9' },
   { name: 'Berry', value: '#d63a6a' },
-  { name: 'Basil', value: '#2f9e5b' },
-  { name: 'Ocean', value: '#2c7be0' },
-  { name: 'Grape', value: '#7a4ee0' },
-  { name: 'Mustard', value: '#d99a1e' },
 ];
 
 export interface Theme {
@@ -35,6 +42,15 @@ export interface Theme {
   accDark: string;
   accSoft: string;
   onAcc: string;
+  /** Accent that is readable as text or an icon on the page and cards. */
+  accInk: string;
+  /** Second accent (lavender in the default look). */
+  acc2: string;
+  onAcc2: string;
+  /** The one dark card per screen, and the tab bar. */
+  night: string;
+  onNight: string;
+  nightMute: string;
   good: string;
   gold: string;
   goldSoft: string;
@@ -64,16 +80,32 @@ export function mix(a: string, b: string, t: number): string {
   return rgbToHex(x.map((v, i) => v + (y[i] - v) * t));
 }
 
+/** Relative luminance, 0 (black) to 1 (white). */
+export function luminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex).map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Dark or white text, whichever reads better on this colour. */
+export function textOn(hex: string): string {
+  return luminance(hex) > 0.35 ? '#1c1c1c' : '#ffffff';
+}
+
 export function isHex(s: string): boolean {
   return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s.trim());
 }
 
 export const FONT: Fonts = {
-  regular: 'Nunito_500Medium',
-  semibold: 'Nunito_600SemiBold',
-  bold: 'Nunito_700Bold',
-  heavy: 'Nunito_800ExtraBold',
-  black: 'Nunito_900Black',
+  light: 'Poppins_300Light',
+  regular: 'Poppins_400Regular',
+  semibold: 'Poppins_500Medium',
+  bold: 'Poppins_600SemiBold',
+  heavy: 'Poppins_600SemiBold',
+  black: 'Poppins_700Bold',
+  display: 'Oswald_600SemiBold',
 };
 
 const PIXEL_FONT: Fonts = {
@@ -82,9 +114,19 @@ const PIXEL_FONT: Fonts = {
   bold: 'PixelifySans_600SemiBold',
   heavy: 'PixelifySans_700Bold',
   black: 'PixelifySans_700Bold',
+  display: 'PixelifySans_700Bold',
+  light: 'PixelifySans_400Regular',
 };
 
-const DINER_FONT: Fonts = { ...FONT, heavy: 'Righteous_400Regular', black: 'Righteous_400Regular' };
+const DINER_FONT: Fonts = {
+  light: 'Nunito_500Medium',
+  regular: 'Nunito_500Medium',
+  semibold: 'Nunito_600SemiBold',
+  bold: 'Nunito_700Bold',
+  heavy: 'Righteous_400Regular',
+  black: 'Righteous_400Regular',
+  display: 'Righteous_400Regular',
+};
 
 const DEFAULT_TITLES: Record<Section, TKey> = {
   recipes: 'recipes.title',
@@ -115,6 +157,12 @@ export function makeTheme(dark: boolean, accent: string, style: StyleId = 'class
       accDark: mix(acc, '#000000', 0.35),
       accSoft: mix(acc, bg, 0.78),
       onAcc: '#fff6e0',
+      accInk: acc,
+      acc2: dark ? '#6f8f4a' : '#c7d89a',
+      onAcc2: dark ? '#fff6e0' : '#3a2814',
+      night: dark ? '#0f0c08' : '#3a2814',
+      onNight: '#f1e3c2',
+      nightMute: '#b4a27c',
       good: '#4d8a2f',
       gold: dark ? '#f2c14e' : '#a8740f',
       goldSoft: dark ? '#3a3220' : '#f3dc9a',
@@ -140,6 +188,12 @@ export function makeTheme(dark: boolean, accent: string, style: StyleId = 'class
       accDark: mix(acc, '#000000', 0.3),
       accSoft: mix(acc, dark ? '#16261f' : '#fdf6ec', 0.82),
       onAcc: '#ffffff',
+      accInk: dark ? '#ff6b73' : acc,
+      acc2: '#f6c344',
+      onAcc2: '#24201d',
+      night: dark ? '#0a1612' : '#24201d',
+      onNight: '#f4efe6',
+      nightMute: '#9fbfb2',
       good: '#1f9e6a',
       gold: dark ? '#f2c14e' : '#b7791f',
       goldSoft: dark ? '#3a3220' : '#fbeec4',
@@ -150,24 +204,33 @@ export function makeTheme(dark: boolean, accent: string, style: StyleId = 'class
       title: (sec) => DEFAULT_TITLES[sec],
     };
   }
-  const acc = isHex(accent) ? accent : '#e0522f';
-  const bg = dark ? '#121211' : '#ffffff';
+  const picked = isHex(accent) && accent.toLowerCase() !== OLD_DEFAULT ? accent : DEFAULT_ACCENT;
+  const acc = picked;
+  const bg = dark ? '#121212' : '#ececec';
+  const card = dark ? '#1f1f1f' : '#ffffff';
+  const light = luminance(acc) > 0.35;
   return {
     dark,
     bg,
-    surf: dark ? '#1f1e1c' : '#f3f2f0',
-    card: dark ? '#1a1a19' : '#ffffff',
-    ink: dark ? '#f3f1ee' : '#1b1a19',
-    mute: dark ? '#a3a09a' : '#6b6864',
-    line: dark ? '#353330' : '#e3e0dc',
+    surf: dark ? '#2a2a2a' : '#ececec',
+    card,
+    ink: dark ? '#f2f2f2' : '#1c1c1c',
+    mute: dark ? '#a8a8a8' : '#5c5c5c',
+    line: dark ? '#2e2e2e' : '#e4e4e4',
     acc,
-    accDark: mix(acc, '#000000', 0.35),
-    accSoft: mix(acc, bg, dark ? 0.8 : 0.86),
-    onAcc: '#ffffff',
-    good: '#2fae5b',
-    gold: dark ? '#f2c14e' : '#b7791f',
-    goldSoft: dark ? '#3a3220' : '#fdf3d7',
-    xp: dark ? '#ff9f43' : '#e0781f',
+    accDark: light ? mix(acc, '#000000', 0.62) : mix(acc, '#000000', 0.3),
+    accSoft: mix(acc, card, dark ? 0.78 : 0.55),
+    onAcc: textOn(acc),
+    accInk: dark ? (luminance(acc) < 0.12 ? mix(acc, '#ffffff', 0.35) : acc) : light ? mix(acc, '#000000', 0.62) : acc,
+    acc2: '#c9bff7',
+    onAcc2: '#1c1c1c',
+    night: dark ? '#2d2d2d' : '#1c1c1c',
+    onNight: '#ffffff',
+    nightMute: '#b5b5b5',
+    good: dark ? '#5fd38a' : '#1f8a4c',
+    gold: dark ? '#f2c14e' : '#9a6a12',
+    goldSoft: dark ? '#3a3220' : '#fbefcf',
+    xp: dark ? '#ff9f43' : '#c25e0c',
     style: 'classic',
     font: FONT,
     r: (n) => n,
@@ -175,7 +238,7 @@ export function makeTheme(dark: boolean, accent: string, style: StyleId = 'class
   };
 }
 
-const ThemeCtx = createContext<Theme>(makeTheme(false, '#e0522f'));
+const ThemeCtx = createContext<Theme>(makeTheme(false, DEFAULT_ACCENT));
 
 /** The style in use for a section (or the whole app when no section). */
 export function styleFor(shop: Pick<ShopState, 'appStyle' | 'sectionStyles'> | undefined, section?: Section): StyleId {

@@ -165,16 +165,15 @@ function CookMode() {
                     width: '47%',
                     flexGrow: 1,
                     padding: 14,
-                    borderRadius: 16,
-                    borderWidth: 2,
-                    borderBottomWidth: 5,
-                    borderColor: on ? t.acc : t.line,
-                    backgroundColor: on ? t.accSoft : t.card,
+                    borderRadius: t.r(22),
+                    backgroundColor: on ? t.acc : t.card,
                     gap: 2,
                   }}
                 >
-                  <Txt variant="title">{tr(p.label)}</Txt>
-                  <Txt variant="small">
+                  <Txt variant="title" style={on ? { color: t.onAcc } : undefined}>
+                    {tr(p.label)}
+                  </Txt>
+                  <Txt variant="small" style={on ? { color: t.onAcc } : undefined}>
                     {tr(p.sub)}
                     {kcal ? ` · ${Math.round(kcal * p.value)} kcal` : ''}
                   </Txt>
@@ -183,7 +182,7 @@ function CookMode() {
             })}
           </View>
           <Pressable onPress={() => setPortion(0)}>
-            <Txt variant="small" style={{ textDecorationLine: 'underline', color: portion === 0 ? t.acc : t.mute }}>
+            <Txt variant="small" style={{ textDecorationLine: 'underline', color: portion === 0 ? t.accInk : t.mute }}>
               {tr('cook.noneYet')}
             </Txt>
           </Pressable>
@@ -282,7 +281,7 @@ function CookMode() {
             {tr('cook.step', { n: step + 1, total })}
           </Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.accSoft, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 }}>
-            <Icon name="sunny-outline" size={16} color={t.acc} />
+            <Icon name="sunny-outline" size={16} color={t.accInk} />
             <Text style={{ fontFamily: t.font.bold, fontSize: 12, color: t.accDark }}>{tr('cook.awake')}</Text>
           </View>
         </View>
