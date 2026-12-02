@@ -18,7 +18,7 @@ The app is available in English and Czech.
 ## Features
 
 ### Recipes
-- Add a recipe by pasting text, a link, or **up to 3 photos** (cookbook pages,
+- Add a recipe by pasting text, a link, or **up to 5 photos** (cookbook pages,
   handwritten cards, screenshots). You can also share to the app from Android.
 - The AI pulls out ingredients, steps (and writes them if they're missing),
   servings, time and nutrition per serving. It also adds tags for meal, main

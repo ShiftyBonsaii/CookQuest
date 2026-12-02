@@ -28,7 +28,7 @@ import { withSection } from "../lib/theme";
 
 type Mode = "text" | "link" | "photo";
 type Photo = { mime: string; base64: string; uri: string };
-const MAX_PHOTOS = 3;
+const MAX_PHOTOS = 5;
 
 const WAIT_LINES = [
   "add.wait1",
@@ -180,7 +180,7 @@ function AddRecipe() {
         {mode === "photo" ? (
           <View style={{ gap: 10 }}>
             {photos.length ? (
-              <View style={{ flexDirection: "row", gap: 8 }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 {photos.map((p, i) => (
                   <View key={p.uri}>
                     <Image

@@ -41,7 +41,7 @@ export async function pickProfilePhoto(source: 'camera' | 'library'): Promise<st
  * Photos of a recipe for the AI to read: up to `max` pages, longest side about
  * 1600 px so small print stays readable (roughly 1,000 tokens per photo for Gemini).
  */
-export async function pickRecipePhotos(source: 'camera' | 'library', max = 3): Promise<{ mime: string; base64: string; uri: string }[]> {
+export async function pickRecipePhotos(source: 'camera' | 'library', max = 5): Promise<{ mime: string; base64: string; uri: string }[]> {
   let result: ImagePicker.ImagePickerResult;
   if (source === 'camera') {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
