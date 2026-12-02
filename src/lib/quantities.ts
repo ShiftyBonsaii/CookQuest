@@ -18,6 +18,12 @@ const COUNT_UNITS = new Set([
   'špetka', 'hrst', 'hrsti', 'plechovka', 'plechovky', 'plátek', 'plátky', 'plátků', 'svazek', 'balení', 'hrnek', 'hrnky', 'snítka', 'sklenice', 'hlávka',
 ]);
 
+/** Tags offered in the recipe editor, per language. */
+export const STANDARD_TAGS: Record<'en' | 'cs', string[]> = {
+  en: ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Dessert', 'Drink', 'Quick', 'Vegetarian', 'Vegan', 'High protein', 'Spicy', 'Baking', 'One pot', 'Soup', 'Salad', 'Pasta', 'Rice', 'Chicken', 'Ground beef', 'Pork', 'Fish', 'Contains lactose', 'Contains gluten', 'Contains eggs', 'Contains nuts', 'Lactose free', 'Gluten free'],
+  cs: ['Snídaně', 'Oběd', 'Večeře', 'Svačina', 'Dezert', 'Nápoj', 'Rychlé', 'Vegetariánské', 'Veganské', 'Hodně bílkovin', 'Pálivé', 'Pečení', 'Jeden hrnec', 'Polévka', 'Salát', 'Těstoviny', 'Rýže', 'Kuře', 'Mleté hovězí', 'Vepřové', 'Ryba', 'Obsahuje laktózu', 'Obsahuje lepek', 'Obsahuje vejce', 'Obsahuje ořechy', 'Bez laktózy', 'Bez lepku'],
+};
+
 /** Units offered in the recipe editor, per language. '' = no unit. */
 export const UNIT_CHOICES: Record<'en' | 'cs', string[]> = {
   en: ['pcs', 'g', 'kg', 'ml', 'l', 'tbsp', 'tsp', 'clove', 'pinch', 'handful', 'can', 'pack', 'bunch', 'slice', 'cup', 'sprig', 'jar', 'head'],

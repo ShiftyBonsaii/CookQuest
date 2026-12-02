@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { RecipeArt } from "../components/game";
 import {
@@ -16,7 +16,12 @@ import {
   TopBar,
   Txt,
 } from "../components/ui";
-import { UNIT_CHOICES, formatAmount, parseAmount } from "../lib/quantities";
+import {
+  STANDARD_TAGS,
+  UNIT_CHOICES,
+  formatAmount,
+  parseAmount,
+} from "../lib/quantities";
 import { useLang, useT } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { useTheme, withSection } from "../lib/theme";
@@ -45,7 +50,7 @@ function Review() {
   const t = useTheme();
   const tr = useT();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { draft, setDraft, getRecipe, saveRecipe } = useStore();
+  const { draft, setDraft, getRecipe, saveRecipe, recipes } = useStore();
   const existing = id ? getRecipe(id) : undefined;
   const source: RecipeDraft | null = existing ?? draft;
 
@@ -57,7 +62,39 @@ function Review() {
   );
   const [unitRow, setUnitRow] = useState<string | null>(null);
   const lang = useLang();
-  const [tags, setTags] = useState((source?.tags ?? []).join(", "));
+  const [tags, setTags] = useState<string[]>(source?.tags ?? []);
+  const [newTag, setNewTag] = useState("");
+  const [showAllTags, setShowAllTags] = useState(false);
+  // Tags to pick from: the ones on your other recipes, then a standard set.
+  const tagIdeas = useMemo(() => {
+    const counts = new Map<string, number>();
+    recipes.forEach((r) =>
+      r.tags.forEach((x) => counts.set(x, (counts.get(x) ?? 0) + 1)),
+    );
+    const mine = [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([k]) => k);
+    const all = [...mine, ...STANDARD_TAGS[lang]];
+    const seen = new Set(tags.map((x) => x.toLowerCase()));
+    return all.filter((x) => {
+      const k = x.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }, [recipes, tags, lang]);
+  const toggleTag = (x: string) =>
+    setTags((list) =>
+      list.includes(x)
+        ? list.filter((y) => y !== x)
+        : [...list, x].slice(0, 10),
+    );
+  const addOwnTag = () => {
+    const x = newTag.trim();
+    if (x && !tags.some((y) => y.toLowerCase() === x.toLowerCase()))
+      setTags((list) => [...list, x].slice(0, 10));
+    setNewTag("");
+  };
   const [ings, setIngs] = useState<IngRow[]>(
     (source?.ingredients ?? []).map((i, n) => ({
       key: key(),
@@ -131,11 +168,7 @@ function Review() {
       emoji,
       servings,
       timeMinutes: num(time),
-      tags: tags
-        .split(",")
-        .map((x) => x.trim())
-        .filter(Boolean)
-        .slice(0, 6),
+      tags,
       ingredients: cleanIngs.map((i) => ({
         name: i.name.trim(),
         amount: num(i.amount),
@@ -259,11 +292,62 @@ function Review() {
             </View>
           </View>
           <Field label={tr("review.tags")} hint={tr("review.tagsHint")}>
-            <Input
-              value={tags}
-              onChangeText={setTags}
-              placeholder="Dinner, Quick"
-            />
+            <View style={{ gap: 10 }}>
+              {tags.length ? (
+                <View
+                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}
+                >
+                  {tags.map((x) => (
+                    <Chip
+                      key={x}
+                      small
+                      active
+                      label={`${x}  ×`}
+                      onPress={() => toggleTag(x)}
+                    />
+                  ))}
+                </View>
+              ) : null}
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {tagIdeas.slice(0, showAllTags ? 60 : 14).map((x) => (
+                  <Chip
+                    key={x}
+                    small
+                    label={`+ ${x}`}
+                    onPress={() => toggleTag(x)}
+                  />
+                ))}
+                {tagIdeas.length > 14 ? (
+                  <Chip
+                    small
+                    label={
+                      showAllTags
+                        ? tr("review.tagsLess")
+                        : tr("review.tagsMore")
+                    }
+                    onPress={() => setShowAllTags((v) => !v)}
+                  />
+                ) : null}
+              </View>
+              <View
+                style={{ flexDirection: "row", gap: 8, alignItems: "center" }}
+              >
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Input
+                    value={newTag}
+                    onChangeText={setNewTag}
+                    placeholder={tr("review.ownTag")}
+                    onSubmitEditing={addOwnTag}
+                    returnKeyType="done"
+                  />
+                </View>
+                <IconButton
+                  name="add"
+                  label={tr("review.ownTag")}
+                  onPress={addOwnTag}
+                />
+              </View>
+            </View>
           </Field>
 
           <Txt variant="h2" style={{ marginTop: 8, marginBottom: 10 }}>

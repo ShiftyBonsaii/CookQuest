@@ -81,7 +81,7 @@ const en = {
   'review.servings': 'Servings',
   'review.time': 'Total time (min)',
   'review.tags': 'Tags',
-  'review.tagsHint': 'Separate with commas, e.g. Dinner, Quick, Vegetarian',
+  'review.tagsHint': 'Tap a tag to add it, tap it again to remove it.',
   'review.ingredients': 'Ingredients',
   'review.ingredientPh': 'ingredient',
   'review.addIngredient': 'Add ingredient',
@@ -662,6 +662,9 @@ const en = {
   'intro.tipTop': 'Tip: each tab remembers where you were. Tap the tab you\'re on again to jump back to the top.',
   'add.fromPhoto': 'Photo',
   'add.photoHint': 'Take a photo of a cookbook page, a handwritten recipe or a screenshot. Up to 3 photos for recipes that go over several pages. Keep the text sharp and the page flat.',
+  'review.tagsMore': 'More…',
+  'review.tagsLess': 'Fewer',
+  'review.ownTag': 'Your own tag',
 };
 
 export type TKey = keyof typeof en;
@@ -730,7 +733,7 @@ const cs: Partial<Record<TKey, string>> = {
   'review.servings': 'Porce',
   'review.time': 'Celkový čas (min)',
   'review.tags': 'Štítky',
-  'review.tagsHint': 'Odděl čárkami, např. Večeře, Rychlé, Vegetariánské',
+  'review.tagsHint': 'Klepnutím štítek přidáš, dalším klepnutím ho odebereš.',
   'review.ingredients': 'Suroviny',
   'review.ingredientPh': 'surovina',
   'review.addIngredient': 'Přidat surovinu',
@@ -1303,6 +1306,9 @@ const cs: Partial<Record<TKey, string>> = {
   'intro.tipTop': 'Tip: každá záložka si pamatuje, kde jsi skončil. Klepni znovu na záložku, na které jsi, a vrátíš se nahoru.',
   'add.fromPhoto': 'Fotka',
   'add.photoHint': 'Vyfoť stránku z kuchařky, ručně psaný recept nebo snímek obrazovky. Až 3 fotky, pokud recept pokračuje na další stránce. Ať je text ostrý a stránka rovná.',
+  'review.tagsMore': 'Další…',
+  'review.tagsLess': 'Méně',
+  'review.ownTag': 'Vlastní štítek',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };
