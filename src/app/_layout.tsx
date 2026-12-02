@@ -33,9 +33,13 @@ function ShareHandler() {
 
 function AppStack() {
   const t = useTheme();
-  const { ready } = useStore();
+  const { ready, prefs } = useStore();
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
+    if (!ready) return;
+    SplashScreen.hideAsync().catch(() => {});
+    // First launch: show the welcome introduction.
+    if (!prefs.seenIntro) setTimeout(() => router.push('/welcome'), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
   if (!ready) return null;
   return (
@@ -50,6 +54,7 @@ function AppStack() {
         <Stack.Screen name="cook/[id]" options={{ gestureEnabled: false }} />
         <Stack.Screen name="settings" />
         <Stack.Screen name="account" />
+        <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
       </Stack>
     </>
   );

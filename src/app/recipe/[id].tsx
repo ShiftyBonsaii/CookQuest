@@ -5,11 +5,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RecipeArt } from '../../components/game';
 import { Banner, Button, Checkbox, Chip, IconButton, Stepper, Txt } from '../../components/ui';
 import { scaleIngredient } from '../../lib/quantities';
+import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { FONT, useTheme } from '../../lib/theme';
 
 export default function RecipeScreen() {
   const t = useTheme();
+  const tr = useT();
   const { id, reward } = useLocalSearchParams<{ id: string; reward?: string }>();
   const { getRecipe, deleteRecipe, cooks } = useStore();
   const recipe = getRecipe(id);
@@ -21,8 +23,8 @@ export default function RecipeScreen() {
   if (!recipe) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: t.bg, padding: 18, gap: 12 }}>
-        <Txt variant="mute">This recipe isn't here any more.</Txt>
-        <Button title="Back to recipes" onPress={() => router.replace('/')} />
+        <Txt variant="mute">{tr('recipe.gone')}</Txt>
+        <Button title={tr('recipe.backToList')} onPress={() => router.replace('/')} />
       </SafeAreaView>
     );
   }
@@ -47,7 +49,7 @@ export default function RecipeScreen() {
             {showReward && reward ? (
               <Banner
                 text={`🎉 ${reward}`}
-                action={<Button small kind="ghost" title="Nice!" onPress={() => setShowReward(false)} style={{ alignSelf: 'flex-start' }} />}
+                action={<Button small kind="ghost" title={tr('common.nice')} onPress={() => setShowReward(false)} style={{ alignSelf: 'flex-start' }} />}
               />
             ) : null}
             <Txt variant="h1">{recipe.title}</Txt>
@@ -55,22 +57,22 @@ export default function RecipeScreen() {
               {recipe.tags.map((tg) => (
                 <Chip key={tg} label={tg} small />
               ))}
-              {recipe.timeMinutes ? <Txt variant="small">· {recipe.timeMinutes} min</Txt> : null}
-              {timesCooked ? <Txt variant="small">· cooked {timesCooked}×</Txt> : null}
+              {recipe.timeMinutes ? <Txt variant="small">· {recipe.timeMinutes} {tr('common.min')}</Txt> : null}
+              {timesCooked ? <Txt variant="small">· {tr('recipe.cookedTimes', { n: timesCooked })}</Txt> : null}
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
               <Txt variant="h2" style={{ flex: 1 }}>
-                Ingredients
+                {tr('recipe.ingredients')}
               </Txt>
               <Stepper value={servings} onChange={setServings} />
               <Txt variant="small" style={{ marginLeft: 8 }}>
-                servings
+                {tr('common.servings')}
               </Txt>
             </View>
             {n ? (
               <Txt variant="small">
-                Per serving: {n.kcal} kcal · {n.protein} g protein · {n.carbs} g carbs · {n.fat} g fat (AI estimate)
+                {tr('recipe.perServing', { kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat })}
               </Txt>
             ) : null}
 
@@ -102,12 +104,12 @@ export default function RecipeScreen() {
               ))}
             </View>
 
-            <Button title="Start cooking" icon="flame" onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} />
+            <Button title={tr('recipe.startCooking')} icon="flame" onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} />
 
             <Txt variant="h2" style={{ marginTop: 10 }}>
-              Steps
+              {tr('recipe.steps')}
             </Txt>
-            {recipe.stepsGenerated ? <Txt variant="small">The AI wrote these steps because the original recipe didn't have any.</Txt> : null}
+            {recipe.stepsGenerated ? <Txt variant="small">{tr('recipe.generated')}</Txt> : null}
             {recipe.steps.map((s, i) => (
               <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
                 <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: t.accSoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -117,7 +119,7 @@ export default function RecipeScreen() {
                 </View>
                 <Txt style={{ flex: 1, paddingTop: 3 }}>
                   {s.text}
-                  {s.minutes ? <Txt variant="small"> ({s.minutes} min)</Txt> : null}
+                  {s.minutes ? <Txt variant="small"> ({s.minutes} {tr('common.min')})</Txt> : null}
                 </Txt>
               </View>
             ))}
@@ -127,7 +129,7 @@ export default function RecipeScreen() {
                 kind="ghost"
                 small
                 icon="link-outline"
-                title="Open the original recipe"
+                title={tr('recipe.openOriginal')}
                 onPress={() => (Platform.OS === 'web' ? window.open(recipe.sourceUrl!, '_blank') : Linking.openURL(recipe.sourceUrl!))}
                 style={{ alignSelf: 'flex-start', marginTop: 8 }}
               />
@@ -136,12 +138,12 @@ export default function RecipeScreen() {
             <View style={{ marginTop: 20 }}>
               {confirmDelete ? (
                 <View style={{ gap: 8 }}>
-                  <Txt variant="label">Delete "{recipe.title}" from all your devices?</Txt>
+                  <Txt variant="label">{tr('recipe.confirmDelete', { title: recipe.title })}</Txt>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <Button kind="secondary" title="Keep it" onPress={() => setConfirmDelete(false)} style={{ flex: 1 }} small />
+                    <Button kind="secondary" title={tr('recipe.keep')} onPress={() => setConfirmDelete(false)} style={{ flex: 1 }} small />
                     <Button
                       kind="danger"
-                      title="Delete"
+                      title={tr('recipe.delete')}
                       onPress={() => {
                         deleteRecipe(recipe.id);
                         router.replace('/');
@@ -152,7 +154,7 @@ export default function RecipeScreen() {
                   </View>
                 </View>
               ) : (
-                <Button kind="ghost" small icon="trash-outline" title="Delete recipe" onPress={() => setConfirmDelete(true)} style={{ alignSelf: 'flex-start' }} />
+                <Button kind="ghost" small icon="trash-outline" title={tr('recipe.deleteRecipe')} onPress={() => setConfirmDelete(true)} style={{ alignSelf: 'flex-start' }} />
               )}
             </View>
           </View>

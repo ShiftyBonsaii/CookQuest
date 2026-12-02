@@ -4,6 +4,7 @@ import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Banner, Button, Card, Field, Input, Screen, Segmented, TopBar, Txt } from '../components/ui';
 import { listGeminiModels } from '../lib/ai/gemini';
 import { AIError, getProvider } from '../lib/ai/provider';
+import { LANGUAGES, useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { ACCENTS, isHex, useTheme } from '../lib/theme';
 import type { AIProviderName, ThemeMode } from '../lib/types';
@@ -15,6 +16,7 @@ function openUrl(url: string) {
 
 export default function Settings() {
   const t = useTheme();
+  const tr = useT();
   const { section } = useLocalSearchParams<{ section?: string }>();
   const { profile, updateProfile, prefs, updatePrefs } = useStore();
   const ai = profile.ai;
@@ -41,9 +43,13 @@ export default function Settings() {
       let detail = '';
       if (next.provider === 'gemini' && !next.geminiModel) {
         const { flash, lite } = await listGeminiModels(next.geminiKey);
-        detail = flash[0] ? ` Using ${flash[0]}${lite[0] ? `, with ${lite[0]} as backup` : ''}.` : '';
+        detail = flash[0]
+          ? lite[0]
+            ? tr('settings.usingBackup', { model: flash[0], backup: lite[0] })
+            : tr('settings.using', { model: flash[0] })
+          : '';
       }
-      setTest({ ok: true, msg: `It works!${detail}` });
+      setTest({ ok: true, msg: `${tr('settings.works')}${detail}` });
     } catch (e) {
       setTest({ ok: false, msg: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -63,20 +69,27 @@ export default function Settings() {
   const look = (
     <Card style={{ gap: 4 }} key="look">
       <Txt variant="title" style={{ marginBottom: 10 }}>
-        Look & colours
+        {tr('settings.look')}
       </Txt>
-      <Field label="Theme">
+      <Field label={tr('settings.language')}>
+        <Segmented
+          value={prefs.language ?? 'system'}
+          onChange={(v) => updatePrefs({ language: v })}
+          options={[{ label: tr('settings.langAuto'), value: 'system' as const }, ...LANGUAGES]}
+        />
+      </Field>
+      <Field label={tr('settings.theme')}>
         <Segmented<ThemeMode>
           value={prefs.theme}
           onChange={(v) => updatePrefs({ theme: v })}
           options={[
-            { label: 'Auto', value: 'system' },
-            { label: 'Light', value: 'light' },
-            { label: 'Dark', value: 'dark' },
+            { label: tr('settings.auto'), value: 'system' },
+            { label: tr('settings.light'), value: 'light' },
+            { label: tr('settings.dark'), value: 'dark' },
           ]}
         />
       </Field>
-      <Field label="Accent colour">
+      <Field label={tr('settings.accent')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {ACCENTS.map((a) => (
             <Pressable
@@ -98,7 +111,7 @@ export default function Settings() {
           ))}
         </View>
       </Field>
-      <Field label="Or your own colour" hint="A hex code like #ff7a00">
+      <Field label={tr('settings.custom')} hint={tr('settings.customHint')}>
         <Input
           value={custom}
           onChangeText={(v) => {
@@ -115,24 +128,24 @@ export default function Settings() {
   const aiCard = (
     <Card style={{ gap: 4 }} key="ai">
       <Txt variant="title" style={{ marginBottom: 6 }}>
-        AI helper
+        {tr('settings.ai')}
       </Txt>
       <Txt variant="mute" style={{ marginBottom: 12 }}>
-        The AI reads recipes you paste or share. Your key is stored on your devices and in your own sync account, nowhere else.
+        {tr('settings.aiIntro')}
       </Txt>
-      <Field label="Which AI">
+      <Field label={tr('settings.which')}>
         <Segmented<AIProviderName>
           value={ai.provider}
           onChange={(v) => saveAI({ provider: v })}
           options={[
-            { label: 'Gemini (free)', value: 'gemini' },
-            { label: 'Claude (paid)', value: 'claude' },
+            { label: tr('settings.gemini'), value: 'gemini' },
+            { label: tr('settings.claude'), value: 'claude' },
           ]}
         />
       </Field>
       {ai.provider === 'gemini' ? (
         <>
-          <Field label="Gemini API key" hint="Free: sign in with Google, press “Create API key”, copy it and paste it here.">
+          <Field label={tr('settings.geminiKey')} hint={tr('settings.geminiHint')}>
             <Input
               value={geminiKey}
               onChangeText={setGeminiKey}
@@ -143,9 +156,9 @@ export default function Settings() {
               secureTextEntry={geminiKey.length > 0 && !testing && test?.ok === true}
             />
           </Field>
-          <Button small kind="secondary" icon="open-outline" title="Get a free key" onPress={() => openUrl('https://aistudio.google.com/app/apikey')} style={{ alignSelf: 'flex-start', marginBottom: 12 }} />
-          <Field label="Model" hint="Leave empty and the app picks the best free model for your key.">
-            <Input value={model} onChangeText={setModel} onBlur={() => saveAI({ geminiModel: model.trim() })} placeholder="Automatic" autoCapitalize="none" />
+          <Button small kind="secondary" icon="open-outline" title={tr('settings.getKey')} onPress={() => openUrl('https://aistudio.google.com/app/apikey')} style={{ alignSelf: 'flex-start', marginBottom: 12 }} />
+          <Field label={tr('settings.model')} hint={tr('settings.modelHint')}>
+            <Input value={model} onChangeText={setModel} onBlur={() => saveAI({ geminiModel: model.trim() })} placeholder={tr('settings.modelAuto')} autoCapitalize="none" />
           </Field>
           {models ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
@@ -163,40 +176,40 @@ export default function Settings() {
               ))}
             </View>
           ) : geminiKey ? (
-            <Button small kind="ghost" title="Show available models" onPress={showModels} style={{ alignSelf: 'flex-start', marginBottom: 8 }} />
+            <Button small kind="ghost" title={tr('settings.showModels')} onPress={showModels} style={{ alignSelf: 'flex-start', marginBottom: 8 }} />
           ) : null}
         </>
       ) : (
         <>
-          <Field label="Claude API key" hint="From platform.claude.com → API keys. This is pay-as-you-go.">
+          <Field label={tr('settings.claudeKey')} hint={tr('settings.claudeHint')}>
             <Input value={claudeKey} onChangeText={setClaudeKey} onBlur={() => saveAI({ claudeKey: claudeKey.trim() })} placeholder="sk-ant-…" autoCapitalize="none" autoCorrect={false} />
           </Field>
-          <Field label="Model">
+          <Field label={tr('settings.model')}>
             <Input value={claudeModel} onChangeText={setClaudeModel} onBlur={() => saveAI({ claudeModel: claudeModel.trim() })} autoCapitalize="none" />
           </Field>
         </>
       )}
-      <Field label="Recipe language" hint="Leave empty to keep each recipe in its own language, or type e.g. English or Czech.">
-        <Input value={lang} onChangeText={setLang} onBlur={() => saveAI({ recipeLanguage: lang.trim() })} placeholder="Same as the recipe" />
+      <Field label={tr('settings.recipeLang')} hint={tr('settings.recipeLangHint')}>
+        <Input value={lang} onChangeText={setLang} onBlur={() => saveAI({ recipeLanguage: lang.trim() })} placeholder={tr('settings.recipeLangPh')} />
       </Field>
-      <Field label="Units">
+      <Field label={tr('settings.units')}>
         <Segmented
           value={ai.units}
           onChange={(v) => saveAI({ units: v })}
           options={[
-            { label: 'Metric (g, ml)', value: 'metric' },
-            { label: 'As written', value: 'as-written' },
+            { label: tr('settings.metric'), value: 'metric' },
+            { label: tr('settings.asWritten'), value: 'as-written' },
           ]}
         />
       </Field>
       {test ? <Banner kind={test.ok ? 'info' : 'error'} text={test.msg} /> : null}
-      <Button title="Save & test" icon="flash-outline" loading={testing} onPress={runTest} />
+      <Button title={tr('settings.test')} icon="flash-outline" loading={testing} onPress={runTest} />
     </Card>
   );
 
   return (
     <Screen edges={['top', 'bottom']} scroll={false}>
-      <TopBar title="Settings" onBack={() => (router.canGoBack() ? router.back() : router.replace('/me'))} />
+      <TopBar title={tr('settings.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/me'))} />
       <SettingsScroll>{section === 'look' ? [look, aiCard] : [aiCard, look]}</SettingsScroll>
     </Screen>
   );

@@ -1,10 +1,12 @@
 import { Tabs } from 'expo-router/js-tabs';
 import React from 'react';
 import { Icon, type IconName } from '../../components/ui';
+import { useT } from '../../lib/i18n';
 import { FONT, useTheme } from '../../lib/theme';
 
 export default function TabsLayout() {
   const t = useTheme();
+  const tr = useT();
   const icon = (name: IconName, focused: IconName) =>
     function TabIcon({ color, focused: f }: { color: unknown; focused: boolean }) {
       return <Icon name={f ? focused : name} size={24} color={String(color)} />;
@@ -20,10 +22,10 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: t.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Recipes', tabBarIcon: icon('book-outline', 'book') }} />
-      <Tabs.Screen name="stash" options={{ title: 'Stash', tabBarIcon: icon('cart-outline', 'cart') }} />
-      <Tabs.Screen name="stats" options={{ title: 'Stats', tabBarIcon: icon('star-outline', 'star') }} />
-      <Tabs.Screen name="me" options={{ title: 'Me', tabBarIcon: icon('person-outline', 'person') }} />
+      <Tabs.Screen name="index" options={{ title: tr('tab.recipes'), tabBarIcon: icon('book-outline', 'book') }} />
+      <Tabs.Screen name="stash" options={{ title: tr('tab.stash'), tabBarIcon: icon('cart-outline', 'cart') }} />
+      <Tabs.Screen name="stats" options={{ title: tr('tab.stats'), tabBarIcon: icon('star-outline', 'star') }} />
+      <Tabs.Screen name="me" options={{ title: tr('tab.me'), tabBarIcon: icon('person-outline', 'person') }} />
     </Tabs>
   );
 }

@@ -5,15 +5,17 @@ import { Platform, View } from 'react-native';
 import { Banner, Button, Input, Screen, Segmented, TopBar, Txt } from '../components/ui';
 import { AIError } from '../lib/ai/provider';
 import { extractFromLink, extractFromText, findUrl } from '../lib/ai/extract';
+import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
 
 type Mode = 'text' | 'link';
 
-const WAIT_LINES = ['Reading the recipe…', 'Finding the ingredients…', 'Tidying up the steps…', 'Estimating calories…'];
+const WAIT_LINES = ['add.wait1', 'add.wait2', 'add.wait3', 'add.wait4'] as const;
 
 export default function AddRecipe() {
   const { shared } = useLocalSearchParams<{ shared?: string }>();
   const { profile, setDraft } = useStore();
+  const tr = useT();
   const [mode, setMode] = useState<Mode>('text');
   const [text, setText] = useState('');
   const [link, setLink] = useState('');
@@ -31,7 +33,7 @@ export default function AddRecipe() {
     const iv = setInterval(() => setWaitLine((n) => (n + 1) % WAIT_LINES.length), 2200);
     try {
       const url = m === 'link' ? findUrl(value) ?? value.trim() : null;
-      if (m === 'link' && !/^https?:\/\//i.test(url ?? '')) throw new AIError('That doesn\'t look like a link. It should start with https://', 'bad-output');
+      if (m === 'link' && !/^https?:\/\//i.test(url ?? '')) throw new AIError(tr('add.notLink'), 'bad-output');
       const draft = url ? await extractFromLink(url, profile.ai) : await extractFromText(value, profile.ai);
       setDraft(draft);
       router.replace('/review');
@@ -78,20 +80,20 @@ export default function AddRecipe() {
 
   return (
     <Screen edges={['top', 'bottom']} scroll={false}>
-      <TopBar title="Add a recipe" onBack={() => router.back()} />
+      <TopBar title={tr('add.title')} onBack={() => router.back()} />
       <View style={{ padding: 18, paddingTop: 4, gap: 14, flex: 1 }}>
         <Segmented
           value={mode}
           onChange={setMode}
           options={[
-            { label: 'Paste text', value: 'text' },
-            { label: 'From a link', value: 'link' },
+            { label: tr('add.pasteText'), value: 'text' },
+            { label: tr('add.fromLink'), value: 'link' },
           ]}
         />
         {noKey ? (
           <Banner
-            text="The AI helper needs your free Gemini key before it can read recipes."
-            action={<Button small kind="secondary" title="Set up AI" icon="sparkles-outline" onPress={() => router.push('/settings')} />}
+            text={tr('add.needKey')}
+            action={<Button small kind="secondary" title={tr('recipes.setupAI')} icon="sparkles-outline" onPress={() => router.push('/settings')} />}
           />
         ) : null}
         {mode === 'text' ? (
@@ -99,7 +101,7 @@ export default function AddRecipe() {
             multiline
             value={text}
             onChangeText={setText}
-            placeholder={'Paste the whole recipe here: ingredients, steps, even the chatty bits. The AI picks out what matters.'}
+            placeholder={tr('add.placeholder')}
             style={{ minHeight: 220, flexShrink: 1 }}
           />
         ) : (
@@ -115,10 +117,10 @@ export default function AddRecipe() {
         )}
         <Txt variant="small">
           {mode === 'link'
-            ? 'Works with most recipe websites. For Instagram or TikTok, pasting the caption text usually works better.'
+            ? tr('add.linkHint')
             : Platform.OS === 'web'
-              ? 'Tip: copy the recipe from any page and paste it here.'
-              : 'Or share a page or post straight from your browser or Instagram to this app.'}
+              ? tr('add.webHint')
+              : tr('add.shareHint')}
         </Txt>
         {error ? (
           <Banner
@@ -126,21 +128,21 @@ export default function AddRecipe() {
             text={error.msg}
             action={
               error.kind === 'bad-key' || error.kind === 'no-key' ? (
-                <Button small kind="secondary" title="Check AI settings" onPress={() => router.push('/settings')} />
+                <Button small kind="secondary" title={tr('add.checkAI')} onPress={() => router.push('/settings')} />
               ) : null
             }
           />
         ) : null}
         <Button
-          title={busy ? WAIT_LINES[waitLine] : 'Extract recipe'}
+          title={busy ? tr(WAIT_LINES[waitLine]) : tr('add.extract')}
           icon={busy ? undefined : 'sparkles'}
           loading={false}
           disabled={busy || noKey || !value.trim()}
           onPress={() => run(mode, value)}
         />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          {Platform.OS !== 'web' ? <Button kind="ghost" small title="Paste from clipboard" icon="clipboard-outline" onPress={pasteFromClipboard} /> : <View />}
-          <Button kind="ghost" small title="Type it in myself" onPress={manual} />
+          {Platform.OS !== 'web' ? <Button kind="ghost" small title={tr('add.paste')} icon="clipboard-outline" onPress={pasteFromClipboard} /> : <View />}
+          <Button kind="ghost" small title={tr('add.manual')} onPress={manual} />
         </View>
       </View>
     </Screen>

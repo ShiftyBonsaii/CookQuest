@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { Banner, Button, Card, Field, Input, Screen, Segmented, TopBar, Txt } from '../components/ui';
+import { BUILT_IN_SUPABASE } from '../lib/config';
+import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
 
 function openUrl(url: string) {
@@ -10,6 +12,7 @@ function openUrl(url: string) {
 }
 
 export default function Account() {
+  const tr = useT();
   const { prefs, updatePrefs, session, signIn, signUp, signOut, syncNow, syncStatus, syncError, lastSyncedAt } = useStore();
   const [url, setUrl] = useState(prefs.supabaseUrl);
   const [key, setKey] = useState(prefs.supabaseKey);
@@ -26,12 +29,12 @@ export default function Account() {
     try {
       if (mode === 'in') {
         await signIn(email, password);
-        setMsg({ ok: true, text: 'Signed in. Syncing your recipes now.' });
+        setMsg({ ok: true, text: tr('account.okSignedIn') });
       } else {
         const r = await signUp(email, password);
         setMsg({
           ok: true,
-          text: r === 'signed-in' ? 'Account created and signed in.' : 'Account created. Check your email for a confirmation link, then come back and sign in.',
+          text: r === 'signed-in' ? tr('account.okCreated') : tr('account.checkEmail'),
         });
       }
     } catch (e) {
@@ -43,61 +46,61 @@ export default function Account() {
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <TopBar title="Sync & account" onBack={() => (router.canGoBack() ? router.back() : router.replace('/me'))} />
+      <TopBar title={tr('account.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/me'))} />
       <Txt variant="mute" style={{ marginBottom: 14 }}>
-        Without an account, recipes stay on this device only. Sign in on your phone and on your PC with the same email to see the same recipes on both.
+        {tr('account.intro')}
       </Txt>
 
       {session ? (
         <Card style={{ gap: 10 }}>
-          <Txt variant="title">Signed in</Txt>
+          <Txt variant="title">{tr('account.signedIn')}</Txt>
           <Txt variant="mute">{session.user.email}</Txt>
           <Txt variant="small">
             {syncStatus === 'syncing'
-              ? 'Syncing…'
+              ? tr('account.syncing')
               : syncStatus === 'error'
-                ? `Sync problem: ${syncError}`
+                ? tr('account.problem', { error: syncError ?? '' })
                 : lastSyncedAt
-                  ? `Last synced ${new Date(lastSyncedAt).toLocaleTimeString()}`
-                  : 'Waiting to sync'}
+                  ? tr('account.last', { time: new Date(lastSyncedAt).toLocaleTimeString() })
+                  : tr('account.waiting')}
           </Txt>
-          <Button title="Sync now" icon="sync" onPress={syncNow} loading={syncStatus === 'syncing'} />
-          <Button kind="secondary" title="Sign out" onPress={signOut} />
+          <Button title={tr('account.syncNow')} icon="sync" onPress={syncNow} loading={syncStatus === 'syncing'} />
+          <Button kind="secondary" title={tr('account.signOut')} onPress={signOut} />
         </Card>
       ) : (
         <>
-          <Card style={{ gap: 4, marginBottom: 16 }}>
+          {BUILT_IN_SUPABASE ? null : <Card style={{ gap: 4, marginBottom: 16 }}>
             <Txt variant="title" style={{ marginBottom: 6 }}>
-              1. Connect your free Supabase project
+              {tr('account.connect')}
             </Txt>
             <Txt variant="small" style={{ marginBottom: 10 }}>
-              In Supabase: Project Settings → API. Copy the Project URL and the anon / publishable key.
+              {tr('account.connectHint')}
             </Txt>
-            <Field label="Project URL">
+            <Field label={tr('account.url')}>
               <Input value={url} onChangeText={setUrl} placeholder="https://xxxx.supabase.co" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
             </Field>
-            <Field label="Anon / publishable key">
-              <Input value={key} onChangeText={setKey} placeholder="eyJ… or sb_publishable_…" autoCapitalize="none" autoCorrect={false} />
+            <Field label={tr('account.key')}>
+              <Input value={key} onChangeText={setKey} placeholder="eyJ… / sb_publishable_…" autoCapitalize="none" autoCorrect={false} />
             </Field>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Button
                 small
-                title={configured && url.trim() === prefs.supabaseUrl && key.trim() === prefs.supabaseKey ? 'Saved ✓' : 'Save'}
+                title={configured && url.trim() === prefs.supabaseUrl && key.trim() === prefs.supabaseKey ? tr('common.saved') : tr('common.save')}
                 disabled={!url.trim() || !key.trim()}
                 onPress={() => updatePrefs({ supabaseUrl: url.trim(), supabaseKey: key.trim() })}
                 style={{ flex: 1 }}
               />
-              <Button small kind="secondary" icon="open-outline" title="Open Supabase" onPress={() => openUrl('https://supabase.com/dashboard')} style={{ flex: 1 }} />
+              <Button small kind="secondary" icon="open-outline" title={tr('account.openSupabase')} onPress={() => openUrl('https://supabase.com/dashboard')} style={{ flex: 1 }} />
             </View>
-          </Card>
+          </Card>}
 
           <Card style={{ gap: 4, opacity: configured ? 1 : 0.5 }} pointerEvents={configured ? 'auto' : 'none'}>
             <Txt variant="title" style={{ marginBottom: 10 }}>
-              2. Sign in
+              {BUILT_IN_SUPABASE ? tr('account.signIn') : tr('account.signInStep')}
             </Txt>
             {!configured ? (
               <Txt variant="small" style={{ marginBottom: 10 }}>
-                Fill in step 1 and press Save first, then you can sign in here.
+                {tr('account.fillFirst')}
               </Txt>
             ) : null}
             <Field label="">
@@ -105,18 +108,18 @@ export default function Account() {
                 value={mode}
                 onChange={setMode}
                 options={[
-                  { label: 'I have an account', value: 'in' },
-                  { label: 'New account', value: 'up' },
+                  { label: tr('account.haveAccount'), value: 'in' },
+                  { label: tr('account.newAccount'), value: 'up' },
                 ]}
               />
             </Field>
-            <Field label="Email">
+            <Field label={tr('account.email')}>
               <Input value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" editable={configured} />
             </Field>
-            <Field label="Password" hint={mode === 'up' ? 'At least 6 characters.' : undefined}>
+            <Field label={tr('account.password')} hint={mode === 'up' ? tr('account.pwHint') : undefined}>
               <Input value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" editable={configured} />
             </Field>
-            <Button title={mode === 'in' ? 'Sign in' : 'Create account'} onPress={submit} loading={busy} disabled={!configured || !email || password.length < 6} />
+            <Button title={mode === 'in' ? tr('account.signIn') : tr('account.create')} onPress={submit} loading={busy} disabled={!configured || !email || password.length < 6} />
           </Card>
         </>
       )}

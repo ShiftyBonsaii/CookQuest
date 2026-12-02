@@ -3,11 +3,13 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { GameHeader, Quests, RecipeArt } from '../../components/game';
 import { Banner, Button, Card, Chip, Icon, Input, Screen, Txt } from '../../components/ui';
+import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { useTheme } from '../../lib/theme';
 
 export default function RecipesScreen() {
   const t = useTheme();
+  const tr = useT();
   const { recipes, profile } = useStore();
   const [q, setQ] = useState('');
   const [tag, setTag] = useState('All');
@@ -39,20 +41,22 @@ export default function RecipesScreen() {
     <Screen
       scroll
       footer={
-        <View style={{ position: 'absolute', right: 18, bottom: 18 }}>
-          <Button title="Add recipe" icon="add" onPress={() => router.push('/add')} style={{ paddingHorizontal: 22 }} />
-        </View>
+        recipes.length ? (
+          <View style={{ position: 'absolute', right: 18, bottom: 18 }}>
+            <Button title={tr('recipes.addRecipe')} icon="add" onPress={() => router.push('/add')} style={{ paddingHorizontal: 22 }} />
+          </View>
+        ) : null
       }
       style={{ paddingBottom: 110 }}
     >
       <GameHeader />
       <Txt variant="h1" style={{ marginTop: 8, marginBottom: 12 }}>
-        Recipes
+        {tr('recipes.title')}
       </Txt>
       {noKey ? (
         <Banner
-          text="To add recipes with AI, add your free Gemini key first. It takes about two minutes."
-          action={<Button small kind="secondary" title="Set up AI" icon="sparkles-outline" onPress={() => router.push('/settings')} />}
+          text={tr('recipes.noKey')}
+          action={<Button small kind="secondary" title={tr('recipes.setupAI')} icon="sparkles-outline" onPress={() => router.push('/settings')} />}
         />
       ) : null}
       <Quests />
@@ -60,12 +64,12 @@ export default function RecipesScreen() {
         <View style={{ position: 'absolute', left: 14, zIndex: 1 }}>
           <Icon name="search" size={20} color={t.mute} />
         </View>
-        <Input value={q} onChangeText={setQ} placeholder="Search recipes or ingredients" style={{ flex: 1, paddingLeft: 42 }} />
+        <Input value={q} onChangeText={setQ} placeholder={tr('recipes.search')} style={{ flex: 1, paddingLeft: 42 }} />
       </View>
       {tags.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12, marginHorizontal: -18 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 18, paddingBottom: 4 }}>
           {tags.map((tg) => (
-            <Chip key={tg} label={tg} active={tg === tag} onPress={() => setTag(tg)} />
+            <Chip key={tg} label={tg === 'All' ? tr('recipes.all') : tg} active={tg === tag} onPress={() => setTag(tg)} />
           ))}
         </ScrollView>
       ) : null}
@@ -73,15 +77,15 @@ export default function RecipesScreen() {
       {recipes.length === 0 ? (
         <Card style={{ marginTop: 18, alignItems: 'center', gap: 10, paddingVertical: 28 }}>
           <Txt style={{ fontSize: 44 }}>🍳</Txt>
-          <Txt variant="title">Your recipe book is empty</Txt>
+          <Txt variant="title">{tr('recipes.emptyTitle')}</Txt>
           <Txt variant="mute" style={{ textAlign: 'center' }}>
-            Paste a recipe or a link, or share one from your browser or Instagram. The AI tidies it up for you.
+            {tr('recipes.emptyText')}
           </Txt>
-          <Button title="Add your first recipe" icon="add" onPress={() => router.push('/add')} style={{ marginTop: 6 }} />
+          <Button title={tr('recipes.addFirst')} icon="add" onPress={() => router.push('/add')} style={{ marginTop: 6 }} />
         </Card>
       ) : shown.length === 0 ? (
         <Txt variant="mute" style={{ marginTop: 24, textAlign: 'center' }}>
-          Nothing matches that search.
+          {tr('recipes.noMatch')}
         </Txt>
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 14 }}>

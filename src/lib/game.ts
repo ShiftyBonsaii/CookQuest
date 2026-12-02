@@ -15,12 +15,13 @@ export function levelFromXp(totalXp: number) {
   return { level, into: rest, needed: xpForLevel(level) };
 }
 
-export function titleForLevel(level: number): string {
-  if (level < 3) return 'Kitchen newbie';
-  if (level < 10) return 'Home cook';
-  if (level < 20) return 'Sous chef';
-  if (level < 35) return 'Head chef';
-  return 'Kitchen legend';
+/** Returns an i18n key; translate it with useT(). */
+export function titleForLevel(level: number): 'level.newbie' | 'level.homecook' | 'level.sous' | 'level.head' | 'level.legend' {
+  if (level < 3) return 'level.newbie';
+  if (level < 10) return 'level.homecook';
+  if (level < 20) return 'level.sous';
+  if (level < 35) return 'level.head';
+  return 'level.legend';
 }
 
 export const REWARDS = {

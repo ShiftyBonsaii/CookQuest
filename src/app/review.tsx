@@ -4,6 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { RecipeArt } from '../components/game';
 import { Banner, Button, Card, Field, Icon, IconButton, Input, Screen, Stepper, TopBar, Txt } from '../components/ui';
 import { formatAmount, parseAmount } from '../lib/quantities';
+import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/theme';
 import type { RecipeDraft } from '../lib/types';
@@ -29,6 +30,7 @@ const key = () => String(++k);
 
 export default function Review() {
   const t = useTheme();
+  const tr = useT();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { draft, setDraft, getRecipe, saveRecipe } = useStore();
   const existing = id ? getRecipe(id) : undefined;
@@ -63,8 +65,8 @@ export default function Review() {
   if (!source) {
     return (
       <Screen edges={['top', 'bottom']}>
-        <Txt variant="mute">Nothing to review. Go back and add a recipe.</Txt>
-        <Button title="Back" onPress={() => router.back()} style={{ marginTop: 12 }} />
+        <Txt variant="mute">{tr('review.nothing')}</Txt>
+        <Button title={tr('common.back')} onPress={() => router.back()} style={{ marginTop: 12 }} />
       </Screen>
     );
   }
@@ -74,8 +76,8 @@ export default function Review() {
 
   async function onSave() {
     const cleanIngs = ings.filter((i) => i.name.trim());
-    if (!title.trim()) return setProblem('Give the recipe a name.');
-    if (!cleanIngs.length && !steps.some((s) => s.text.trim())) return setProblem('Add at least one ingredient or step.');
+    if (!title.trim()) return setProblem(tr('review.needName'));
+    if (!cleanIngs.length && !steps.some((s) => s.text.trim())) return setProblem(tr('review.needContent'));
     // Map old ingredient positions to new ones, so step ticks stay right.
     const remap = new Map<number, number>();
     cleanIngs.forEach((i, n) => i.origIndex != null && remap.set(i.origIndex, n));
@@ -123,51 +125,51 @@ export default function Review() {
       footer={
         <View style={{ padding: 18, paddingTop: 10, borderTopWidth: 2, borderTopColor: t.line, backgroundColor: t.bg }}>
           {problem ? <Banner kind="error" text={problem} /> : null}
-          <Button title={existing ? 'Save changes' : 'Save recipe'} icon="checkmark" onPress={onSave} loading={saving} />
+          <Button title={existing ? tr('review.saveChanges') : tr('review.saveRecipe')} icon="checkmark" onPress={onSave} loading={saving} />
         </View>
       }
     >
-      <TopBar title={existing ? 'Edit recipe' : 'Check and save'} onBack={() => router.back()} />
+      <TopBar title={existing ? tr('review.editTitle') : tr('review.checkTitle')} onBack={() => router.back()} />
       <View style={{ flex: 1 }}>
         <ScrollArea>
           {!existing ? (
             <Txt variant="mute" style={{ marginBottom: 14 }}>
               {source.stepsGenerated
-                ? 'The AI wrote the steps because the recipe didn\'t have any. Fix anything that looks off, then save.'
-                : 'Here\'s what the AI found. Fix anything that looks off, then save.'}
+                ? tr('review.introGenerated')
+                : tr('review.intro')}
             </Txt>
           ) : null}
           <Card style={{ padding: 0, overflow: 'hidden', marginBottom: 16 }}>
             <RecipeArt recipe={{ id: existing?.id ?? title, emoji, imageUrl: source.imageUrl }} height={120} />
           </Card>
-          <Field label="Name">
+          <Field label={tr('review.name')}>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Input value={emoji} onChangeText={(v) => setEmoji([...v].slice(-2).join(''))} style={{ width: 62, textAlign: 'center', fontSize: 22 }} accessibilityLabel="Emoji" />
-              <Input value={title} onChangeText={setTitle} placeholder="e.g. Creamy tomato pasta" style={{ flex: 1 }} />
+              <Input value={title} onChangeText={setTitle} placeholder={tr('review.namePh')} style={{ flex: 1 }} />
             </View>
           </Field>
           <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
-            <Field label="Servings">
+            <Field label={tr('review.servings')}>
               <Stepper value={servings} onChange={setServings} />
             </Field>
             <View style={{ flex: 1 }}>
-              <Field label="Total time (min)">
+              <Field label={tr('review.time')}>
                 <Input value={time} onChangeText={setTime} keyboardType="numeric" placeholder="25" />
               </Field>
             </View>
           </View>
-          <Field label="Tags" hint="Separate with commas, e.g. Dinner, Quick, Vegetarian">
+          <Field label={tr('review.tags')} hint={tr('review.tagsHint')}>
             <Input value={tags} onChangeText={setTags} placeholder="Dinner, Quick" />
           </Field>
 
           <Txt variant="h2" style={{ marginTop: 8, marginBottom: 10 }}>
-            Ingredients
+            {tr('review.ingredients')}
           </Txt>
           {ings.map((i, n) => (
             <View key={i.key} style={{ flexDirection: 'row', gap: 6, marginBottom: 8, alignItems: 'center' }}>
               <Input value={i.amount} onChangeText={(v) => setIng(n, { amount: v })} placeholder="200" style={{ width: 58, paddingHorizontal: 6, textAlign: 'center' }} accessibilityLabel="Amount" />
               <Input value={i.unit} onChangeText={(v) => setIng(n, { unit: v })} placeholder="g" style={{ width: 58, paddingHorizontal: 6, textAlign: 'center' }} autoCapitalize="none" accessibilityLabel="Unit" />
-              <Input value={i.name} onChangeText={(v) => setIng(n, { name: v })} placeholder="ingredient" style={{ flex: 1, minWidth: 0 }} accessibilityLabel="Ingredient" />
+              <Input value={i.name} onChangeText={(v) => setIng(n, { name: v })} placeholder={tr('review.ingredientPh')} style={{ flex: 1, minWidth: 0 }} accessibilityLabel="Ingredient" />
               <Pressable onPress={() => setIngs((xs) => xs.filter((_, m) => m !== n))} hitSlop={8} accessibilityLabel="Remove ingredient">
                 <Icon name="close-circle" color={t.mute} />
               </Pressable>
@@ -177,13 +179,13 @@ export default function Review() {
             kind="ghost"
             small
             icon="add"
-            title="Add ingredient"
+            title={tr('review.addIngredient')}
             onPress={() => setIngs((xs) => [...xs, { key: key(), amount: '', unit: '', name: '', note: '', origIndex: null }])}
             style={{ alignSelf: 'flex-start' }}
           />
 
           <Txt variant="h2" style={{ marginTop: 18, marginBottom: 10 }}>
-            Steps
+            {tr('review.steps')}
           </Txt>
           {steps.map((s, n) => (
             <View key={s.key} style={{ flexDirection: 'row', gap: 8, marginBottom: 10, alignItems: 'flex-start' }}>
@@ -193,11 +195,11 @@ export default function Review() {
                 </Txt>
               </View>
               <View style={{ flex: 1, gap: 6 }}>
-                <Input multiline value={s.text} onChangeText={(v) => setStep(n, { text: v })} placeholder="What to do" style={{ minHeight: 64 }} />
+                <Input multiline value={s.text} onChangeText={(v) => setStep(n, { text: v })} placeholder={tr('review.stepPh')} style={{ minHeight: 64 }} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Icon name="timer-outline" size={18} color={t.mute} />
                   <Input value={s.minutes} onChangeText={(v) => setStep(n, { minutes: v })} keyboardType="numeric" placeholder="–" style={{ width: 60, paddingVertical: 6, textAlign: 'center' }} accessibilityLabel="Timer minutes" />
-                  <Txt variant="small">min timer</Txt>
+                  <Txt variant="small">{tr('review.minTimer')}</Txt>
                   <View style={{ flex: 1 }} />
                   {n > 0 ? <IconButton name="arrow-up" label="Move up" onPress={() => setSteps((xs) => { const c = [...xs]; [c[n - 1], c[n]] = [c[n], c[n - 1]]; return c; })} style={{ width: 34, height: 34 }} /> : null}
                   <IconButton name="trash-outline" label="Remove step" onPress={() => setSteps((xs) => xs.filter((_, m) => m !== n))} style={{ width: 34, height: 34 }} />
@@ -209,23 +211,23 @@ export default function Review() {
             kind="ghost"
             small
             icon="add"
-            title="Add step"
+            title={tr('review.addStep')}
             onPress={() => setSteps((xs) => [...xs, { key: key(), text: '', minutes: '', ingredients: [] }])}
             style={{ alignSelf: 'flex-start' }}
           />
 
           <Txt variant="h2" style={{ marginTop: 18, marginBottom: 4 }}>
-            Per serving
+            {tr('review.perServing')}
           </Txt>
           <Txt variant="small" style={{ marginBottom: 10 }}>
-            AI estimate. Change it if you know better.
+            {tr('review.estimate')}
           </Txt>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {[
               ['kcal', kcal, setKcal],
-              ['protein g', protein, setProtein],
-              ['carbs g', carbs, setCarbs],
-              ['fat g', fat, setFat],
+              [tr('review.protein'), protein, setProtein],
+              [tr('review.carbs'), carbs, setCarbs],
+              [tr('review.fat'), fat, setFat],
             ].map(([label, v, set]) => (
               <View key={label as string} style={{ flex: 1, gap: 4 }}>
                 <Input value={v as string} onChangeText={set as (s: string) => void} keyboardType="numeric" style={{ textAlign: 'center', paddingHorizontal: 4 }} />

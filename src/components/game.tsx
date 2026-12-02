@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import React from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { cookingStreak, levelFromXp, titleForLevel, weeklyQuests, type Quest } from '../lib/game';
+import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { FONT, mix, useTheme } from '../lib/theme';
 import type { Recipe } from '../lib/types';
@@ -9,6 +10,7 @@ import { Icon, ProgressBar, Txt } from './ui';
 
 export function GameHeader() {
   const t = useTheme();
+  const tr = useT();
   const { profile, cooks } = useStore();
   const { level, into, needed } = levelFromXp(profile.xp);
   const streak = cookingStreak(cooks);
@@ -32,7 +34,7 @@ export function GameHeader() {
       <View style={{ flex: 1, gap: 5 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <Txt variant="small" style={{ color: t.ink }} numberOfLines={1}>
-            {titleForLevel(level)}
+            {tr(titleForLevel(level))}
           </Txt>
           <Txt variant="small" style={{ color: t.ink }}>
             {into} / {needed} XP
@@ -57,6 +59,7 @@ export function GameHeader() {
 
 export function QuestCard({ q }: { q: Quest }) {
   const t = useTheme();
+  const tr = useT();
   const icon = q.icon === 'star' ? 'star-outline' : q.icon === 'flame' ? 'flame-outline' : 'book-outline';
   return (
     <View
@@ -78,13 +81,13 @@ export function QuestCard({ q }: { q: Quest }) {
       </View>
       <View style={{ flex: 1, gap: 6 }}>
         <Txt variant="label" style={{ textDecorationLine: q.done ? 'line-through' : 'none' }}>
-          {q.title}
+          {tr(`quest.${q.key}` as 'quest.cook-3')}
         </Txt>
         <ProgressBar value={q.progress / q.goal} color={q.done ? t.good : t.good} height={8} />
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Text style={{ fontFamily: FONT.black, color: t.xp, fontSize: 13 }}>+{q.xp} XP</Text>
-        <Text style={{ fontFamily: FONT.black, color: t.gold, fontSize: 13 }}>+{q.coins} coins</Text>
+        <Text style={{ fontFamily: FONT.black, color: t.gold, fontSize: 13 }}>+{q.coins} {tr('game.coins')}</Text>
       </View>
     </View>
   );

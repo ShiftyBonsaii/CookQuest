@@ -7,7 +7,9 @@ import * as Crypto from 'expo-crypto';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
+import { BUILT_IN_SUPABASE, SUPABASE_KEY, SUPABASE_URL } from './config';
 import { REWARDS, levelFromXp, weeklyQuests } from './game';
+import { resolveLang, translate } from './i18n';
 import { getSupabase, syncKind, type Kind } from './sync';
 import type { CookEntry, LocalPrefs, Profile, Recipe, RecipeDraft, SyncMeta } from './types';
 
@@ -19,8 +21,8 @@ const KEYS = {
   sync: 'cq.sync.v1',
 };
 
-const ENV_SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
-const ENV_SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY ?? '';
+const ENV_SUPABASE_URL = SUPABASE_URL;
+const ENV_SUPABASE_KEY = SUPABASE_KEY;
 
 export const DEFAULT_PROFILE: Profile = {
   id: 'me',
@@ -43,6 +45,8 @@ export const DEFAULT_PROFILE: Profile = {
 const DEFAULT_PREFS: LocalPrefs = {
   theme: 'system',
   accent: '#e0522f',
+  language: 'system',
+  seenIntro: false,
   supabaseUrl: ENV_SUPABASE_URL,
   supabaseKey: ENV_SUPABASE_KEY,
 };
@@ -134,6 +138,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
   // Refs mirror state so async sync code always sees the latest values.
+  const prefsRef = useRef(prefs);
+  prefsRef.current = prefs;
+  const tr: typeof translate extends (l: never, ...rest: infer R) => infer O ? (...a: R) => O : never = (key, vars) =>
+    translate(resolveLang(prefsRef.current.language), key, vars);
   const recipesRef = useRef(recipes);
   const cooksRef = useRef(cooks);
   const profileRef = useRef(profile);
@@ -159,8 +167,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setProfile({ ...DEFAULT_PROFILE, ...p, ai: { ...DEFAULT_PROFILE.ai, ...p.ai } });
       setPrefs({
         ...pr,
-        supabaseUrl: pr.supabaseUrl || ENV_SUPABASE_URL,
-        supabaseKey: pr.supabaseKey || ENV_SUPABASE_KEY,
+        // Built-in details always win, so every device uses the same project.
+        supabaseUrl: BUILT_IN_SUPABASE ? ENV_SUPABASE_URL : pr.supabaseUrl,
+        supabaseKey: BUILT_IN_SUPABASE ? ENV_SUPABASE_KEY : pr.supabaseKey,
       });
       syncRef.current = s;
       setReady(true);
@@ -300,7 +309,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           claimed.push(q.id);
           xp += q.xp;
           coins += q.coins;
-          lines.push(`Quest done: ${q.title} (+${q.xp} XP, +${q.coins} coins)`);
+          lines.push(tr('reward.quest', { title: tr(`quest.${q.key}` as 'quest.cook-3'), xp: q.xp, coins: q.coins }));
         }
       }
       const levelBefore = levelFromXp(p.xp).level;
@@ -335,7 +344,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       scheduleSync();
       const reward = existing
         ? null
-        : grant({ ...REWARDS.addRecipe, lines: [`New recipe saved (+${REWARDS.addRecipe.xp} XP)`] }, next, cooksRef.current);
+        : grant({ ...REWARDS.addRecipe, lines: [tr('reward.saved', { xp: REWARDS.addRecipe.xp })] }, next, cooksRef.current);
       return { id: recipe.id, reward };
     },
     [writeRecipes, markDirty, scheduleSync, grant],
@@ -361,11 +370,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       save(KEYS.cooks, next);
       markDirty('cook', entry.id);
       scheduleSync();
-      const lines = [`Finished cooking (+${REWARDS.finishCooking.xp} XP, +${REWARDS.finishCooking.coins} coins)`];
+      const lines = [tr('reward.finished', { xp: REWARDS.finishCooking.xp, coins: REWARDS.finishCooking.coins })];
       let xp = REWARDS.finishCooking.xp;
       if (firstTime) {
         xp += REWARDS.firstTimeBonus.xp;
-        lines.push(`First time cooking this (+${REWARDS.firstTimeBonus.xp} XP)`);
+        lines.push(tr('reward.firstTime', { xp: REWARDS.firstTimeBonus.xp }));
       }
       return grant({ xp, coins: REWARDS.finishCooking.coins, lines }, recipesRef.current, next);
     },

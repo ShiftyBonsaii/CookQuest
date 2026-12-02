@@ -94,6 +94,10 @@ export type ThemeMode = 'system' | 'light' | 'dark';
 export interface LocalPrefs {
   theme: ThemeMode;
   accent: string;
+  /** 'system' follows the phone's language. */
+  language: 'system' | 'en' | 'cs';
+  /** Set once the welcome introduction has been seen. */
+  seenIntro: boolean;
   supabaseUrl: string;
   supabaseKey: string;
 }

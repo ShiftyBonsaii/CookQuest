@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Card, Icon, Input, ProgressBar, Screen, Txt, type IconName } from '../../components/ui';
 import { cookingStreak, levelFromXp, titleForLevel } from '../../lib/game';
+import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { FONT, useTheme } from '../../lib/theme';
 
@@ -27,6 +28,7 @@ function Row({ icon, title, sub, onPress }: { icon: IconName; title: string; sub
 
 export default function MeScreen() {
   const t = useTheme();
+  const tr = useT();
   const { profile, updateProfile, recipes, cooks, session, syncStatus } = useStore();
   const { level, into, needed } = levelFromXp(profile.xp);
   const [name, setName] = useState(profile.name);
@@ -53,11 +55,11 @@ export default function MeScreen() {
           value={name}
           onChangeText={setName}
           onBlur={() => name !== profile.name && updateProfile({ name: name.trim() })}
-          placeholder="Your name"
+          placeholder={tr('me.namePh')}
           style={{ textAlign: 'center', fontFamily: FONT.black, fontSize: 22, backgroundColor: 'transparent', borderColor: 'transparent', minWidth: 200 }}
         />
         <Txt variant="small" style={{ color: t.acc, fontFamily: FONT.heavy }}>
-          {titleForLevel(level)} · level {level}
+          {tr(titleForLevel(level))} · {tr('game.level', { n: level })}
         </Txt>
         <View style={{ width: '80%', gap: 4 }}>
           <ProgressBar value={into / needed} />
@@ -69,10 +71,10 @@ export default function MeScreen() {
 
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
         {[
-          ['Recipes', recipes.length],
-          ['Cooked', cooks.length],
-          ['Streak', cookingStreak(cooks)],
-          ['Coins', profile.coins],
+          [tr('me.recipes'), recipes.length],
+          [tr('me.cooked'), cooks.length],
+          [tr('me.streak'), cookingStreak(cooks)],
+          [tr('me.coins'), profile.coins],
         ].map(([label, v]) => (
           <Card key={label as string} style={{ flex: 1, alignItems: 'center', paddingHorizontal: 4 }}>
             <Txt variant="title">{String(v)}</Txt>
@@ -82,18 +84,23 @@ export default function MeScreen() {
       </View>
 
       <Card style={{ marginTop: 18, paddingVertical: 4 }}>
-        <Row icon="sparkles-outline" title="AI helper" sub={aiReady ? `Using ${profile.ai.provider === 'gemini' ? 'Gemini' : 'Claude'}` : 'Not set up yet'} onPress={() => router.push('/settings')} />
+        <Row icon="sparkles-outline" title={tr('me.ai')} sub={aiReady ? tr('me.aiUsing', { name: profile.ai.provider === 'gemini' ? 'Gemini' : 'Claude' }) : tr('me.aiNotSet')} onPress={() => router.push('/settings')} />
         <Row
           icon="cloud-outline"
-          title="Sync & account"
-          sub={session ? (syncStatus === 'error' ? 'Sync problem, tap to see' : `Signed in as ${session.user.email}`) : 'Only on this device'}
+          title={tr('me.sync')}
+          sub={session ? (syncStatus === 'error' ? tr('me.syncProblem') : tr('me.signedInAs', { email: session.user.email ?? '' })) : tr('me.onlyDevice')}
           onPress={() => router.push('/account')}
         />
-        <Row icon="color-palette-outline" title="Look & colours" sub="Light, dark and accent colour" onPress={() => router.push({ pathname: '/settings', params: { section: 'look' } })} />
+        <Row icon="color-palette-outline" title={tr('me.look')} sub={tr('me.lookSub')} onPress={() => router.push({ pathname: '/settings', params: { section: 'look' } })} />
       </Card>
       <Txt variant="small" style={{ textAlign: 'center', marginTop: 18 }}>
-        Goals & training, the shop, unlocks and your profile picture are coming in later updates.
+        {tr('me.later')}
       </Txt>
+      <Pressable onPress={() => router.push('/welcome')} style={{ alignSelf: 'center', marginTop: 10, padding: 8 }}>
+        <Txt variant="small" style={{ color: t.acc, textDecorationLine: 'underline' }}>
+          {tr('me.intro')}
+        </Txt>
+      </Pressable>
     </Screen>
   );
 }

@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Checkbox, Icon, IconButton, ProgressBar, Txt } from '../../components/ui';
 import { levelFromXp } from '../../lib/game';
 import { scaleIngredient } from '../../lib/quantities';
+import { useT } from '../../lib/i18n';
 import { useStore, type Reward } from '../../lib/store';
 import { FONT, useTheme } from '../../lib/theme';
 
@@ -23,6 +24,7 @@ function fmt(sec: number) {
 
 function Timer({ minutes }: { minutes: number }) {
   const t = useTheme();
+  const tr = useT();
   const total = Math.round(minutes * 60);
   const [left, setLeft] = useState(total);
   const [running, setRunning] = useState(false);
@@ -77,23 +79,30 @@ function Timer({ minutes }: { minutes: number }) {
       >
         <Icon name={done ? 'alarm' : running ? 'pause' : 'timer-outline'} size={20} color={done ? '#fff' : t.ink} />
         <Text style={{ fontFamily: FONT.heavy, fontSize: 16, color: done ? '#fff' : t.ink }}>
-          {done ? "Time's up! Tap to reset" : running ? `${fmt(left)} · pause` : started ? `${fmt(left)} · resume` : `Start timer · ${minutes} min`}
+          {done
+            ? tr('cook.timerDone')
+            : running
+              ? tr('cook.timerPause', { time: fmt(left) })
+              : started
+                ? tr('cook.timerResume', { time: fmt(left) })
+                : tr('cook.timerStart', { n: minutes })}
         </Text>
       </Pressable>
-      {started && !running && !done ? <Button kind="ghost" small title="Reset" onPress={() => setLeft(total)} /> : null}
+      {started && !running && !done ? <Button kind="ghost" small title={tr('cook.reset')} onPress={() => setLeft(total)} /> : null}
     </View>
   );
 }
 
 const PORTIONS = [
-  { label: 'Small', value: 0.5, sub: '½ portion' },
-  { label: 'Normal', value: 1, sub: '1 portion' },
-  { label: 'Big', value: 1.5, sub: '1½ portions' },
-  { label: 'Seconds', value: 2, sub: '2 portions' },
-];
+  { label: 'cook.small', value: 0.5, sub: 'cook.half' },
+  { label: 'cook.normal', value: 1, sub: 'cook.one' },
+  { label: 'cook.big', value: 1.5, sub: 'cook.oneHalf' },
+  { label: 'cook.seconds', value: 2, sub: 'cook.two' },
+] as const;
 
 export default function CookMode() {
   const t = useTheme();
+  const tr = useT();
   const { id, servings: servingsParam } = useLocalSearchParams<{ id: string; servings?: string }>();
   const { getRecipe, logCook, profile } = useStore();
   const recipe = getRecipe(id);
@@ -107,13 +116,13 @@ export default function CookMode() {
   if (!recipe) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: t.bg, padding: 18 }}>
-        <Txt variant="mute">Recipe not found.</Txt>
+        <Txt variant="mute">{tr('cook.notFound')}</Txt>
       </SafeAreaView>
     );
   }
 
   const factor = servings / recipe.servings;
-  const steps = recipe.steps.length ? recipe.steps : [{ text: 'Cook it your way!', minutes: null, ingredients: [] }];
+  const steps = recipe.steps.length ? recipe.steps : [{ text: tr('cook.yourWay'), minutes: null, ingredients: [] }];
   const total = steps.length;
   const current = steps[step];
   const stepIngs = (current.ingredients ?? []).map((i) => ({ i, ing: recipe.ingredients[i] })).filter((x) => x.ing);
@@ -128,11 +137,11 @@ export default function CookMode() {
         <View style={{ flex: 1, padding: 18, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <IconButton name="chevron-back" label="Back to steps" onPress={() => setPhase('cooking')} />
-            <Txt variant="title">All done!</Txt>
+            <Txt variant="title">{tr('cook.allDone')}</Txt>
           </View>
-          <Txt variant="h1">How much did you eat?</Txt>
+          <Txt variant="h1">{tr('cook.howMuch')}</Txt>
           <Txt variant="mute">
-            You made {servings} {servings === 1 ? 'serving' : 'servings'}. What's left over will show up in your Stash later.
+            {tr('cook.made', { n: servings })}
           </Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {PORTIONS.map((p) => {
@@ -153,9 +162,9 @@ export default function CookMode() {
                     gap: 2,
                   }}
                 >
-                  <Txt variant="title">{p.label}</Txt>
+                  <Txt variant="title">{tr(p.label)}</Txt>
                   <Txt variant="small">
-                    {p.sub}
+                    {tr(p.sub)}
                     {kcal ? ` · ${Math.round(kcal * p.value)} kcal` : ''}
                   </Txt>
                 </Pressable>
@@ -164,12 +173,12 @@ export default function CookMode() {
           </View>
           <Pressable onPress={() => setPortion(0)}>
             <Txt variant="small" style={{ textDecorationLine: 'underline', color: portion === 0 ? t.acc : t.mute }}>
-              I didn't eat any yet
+              {tr('cook.noneYet')}
             </Txt>
           </Pressable>
           <View style={{ flex: 1 }} />
           <Button
-            title="Finish & collect XP"
+            title={tr('cook.collect')}
             icon="trophy"
             onPress={() => {
               const r = logCook({
@@ -198,7 +207,7 @@ export default function CookMode() {
         <ScrollView contentContainerStyle={{ padding: 24, gap: 16, alignItems: 'center', maxWidth: 720, width: '100%', alignSelf: 'center' }}>
           <Text style={{ fontSize: 72, marginTop: 30 }}>{levelledUp ? '🏆' : '🎉'}</Text>
           <Txt variant="h1" style={{ textAlign: 'center' }}>
-            {levelledUp ? `Level up! You're level ${after.level}` : 'Nicely done!'}
+            {levelledUp ? tr('cook.levelUp', { n: after.level }) : tr('cook.nice')}
           </Txt>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ backgroundColor: t.accSoft, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 12, alignItems: 'center' }}>
@@ -207,13 +216,13 @@ export default function CookMode() {
             </View>
             <View style={{ backgroundColor: t.goldSoft, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 12, alignItems: 'center' }}>
               <Text style={{ fontFamily: FONT.black, fontSize: 26, color: t.gold }}>+{reward.coins}</Text>
-              <Txt variant="small">coins</Txt>
+              <Txt variant="small">{tr('game.coins')}</Txt>
             </View>
           </View>
           <View style={{ width: '100%', gap: 6 }}>
             <ProgressBar value={after.into / after.needed} height={14} />
             <Txt variant="small" style={{ textAlign: 'center' }}>
-              {after.into} / {after.needed} XP to level {after.level + 1}
+              {tr('cook.toLevel', { into: after.into, needed: after.needed, n: after.level + 1 })}
             </Txt>
           </View>
           <View style={{ width: '100%', gap: 6 }}>
@@ -222,9 +231,9 @@ export default function CookMode() {
                 • {l}
               </Txt>
             ))}
-            {left > 0 ? <Txt variant="mute">• {left} {left === 1 ? 'portion' : 'portions'} left over</Txt> : null}
+            {left > 0 ? <Txt variant="mute">• {tr('cook.leftOver', { n: left })}</Txt> : null}
           </View>
-          <Button title="Done" onPress={() => router.dismissTo(`/recipe/${recipe.id}`)} style={{ alignSelf: 'stretch', marginTop: 10 }} />
+          <Button title={tr('cook.done')} onPress={() => router.dismissTo(`/recipe/${recipe.id}`)} style={{ alignSelf: 'stretch', marginTop: 10 }} />
         </ScrollView>
       </SafeAreaView>
     );
@@ -237,11 +246,11 @@ export default function CookMode() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingTop: 10 }}>
           <IconButton name="close" label="Stop cooking" onPress={exit} />
           <Txt variant="title" style={{ flex: 1, fontSize: 18 }}>
-            Step {step + 1} of {total}
+            {tr('cook.step', { n: step + 1, total })}
           </Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.accSoft, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 }}>
             <Icon name="sunny-outline" size={16} color={t.acc} />
-            <Text style={{ fontFamily: FONT.bold, fontSize: 12, color: t.accDark }}>Screen stays on</Text>
+            <Text style={{ fontFamily: FONT.bold, fontSize: 12, color: t.accDark }}>{tr('cook.awake')}</Text>
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 18, marginTop: 14 }}>
@@ -255,7 +264,7 @@ export default function CookMode() {
           {stepIngs.length ? (
             <View>
               <Txt variant="small" style={{ fontFamily: FONT.bold, marginBottom: 4 }}>
-                For this step, tick when added
+                {tr('cook.tick')}
               </Txt>
               {stepIngs.map(({ i, ing }) => {
                 const k = `${step}:${i}`;
@@ -271,9 +280,9 @@ export default function CookMode() {
           ) : null}
         </ScrollView>
         <View style={{ flexDirection: 'row', gap: 12, padding: 18, borderTopWidth: 2, borderTopColor: t.line }}>
-          <Button kind="secondary" title="Back" disabled={step === 0} onPress={() => setStep((s) => Math.max(0, s - 1))} style={{ flex: 1 }} />
+          <Button kind="secondary" title={tr('common.back')} disabled={step === 0} onPress={() => setStep((s) => Math.max(0, s - 1))} style={{ flex: 1 }} />
           <Button
-            title={step === total - 1 ? 'Finish' : 'Next step'}
+            title={step === total - 1 ? tr('cook.finish') : tr('cook.next')}
             icon={step === total - 1 ? 'checkmark' : undefined}
             onPress={() => (step === total - 1 ? setPhase('ate') : setStep((s) => s + 1))}
             style={{ flex: 2 }}
