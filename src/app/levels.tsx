@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useBadges } from '../components/game';
-import { Banner, Button, Card, Icon, ProgressBar, Screen, TopBar, Txt } from '../components/ui';
+import { Banner, Button, Card, Coin, Icon, ProgressBar, Screen, TopBar, Txt } from '../components/ui';
 import { levelFromXp, xpToReach } from '../lib/game';
 import { useT } from '../lib/i18n';
 import { MAX_LEVEL, claimLevel, levelClaimId, levelReward, owns } from '../lib/shop';
@@ -74,7 +74,7 @@ function LevelsScreen() {
                 </View>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: t.surf, borderRadius: t.r(12), paddingHorizontal: 10, paddingVertical: 4 }}>
-                    <Icon name="logo-bitcoin" size={14} color={t.gold} />
+                    <Coin size={15} />
                     <Txt variant="small" style={{ color: t.ink }}>
                       {tr('levels.coins', { n: r.coins })}
                     </Txt>

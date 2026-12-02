@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Avatar, useBadges } from '../components/game';
-import { Banner, Button, Card, Chip, Icon, Screen, TopBar, Txt } from '../components/ui';
+import { Banner, Button, Card, Chip, Coin, Icon, Screen, TopBar, Txt } from '../components/ui';
 import { useT } from '../lib/i18n';
 import { ITEMS, owns, type ShopItem } from '../lib/shop';
 import { useStore } from '../lib/store';
@@ -66,7 +66,7 @@ function ShopScreen() {
       <Button
         small
         kind={short > 0 ? 'secondary' : 'primary'}
-        icon="logo-bitcoin"
+        icon="coin"
         title={short > 0 ? tr('shop.needMore', { n: short }) : String(item.price)}
         disabled={short > 0}
         onPress={() => setConfirm(item.id)}
@@ -145,7 +145,7 @@ function ShopScreen() {
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/me'))}
         right={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: t.goldSoft, paddingHorizontal: 10, paddingVertical: 6, borderRadius: t.r(999) }}>
-            <Icon name="logo-bitcoin" size={16} color={t.gold} />
+            <Coin size={17} />
             <Text style={{ fontFamily: t.font.black, fontSize: 15, color: t.gold }}>{profile.coins.toLocaleString()}</Text>
           </View>
         }

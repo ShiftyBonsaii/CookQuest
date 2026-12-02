@@ -75,6 +75,14 @@ export default function Welcome() {
               ))}
             </View>
           ) : null}
+          {i === 3 ? (
+            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: t.card, borderRadius: t.r(18), padding: 14 }}>
+              <Icon name="arrow-up-circle-outline" size={22} color={t.ink} />
+              <Txt variant="small" style={{ flex: 1 }}>
+                {tr('intro.tipTop')}
+              </Txt>
+            </View>
+          ) : null}
           {last ? (
             <View style={{ gap: 10, marginTop: 10 }}>
               <Button kind="secondary" icon="sparkles-outline" title={tr('intro.setupAI')} onPress={() => finish('/settings')} />

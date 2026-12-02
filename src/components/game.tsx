@@ -9,7 +9,7 @@ import { useStore } from '../lib/store';
 import { mix, textOn, useTheme } from '../lib/theme';
 import type { Recipe } from '../lib/types';
 import { pickFoodPhoto } from '../lib/photo';
-import { Chip, Icon, ProgressBar, Txt, type IconName } from './ui';
+import { Chip, Coin, Icon, ProgressBar, Txt, type IconName } from './ui';
 
 const FRAME_ICONS: Record<string, IconName> = { 'frame.chef': 'restaurant', 'frame.leaf': 'leaf', 'frame.gold': 'star' };
 
@@ -105,9 +105,9 @@ export function GameHeader({ onPhoto, right }: { onPhoto?: boolean; right?: Reac
         <Pressable
           onPress={() => router.push('/shop')}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 14, borderRadius: t.r(22), backgroundColor: onPhoto ? '#ffffff' : t.card }}
-          accessibilityLabel={`${profile.coins} coins, open the shop`}
+          accessibilityLabel={`${profile.coins} ${tr('game.coins')}`}
         >
-          <Icon name="logo-bitcoin" size={17} color={onPhoto ? '#1c1c1c' : t.gold} />
+          <Coin size={18} />
           <Text style={{ fontFamily: t.font.semibold, fontSize: 14, color: onPhoto ? '#1c1c1c' : t.ink }}>{profile.coins.toLocaleString()}</Text>
         </Pressable>
         {right}

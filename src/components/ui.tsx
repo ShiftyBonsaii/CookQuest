@@ -42,6 +42,40 @@ export function Icon({ name, size = 22, color }: { name: IconName; size?: number
   return <Ionicons name={name} size={size} color={color ?? t.ink} />;
 }
 
+/** The Cookaroo: CookQuest's own coin. A gold disc with a bold C. */
+export function Coin({ size = 18 }: { size?: number }) {
+  const t = useTheme();
+  const ring = Math.max(1.5, size * 0.09);
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: '#f5c542',
+        borderWidth: ring,
+        borderColor: '#1c1c1c',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
+          position: 'absolute',
+          left: ring * 0.6,
+          right: ring * 0.6,
+          top: ring * 0.6,
+          bottom: ring * 0.6,
+          borderRadius: size,
+          borderWidth: Math.max(0.75, size * 0.035),
+          borderColor: 'rgba(28,28,28,0.35)',
+        }}
+      />
+      <Text style={{ fontFamily: t.font.display, fontSize: size * 0.56, lineHeight: size * 0.66, color: '#1c1c1c', includeFontPadding: false, marginTop: -size * 0.02 }}>C</Text>
+    </View>
+  );
+}
+
 type TxtVariant = 'body' | 'small' | 'label' | 'title' | 'h1' | 'h2' | 'mute' | 'display';
 
 export function Txt({ variant = 'body', style, ...rest }: TextProps & { variant?: TxtVariant }) {
@@ -114,7 +148,7 @@ export function Button({
   title: string;
   onPress?: () => void;
   kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'dark';
-  icon?: IconName;
+  icon?: IconName | 'coin';
   disabled?: boolean;
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -156,7 +190,7 @@ export function Button({
         style,
       ]}
     >
-      {loading ? <ActivityIndicator color={colors.fg} /> : icon ? <Icon name={icon} size={small ? 17 : 19} color={colors.fg} /> : null}
+      {loading ? <ActivityIndicator color={colors.fg} /> : icon === 'coin' ? <Coin size={small ? 17 : 19} /> : icon ? <Icon name={icon} size={small ? 17 : 19} color={colors.fg} /> : null}
       <Text style={{ color: colors.fg, fontFamily: t.font.semibold, fontSize: small ? 14 : 15 }}>{title}</Text>
     </Pressable>
   );
