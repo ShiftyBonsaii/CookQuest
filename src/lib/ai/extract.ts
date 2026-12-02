@@ -13,7 +13,7 @@ const SCHEMA = `{
   "ingredients": [{
     "name": string,                         // lower case, no amount, e.g. "canned tomatoes"
     "amount": number | null,                // numeric, decimals not fractions; null for "to taste"
-    "unit": string,                         // "g", "ml", "tbsp", "tsp", "cloves", "" for pieces...
+    "unit": string,                         // "g", "ml", "tbsp", "tsp", "clove", "pinch", "can", "bunch", "pcs" for whole items (1 onion → 1 pcs); in Czech recipes "g", "ml", "lžíce", "lžička", "stroužek", "špetka", "plechovka", "svazek", "ks"; "" only for "to taste"
     "note": string,                         // e.g. "finely chopped", "to taste", or ""
     "aisle": string,                        // one of: Produce, Meat & fish, Dairy & eggs, Bakery, Pantry, Spices, Frozen, Drinks, Other
     "swaps": [{                             // 2-3 alternatives for main ingredients (protein, dairy, carbs, fats, sweeteners); [] for salt, water, spices and the like

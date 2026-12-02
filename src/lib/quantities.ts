@@ -13,7 +13,16 @@ const FRACTIONS: [number, string][] = [
 const COUNT_UNITS = new Set([
   '', 'tbsp', 'tsp', 'cup', 'cups', 'clove', 'cloves', 'piece', 'pieces', 'pc', 'pcs',
   'handful', 'pinch', 'can', 'cans', 'slice', 'slices', 'egg', 'eggs', 'large', 'medium', 'small',
+  'whole', 'bunch', 'pack', 'packs', 'sprig', 'sprigs', 'jar', 'head',
+  'ks', 'kus', 'kusy', 'kusů', 'lžíce', 'lžic', 'lžička', 'lžičky', 'lžiček', 'stroužek', 'stroužky', 'stroužků',
+  'špetka', 'hrst', 'hrsti', 'plechovka', 'plechovky', 'plátek', 'plátky', 'plátků', 'svazek', 'balení', 'hrnek', 'hrnky', 'snítka', 'sklenice', 'hlávka',
 ]);
+
+/** Units offered in the recipe editor, per language. '' = no unit. */
+export const UNIT_CHOICES: Record<'en' | 'cs', string[]> = {
+  en: ['pcs', 'g', 'kg', 'ml', 'l', 'tbsp', 'tsp', 'clove', 'pinch', 'handful', 'can', 'pack', 'bunch', 'slice', 'cup', 'sprig', 'jar', 'head'],
+  cs: ['ks', 'g', 'kg', 'ml', 'l', 'dl', 'lžíce', 'lžička', 'stroužek', 'špetka', 'hrst', 'plechovka', 'balení', 'svazek', 'plátek', 'hrnek', 'snítka', 'sklenice', 'hlávka'],
+};
 
 export function formatAmount(amount: number, unit: string): string {
   if (!isFinite(amount) || amount <= 0) return '';
