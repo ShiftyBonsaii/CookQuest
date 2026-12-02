@@ -1,18 +1,18 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Segmented, Txt } from '../components/ui';
+import { Button, Icon, Option, Txt, type IconName } from '../components/ui';
 import { LANGUAGES, useT, type TKey } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/theme';
 
-const SLIDES: { emoji: string; title: TKey; text: TKey }[] = [
-  { emoji: '🍳', title: 'intro.1.title', text: 'intro.1.text' },
-  { emoji: '✨', title: 'intro.2.title', text: 'intro.2.text' },
-  { emoji: '⏲️', title: 'intro.3.title', text: 'intro.3.text' },
-  { emoji: '🏆', title: 'intro.4.title', text: 'intro.4.text' },
-  { emoji: '🔑', title: 'intro.5.title', text: 'intro.5.text' },
+const SLIDES: { icon: IconName; title: TKey; text: TKey }[] = [
+  { icon: 'book-outline', title: 'intro.1.title', text: 'intro.1.text' },
+  { icon: 'sparkles-outline', title: 'intro.2.title', text: 'intro.2.text' },
+  { icon: 'timer-outline', title: 'intro.3.title', text: 'intro.3.text' },
+  { icon: 'trophy-outline', title: 'intro.4.title', text: 'intro.4.text' },
+  { icon: 'key-outline', title: 'intro.5.title', text: 'intro.5.text' },
 ];
 
 export default function Welcome() {
@@ -48,16 +48,16 @@ export default function Welcome() {
           <View
             style={{
               alignSelf: 'center',
-              width: 150,
-              height: 150,
-              borderRadius: 75,
-              backgroundColor: t.accSoft,
+              width: 132,
+              height: 132,
+              borderRadius: 66,
+              backgroundColor: t.acc,
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: 8,
             }}
           >
-            <Text style={{ fontSize: 76 }}>{s.emoji}</Text>
+            <Icon name={s.icon} size={58} color={t.onAcc} />
           </View>
           <Txt variant="h1" style={{ textAlign: 'center' }}>
             {tr(s.title)}
@@ -70,11 +70,9 @@ export default function Welcome() {
               <Txt variant="label" style={{ textAlign: 'center' }}>
                 {tr('intro.language')}
               </Txt>
-              <Segmented
-                value={prefs.language ?? 'system'}
-                onChange={(v) => updatePrefs({ language: v })}
-                options={[{ label: tr('settings.langAuto'), value: 'system' as const }, ...LANGUAGES]}
-              />
+              {[{ label: tr('settings.langAuto'), value: 'system' as const }, ...LANGUAGES].map((o) => (
+                <Option key={o.value} title={o.label} on={(prefs.language ?? 'system') === o.value} onPress={() => updatePrefs({ language: o.value })} />
+              ))}
             </View>
           ) : null}
           {last ? (

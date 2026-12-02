@@ -1,8 +1,18 @@
 import type { CookEntry, Recipe } from './types';
 
-/** XP needed to go from `level` to `level + 1`. Level 7 needs 500. */
+/**
+ * XP needed to go from `level` to `level + 1`. Each level asks a bit more than
+ * the one before: level 1 needs 146, level 5 needs 450, level 10 needs 1,100.
+ */
 export function xpForLevel(level: number): number {
-  return 150 + 50 * level;
+  return 100 + 40 * level + 6 * level * level;
+}
+
+/** Total XP at which `level` starts. */
+export function xpToReach(level: number): number {
+  let sum = 0;
+  for (let l = 1; l < level; l++) sum += xpForLevel(l);
+  return sum;
 }
 
 export function levelFromXp(totalXp: number) {

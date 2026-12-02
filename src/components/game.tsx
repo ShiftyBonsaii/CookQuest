@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
 import React, { useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { cookingStreak, levelFromXp, weeklyQuests, type Quest } from '../lib/game';
 import { FRAME_COLOURS, displayTitle, earnedBadges, type BadgeId } from '../lib/shop';
 import { useT } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { mix, useTheme } from '../lib/theme';
 import type { Recipe } from '../lib/types';
-import { Icon, ProgressBar, Txt } from './ui';
+import { pickFoodPhoto } from '../lib/photo';
+import { Chip, Icon, ProgressBar, Txt } from './ui';
 
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
@@ -68,14 +69,14 @@ export function GameHeader({ onPhoto, right }: { onPhoto?: boolean; right?: Reac
         <Pressable onPress={() => router.push('/me')} accessibilityLabel={tr('tab.me')}>
           <Avatar size={44} />
         </Pressable>
-        <View style={{ flex: 1 }}>
+        <Pressable onPress={() => router.push('/levels')} style={{ flex: 1 }}>
           <Text numberOfLines={1} style={{ fontFamily: t.font.regular, fontSize: 12, color: mute }}>
             {tr(displayTitle(profile, badges))}
           </Text>
           <Text numberOfLines={1} style={{ fontFamily: t.font.semibold, fontSize: 15, color: ink }}>
             {cap(tr('game.level', { n: level }))}
           </Text>
-        </View>
+        </Pressable>
         <View
           style={{ flexDirection: 'row', alignItems: 'center', gap: 3, height: 44, paddingHorizontal: 12, borderRadius: t.r(22), backgroundColor: onPhoto ? 'rgba(255,255,255,0.18)' : t.card }}
           accessibilityLabel={`${streak} day cooking streak`}
@@ -230,6 +231,26 @@ export function PhotoPanel({
       )}
       <Shade height={Math.min(height, Math.max(140, height * 0.6))} />
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>{children}</View>
+    </View>
+  );
+}
+
+/** Camera / gallery / remove choices for a photo of your own food. */
+export function FoodPhotoMenu({ onPhoto, onRemove }: { onPhoto: (dataUri: string) => void; onRemove?: () => void }) {
+  const tr = useT();
+  const choose = async (src: 'camera' | 'library') => {
+    try {
+      const photo = await pickFoodPhoto(src);
+      if (photo) onPhoto(photo);
+    } catch {
+      // cancelled or not allowed: nothing to do
+    }
+  };
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+      {Platform.OS !== 'web' ? <Chip small label={tr('me.takePhoto')} onPress={() => choose('camera')} /> : null}
+      <Chip small label={tr('me.choosePhoto')} onPress={() => choose('library')} />
+      {onRemove ? <Chip small label={tr('me.removePhoto')} onPress={onRemove} /> : null}
     </View>
   );
 }

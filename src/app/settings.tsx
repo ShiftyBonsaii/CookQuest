@@ -220,8 +220,8 @@ function Settings() {
 
   return (
     <Screen edges={['top', 'bottom']} scroll={false}>
-      <TopBar title={tr('settings.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/me'))} />
-      <SettingsScroll>{section === 'look' ? [look, aiCard] : [aiCard, look]}</SettingsScroll>
+      <TopBar title={tr(section === 'look' ? 'me.look' : 'me.ai')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/me'))} />
+      <SettingsScroll>{section === 'look' ? look : aiCard}</SettingsScroll>
     </Screen>
   );
 }

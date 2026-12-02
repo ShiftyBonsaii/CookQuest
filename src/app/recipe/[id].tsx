@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PhotoPanel } from '../../components/game';
+import { FoodPhotoMenu, PhotoPanel } from '../../components/game';
 import { Banner, Button, Card, Checkbox, Chip, Icon, IconButton, Input, Segmented, Stepper, Txt } from '../../components/ui';
 import { errorText } from '../../lib/ai/errors';
 import { makeMyVersion, suggestSwaps } from '../../lib/ai/extract';
@@ -29,6 +29,7 @@ function RecipeScreen() {
   const [note, setNote] = useState('');
   const [writingNote, setWritingNote] = useState(false);
   const [grabMsg, setGrabMsg] = useState<string | null>(null);
+  const [photoMenu, setPhotoMenu] = useState(false);
   const insets = useSafeAreaInsets();
 
   if (!recipe) {
@@ -81,7 +82,10 @@ function RecipeScreen() {
           <PhotoPanel recipe={recipe} height={340 + insets.top} radius={36} topInset={insets.top + 50} style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
             <View style={{ position: 'absolute', left: 20, right: 20, top: insets.top + 10, flexDirection: 'row', justifyContent: 'space-between' }}>
               <IconButton name="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ backgroundColor: '#ffffff' }} color="#1c1c1c" />
-              <IconButton name="create-outline" label="Edit recipe" onPress={() => router.push({ pathname: '/review', params: { id: recipe.id } })} style={{ backgroundColor: '#ffffff' }} color="#1c1c1c" />
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <IconButton name="camera-outline" label={tr('recipe.photo')} onPress={() => setPhotoMenu((x) => !x)} style={{ backgroundColor: '#ffffff' }} color="#1c1c1c" />
+                <IconButton name="create-outline" label="Edit recipe" onPress={() => router.push({ pathname: '/review', params: { id: recipe.id } })} style={{ backgroundColor: '#ffffff' }} color="#1c1c1c" />
+              </View>
             </View>
             <View style={{ padding: 20, paddingBottom: 22, gap: 6 }}>
               {timesCooked ? <Text style={{ color: '#e6e6e6', fontFamily: t.font.regular, fontSize: 13 }}>{tr('recipe.cookedTimes', { n: timesCooked })}</Text> : null}
@@ -90,9 +94,29 @@ function RecipeScreen() {
           </PhotoPanel>
 
           <View style={{ padding: 18, gap: 14 }}>
+            {photoMenu ? (
+              <Card style={{ gap: 10 }}>
+                <Txt variant="label">{tr('recipe.photo')}</Txt>
+                <Txt variant="small">{tr('recipe.photoHint')}</Txt>
+                <FoodPhotoMenu
+                  onPhoto={(imageUrl) => {
+                    updateRecipe(recipe.id, { imageUrl });
+                    setPhotoMenu(false);
+                  }}
+                  onRemove={
+                    recipe.imageUrl?.startsWith('data:')
+                      ? () => {
+                          updateRecipe(recipe.id, { imageUrl: null });
+                          setPhotoMenu(false);
+                        }
+                      : undefined
+                  }
+                />
+              </Card>
+            ) : null}
             {showReward && reward ? (
               <Banner
-                text={`🎉 ${reward}`}
+                text={reward}
                 action={<Button small kind="ghost" title={tr('common.nice')} onPress={() => setShowReward(false)} style={{ alignSelf: 'flex-start' }} />}
               />
             ) : null}

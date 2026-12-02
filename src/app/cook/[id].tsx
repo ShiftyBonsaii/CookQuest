@@ -2,10 +2,11 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, Vibration, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Checkbox, Icon, IconButton, ProgressBar, Txt, hapticsEnabled } from '../../components/ui';
 import { Confetti } from '../../components/Confetti';
+import { FoodPhotoMenu } from '../../components/game';
 import { levelFromXp } from '../../lib/game';
 import { playBell } from '../../lib/sound';
 import { scaleIngredient } from '../../lib/quantities';
@@ -111,7 +112,7 @@ function CookMode() {
   const t = useTheme();
   const tr = useT();
   const { id, servings: servingsParam } = useLocalSearchParams<{ id: string; servings?: string }>();
-  const { getRecipe, logCook, profile, takeFromStash, putStash } = useStore();
+  const { getRecipe, logCook, profile, takeFromStash, putStash, updateCook, updateRecipe } = useStore();
   const recipe = getRecipe(id);
   const servings = Number(servingsParam) || recipe?.servings || 1;
   const [step, setStep] = useState(0);
@@ -119,6 +120,7 @@ function CookMode() {
   const [phase, setPhase] = useState<'cooking' | 'ate' | 'done'>('cooking');
   const [portion, setPortion] = useState(1);
   const [reward, setReward] = useState<Reward | null>(null);
+  const [dishPhoto, setDishPhoto] = useState<string | null>(null);
   const [usedUp, setUsedUp] = useState<StashItem[] | null>(null);
 
   if (!recipe) {
@@ -219,7 +221,9 @@ function CookMode() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
         <ScrollView contentContainerStyle={{ padding: 24, gap: 16, alignItems: 'center', maxWidth: 720, width: '100%', alignSelf: 'center' }}>
-          <Text style={{ fontSize: 72, marginTop: 30 }}>{levelledUp ? '🏆' : '🎉'}</Text>
+          <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: t.acc, alignItems: 'center', justifyContent: 'center', marginTop: 30 }}>
+            <Icon name={levelledUp ? 'trophy-outline' : 'checkmark-done'} size={54} color={t.onAcc} />
+          </View>
           <Txt variant="h1" style={{ textAlign: 'center' }}>
             {levelledUp ? tr('cook.levelUp', { n: after.level }) : tr('cook.nice')}
           </Txt>
@@ -246,6 +250,22 @@ function CookMode() {
               </Txt>
             ))}
             {left > 0 ? <Txt variant="mute">• {tr('cook.leftOver', { n: left })}</Txt> : null}
+          </View>
+          <View style={{ alignSelf: 'stretch', backgroundColor: t.card, borderRadius: t.r(20), padding: 14, gap: 10 }}>
+            {dishPhoto ? <Image source={{ uri: dishPhoto }} style={{ width: '100%', height: 200, borderRadius: t.r(14) }} resizeMode="cover" /> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Icon name="camera-outline" size={20} color={t.ink} />
+              <Txt variant="label" style={{ flex: 1 }}>
+                {dishPhoto ? tr('cook.photoSaved') : tr('cook.photoAsk')}
+              </Txt>
+            </View>
+            <FoodPhotoMenu
+              onPhoto={(photo) => {
+                setDishPhoto(photo);
+                if (reward.cookId) updateCook(reward.cookId, { imageUrl: photo });
+                updateRecipe(recipe.id, { imageUrl: photo });
+              }}
+            />
           </View>
           {usedUp && usedUp.length ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch', backgroundColor: t.surf, borderRadius: 14, padding: 12 }}>

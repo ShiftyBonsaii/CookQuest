@@ -60,7 +60,7 @@ function CookedCard({ c, onReward }: { c: CookEntry; onReward: (text: string) =>
             <Image source={{ uri: c.imageUrl }} style={{ width: 56, height: 56, borderRadius: 14 }} resizeMode="cover" />
           ) : (
             <View style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: t.surf, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt style={{ fontSize: 30 }}>{c.emoji || '🍲'}</Txt>
+              <Icon name="restaurant-outline" size={24} color={t.mute} />
             </View>
           )}
         </Pressable>
@@ -237,7 +237,6 @@ function StashScreen() {
           <AddRow placeholder={tr('stash.addGrabHint')} onAdd={(x) => addText(x, 'grab')} />
           {!grab.length ? (
             <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 22 }}>
-              <Txt style={{ fontSize: 36 }}>🛒</Txt>
               <Txt variant="label">{tr('stash.grabEmpty')}</Txt>
               <Txt variant="small" style={{ textAlign: 'center' }}>
                 {tr('stash.grabEmptyText')}
@@ -286,7 +285,6 @@ function StashScreen() {
           <AddRow placeholder={tr('stash.addHaveHint')} onAdd={(x) => addText(x, 'stash')} />
           {!have.length ? (
             <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 22 }}>
-              <Txt style={{ fontSize: 36 }}>🧺</Txt>
               <Txt variant="label">{tr('stash.haveEmpty')}</Txt>
               <Txt variant="small" style={{ textAlign: 'center' }}>
                 {tr('stash.haveEmptyText')}
@@ -335,7 +333,6 @@ function StashScreen() {
           </View>
           {!products.length ? (
             <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 22 }}>
-              <Txt style={{ fontSize: 36 }}>🏷️</Txt>
               <Txt variant="label">{tr('product.empty')}</Txt>
               <Txt variant="small" style={{ textAlign: 'center' }}>
                 {Platform.OS === 'web' ? tr('product.emptyWeb') : tr('product.emptyText')}

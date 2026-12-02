@@ -4,7 +4,7 @@ import { Image, Platform, Pressable, Text, View } from 'react-native';
 import { Card, Chip, Icon, Input, ProgressBar, Screen, Txt, type IconName } from '../../components/ui';
 import { Avatar, useBadges } from '../../components/game';
 import { cookingStreak, levelFromXp } from '../../lib/game';
-import { BADGES, displayTitle } from '../../lib/shop';
+import { BADGES, displayTitle, unclaimedLevels } from '../../lib/shop';
 import { dailyTargets, trains } from '../../lib/goals';
 import { pickProfilePhoto } from '../../lib/photo';
 import { useT } from '../../lib/i18n';
@@ -59,6 +59,7 @@ function MeScreen() {
     [tr('about.dislikes'), a.dislikes || '–', '/about'],
     [tr('about.kitchen'), a.kitchen || '–', '/about'],
   ];
+  const toClaim = unclaimedLevels(profile).length;
   const aiReady = profile.ai.provider === 'gemini' ? !!profile.ai.geminiKey : !!profile.ai.claudeKey;
 
   return (
@@ -100,12 +101,18 @@ function MeScreen() {
             ) : null}
           </View>
         ) : null}
-        <View style={{ gap: 6 }}>
+        <Pressable onPress={() => router.push('/levels')} accessibilityLabel={tr('levels.title')} style={{ gap: 6 }}>
           <ProgressBar value={into / needed} height={12} />
-          <Txt variant="small">
-            {into} / {needed} XP
-          </Txt>
-        </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Txt variant="small" style={{ flex: 1 }}>
+              {into} / {needed} XP
+            </Txt>
+            <Txt variant="small" style={{ color: t.accInk, fontFamily: t.font.semibold }}>
+              {tr('levels.title')}
+            </Txt>
+            <Icon name="chevron-forward" size={14} color={t.accInk} />
+          </View>
+        </Pressable>
       </Card>
 
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
@@ -159,7 +166,15 @@ function MeScreen() {
       </Txt>
 
  <Card style={{ marginTop: 18, paddingVertical: 4 }}>
-        <Row first hi icon="storefront-outline" title={tr('shop.title')} sub={tr('me.shopSub', { n: profile.coins })} onPress={() => router.push('/shop')} />
+        <Row
+          first
+          hi={toClaim > 0}
+          icon="trophy-outline"
+          title={tr('levels.title')}
+          sub={toClaim ? tr('levels.toClaim', { n: toClaim }) : tr('levels.sub')}
+          onPress={() => router.push('/levels')}
+        />
+        <Row hi={!toClaim} icon="storefront-outline" title={tr('shop.title')} sub={tr('me.shopSub', { n: profile.coins })} onPress={() => router.push('/shop')} />
         <Row icon="barbell-outline" title={tr('goal.title')} sub={tr(`goal.${g.type}`)} onPress={() => router.push('/goal')} />
         <Row icon="sparkles-outline" title={tr('me.ai')} sub={aiReady ? tr('me.aiUsing', { name: profile.ai.provider === 'gemini' ? 'Gemini' : 'Claude' }) : tr('me.aiNotSet')} onPress={() => router.push('/settings')} />
         <Row

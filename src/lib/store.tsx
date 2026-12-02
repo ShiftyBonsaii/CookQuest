@@ -89,6 +89,8 @@ export interface Reward {
   coins: number;
   lines: string[];
   levelBefore: number;
+  /** Set by logCook: the new cooking-log entry. */
+  cookId?: string;
 }
 
 interface Store {
@@ -619,7 +621,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         xp += REWARDS.firstTimeBonus.xp;
         lines.push(tr('reward.firstTime', { xp: REWARDS.firstTimeBonus.xp }));
       }
-      return grant({ xp, coins: REWARDS.finishCooking.coins, lines }, recipesRef.current, next);
+      return { ...grant({ xp, coins: REWARDS.finishCooking.coins, lines }, recipesRef.current, next), cookId: entry.id };
     },
     [markDirty, scheduleSync, grant],
   );

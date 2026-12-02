@@ -240,12 +240,11 @@ function StatsScreen() {
           </Card>
         ) : (
           <Button
-            kind="ghost"
-            small
+            kind="secondary"
             icon="barbell-outline"
             title={trains(profile.goal) ? tr('stats.logWorkout') : tr('stats.logWorkoutAny')}
             onPress={() => router.push('/workout')}
-            style={{ alignSelf: 'flex-start', marginTop: 6 }}
+            style={{ marginTop: 8 }}
           />
         )
       ) : (

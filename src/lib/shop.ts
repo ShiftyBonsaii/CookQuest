@@ -105,3 +105,51 @@ export function displayTitle(p: Profile, badges: Set<BadgeId>): TKey {
   if (item && owns(p, item, badges)) return `item.${item.id}` as TKey;
   return titleForLevel(levelFromXp(p.xp).level);
 }
+
+/** Shop items handed out on the level roadmap. */
+const LEVEL_ITEMS: Record<number, string> = {
+  3: 'sound.bell',
+  5: 'frame.gold',
+  8: 'confetti',
+  10: 'frame.chef',
+  12: 'recap.comic',
+  15: 'style.diner',
+  20: 'title.dragon',
+  25: 'style.pixel',
+};
+
+export interface LevelReward {
+  level: number;
+  coins: number;
+  item?: ShopItem;
+}
+
+/** What reaching `level` gives you. Bigger levels give more coins. */
+export function levelReward(level: number): LevelReward {
+  const id = LEVEL_ITEMS[level];
+  return { level, coins: 20 + 10 * level, item: id ? ITEMS.find((i) => i.id === id) : undefined };
+}
+
+export const levelClaimId = (level: number) => `level:${level}`;
+
+/** Levels you've reached but haven't claimed yet. */
+export function unclaimedLevels(p: Profile): number[] {
+  const out: number[] = [];
+  for (let l = 2; l <= levelFromXp(p.xp).level; l++) if (!p.claimedQuests.includes(levelClaimId(l))) out.push(l);
+  return out;
+}
+
+/** The profile changes for claiming a level. Items you already own turn into half their price in coins. */
+export function claimLevel(p: Profile, level: number, badges: Set<BadgeId>): { patch: Pick<Profile, 'coins' | 'shop' | 'claimedQuests'>; refund: number } | null {
+  if (level > levelFromXp(p.xp).level || p.claimedQuests.includes(levelClaimId(level))) return null;
+  const r = levelReward(level);
+  let coins = p.coins + r.coins;
+  let owned = p.shop.owned;
+  let refund = 0;
+  if (r.item) {
+    if (!owns(p, r.item, badges)) owned = [...owned, r.item.id];
+    else if (r.item.price) refund = Math.round(r.item.price / 2);
+  }
+  coins += refund;
+  return { patch: { coins, shop: { ...p.shop, owned }, claimedQuests: [...p.claimedQuests, levelClaimId(level)] }, refund };
+}
