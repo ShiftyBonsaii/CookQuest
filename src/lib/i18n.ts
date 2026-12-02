@@ -658,6 +658,7 @@ const en = {
   'cook.photoSaved': 'Photo saved to the recipe',
   'levels.bonus': 'Milestone: double coins',
   'levels.bigBonus': 'Big milestone: triple coins',
+  'stash.didYouMean': 'Save as:',
 };
 
 export type TKey = keyof typeof en;
@@ -1295,6 +1296,7 @@ const cs: Partial<Record<TKey, string>> = {
   'cook.photoSaved': 'Fotka je uložená u receptu',
   'levels.bonus': 'Milník: dvojité mince',
   'levels.bigBonus': 'Velký milník: trojité mince',
+  'stash.didYouMean': 'Uložit jako:',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

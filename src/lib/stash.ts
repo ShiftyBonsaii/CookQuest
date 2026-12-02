@@ -2,6 +2,7 @@
 // ingredients to the shopping list, and taking used amounts out of the
 // kitchen after cooking. No React or storage here, so it's easy to test.
 
+import { findFood, initFoods } from './foods';
 import { formatAmount } from './quantities';
 import type { CookEntry, Ingredient, Recipe, StashItem } from './types';
 
@@ -64,8 +65,12 @@ export function prettyUnit(amount: number | null, unit: string): { amount: numbe
   return { amount, unit };
 }
 
+/** Same ingredient? Same name, or the same entry in the food dictionary. */
 export function sameThing(a: { name: string; unit: string }, b: { name: string; unit: string }): boolean {
-  return normName(a.name) === normName(b.name);
+  if (normName(a.name) === normName(b.name)) return true;
+  initFoods(normName);
+  const fa = findFood(a.name);
+  return !!fa && fa === findFood(b.name);
 }
 
 /** Ingredients as you'd cook them right now: My version (if on) and chosen swaps. */
@@ -275,6 +280,9 @@ const AISLE_WORDS: [Aisle, string[]][] = [
 
 /** Best guess of the aisle for something typed by hand. */
 export function guessAisle(name: string): Aisle {
+  initFoods(normName);
+  const food = findFood(name);
+  if (food) return food.aisle;
   const n = ' ' + normName(name) + ' ';
   for (const [aisle, words] of AISLE_WORDS) if (words.some((w) => n.includes(w))) return aisle;
   return 'other';
