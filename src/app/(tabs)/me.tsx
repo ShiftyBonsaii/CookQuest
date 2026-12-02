@@ -183,7 +183,7 @@ function MeScreen() {
           sub={session ? (syncStatus === 'error' ? tr('me.syncProblem') : tr('me.signedInAs', { email: session.user.email ?? '' })) : tr('me.onlyDevice')}
           onPress={() => router.push('/account')}
         />
-        <Row icon="color-palette-outline" title={tr('me.look')} sub={tr('me.lookSub')} onPress={() => router.push({ pathname: '/settings', params: { section: 'look' } })} />
+        <Row icon="settings-outline" title={tr('me.look')} sub={tr('me.lookSub')} onPress={() => router.push({ pathname: '/settings', params: { section: 'look' } })} />
       </Card>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 22, marginBottom: 8 }}>
         <Txt variant="h2" style={{ flex: 1 }}>
