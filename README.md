@@ -13,7 +13,7 @@ Built with Expo / React Native (Android and web), Supabase for sync, and the
 Gemini API (free tier) for the AI. The AI sits behind a small provider layer,
 so you can switch it to the Claude API in the app's settings.
 
-The app is in Czech and English.
+The app is available in English and Czech.
 
 ## Features
 
@@ -24,7 +24,7 @@ The app is in Czech and English.
   servings, time and nutrition per serving. It also adds tags for meal, main
   ingredients, diet and allergens (e.g. "Contains lactose").
 - You check everything on a review screen before saving. Tags are picked from
-  chips, and units from a list (ks, g, lžíce, stroužek, špetka, plechovka…).
+  chips, and units from a list (pcs, g, tbsp, clove, pinch, can…).
 - Use your own photos for a recipe (camera or gallery), or add one after
   cooking. Photos are shrunk to about 100 KB and synced.
 - **Swaps:** 2–3 AI alternatives for main ingredients, each saying how the
@@ -57,9 +57,9 @@ The app is in Czech and English.
   free Open Food Facts database).
 - **Cooked:** leftovers with an eat-by countdown, Freeze/Thaw and one-tap
   "Ate ½ / 1 / 1½ / All".
-- An **ingredient dictionary** (about 150 everyday items in Czech and English)
-  makes "kuřecí prsa", "chicken breast fillets" and "Chicken breasts" count as
-  the same thing. It also suggests a general name when you type, even with
+- An **ingredient dictionary** (about 150 everyday items, with English and Czech names)
+  makes "chicken breast fillets", "Chicken breasts" and the Czech name for
+  chicken breast count as the same thing. It also suggests a general name when you type, even with
   typos.
 
 ### Stats
@@ -155,6 +155,6 @@ See `AGENTS.md` for Expo notes.
   - `stash.ts` and `foods.ts`: shopping list, matching and the ingredient
     dictionary
   - `plan.ts`: planner dates. `quantities.ts`: amounts, units and standard tags
-  - `i18n.ts`: every string in English and Czech. `theme.tsx`: colours, fonts
+  - `i18n.ts`: every string, in English and Czech. `theme.tsx`: colours, fonts
     and styles
 - `supabase/schema.sql`: the single `items` table with row-level security.
