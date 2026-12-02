@@ -1,90 +1,160 @@
 # CookQuest
 
-A personal recipe app with a game twist. Paste a recipe or a link (or share one
-from another app) and the AI turns it into a clean recipe with ingredients,
-steps, servings and calories. Cook it step by step, earn XP and coins, and keep
-everything in sync between your Android phone and your PC.
+Your personal cookbook. Collect recipes, make them your own and keep track of
+what you eat, with a little game on top.
 
-Built with Expo / React Native (Android + web), Supabase for sync, and the
-Gemini API (free tier) for the AI, behind a small provider layer so it can be
-switched to the Claude API later.
+Paste a recipe, a link or a photo of a cookbook page, or share one from another
+app, and the AI turns it into a clean recipe with ingredients, steps, servings,
+tags and nutrition. Plan your week, shop for it, cook step by step and earn XP
+and Cookaroos (the app's coins) as you go. Everything syncs between your
+Android phone and your PC.
 
-## What's in stage 1
+Built with Expo / React Native (Android and web), Supabase for sync, and the
+Gemini API (free tier) for the AI. The AI sits behind a small provider layer,
+so you can switch it to the Claude API in the app's settings.
 
-- Recipes: list with search and tags, add by pasting text or a link, Android
-  share-to-app, AI extraction (writes steps if the source has none), review and
-  edit before saving, servings scaling, per-serving calories and macros.
-- Cooking mode: one step at a time, screen stays on, timers, per-step
-  ingredient ticks, "how much did you eat?" at the end.
-- Game layer: level + XP bar, cooking streak, coins, weekly quests.
-- Sync: optional Supabase account; works offline without one.
-- Settings: AI key and model, recipe language and units, light/dark mode and
-  accent colour.
+The app is in Czech and English.
 
-## What's in stage 2
+## Features
 
-- Stash: shopping list ("To grab") grouped by aisle, merged across recipes,
-  skips what you already have, −/+ for extra; ticking moves things into
-  "In stash". Cooking takes used amounts out of the stash (with Undo).
-- Cooked leftovers: portions left, eat-by countdown, Freeze/Thaw, one-tap
+### Recipes
+- Add a recipe by pasting text, a link, or **up to 3 photos** (cookbook pages,
+  handwritten cards, screenshots). You can also share to the app from Android.
+- The AI pulls out ingredients, steps (and writes them if they're missing),
+  servings, time and nutrition per serving. It also adds tags for meal, main
+  ingredients, diet and allergens (e.g. "Contains lactose").
+- You check everything on a review screen before saving. Tags are picked from
+  chips, and units from a list (ks, g, lžíce, stroužek, špetka, plechovka…).
+- Use your own photos for a recipe (camera or gallery), or add one after
+  cooking. Photos are shrunk to about 100 KB and synced.
+- **Swaps:** 2–3 AI alternatives for main ingredients, each saying how the
+  dish changes.
+- **My version:** tell the AI how you want a recipe; it keeps the original
+  and shows what changed.
+
+### Meal planner
+- Week view (Mon–Sun) with breakfast, lunch and dinner, opened from the week
+  strip on Recipes.
+- Pick from your recipes or Stash leftovers, and set the servings for each meal.
+- **Plan with AI:** say what you feel like and the AI fills the empty slots
+  for the rest of the week. It only uses your own recipes, your goal,
+  allergies and what's in your Stash. You can also ask it to pick a single meal.
+- One tap adds everything missing for the week to the shopping list.
+- Today's planned meal is the big card on Recipes.
+
+### Cooking mode
+- One step at a time, with timers. The screen stays on, and you can tick off
+  ingredients per step.
+- At the end: how much did you eat, an optional photo of your dish, rewards,
+  and used amounts are taken out of your Stash (with Undo).
+
+### Stash
+- **To grab:** shopping list grouped by aisle. It merges ingredients across
+  recipes and skips what you already have.
+- **In stash:** what's at home. Ticking things off the shopping list moves
+  them here.
+- **My products:** products you buy often. Scan barcodes on Android (uses the
+  free Open Food Facts database).
+- **Cooked:** leftovers with an eat-by countdown, Freeze/Thaw and one-tap
   "Ate ½ / 1 / 1½ / All".
-- My products: save products you buy, scan barcodes on Android (looked up in
-  the free Open Food Facts database).
-- Swaps: the AI suggests 2–3 alternatives for main ingredients (in the same
-  request as extraction, or on demand for older recipes).
-- My version: tell the AI how you want a recipe; it keeps the original and
-  shows what changed.
+- An **ingredient dictionary** (about 150 everyday items in Czech and English)
+  makes "kuřecí prsa", "chicken breast fillets" and "Chicken breasts" count as
+  the same thing. It also suggests a general name when you type, even with
+  typos.
 
-## What's in stage 3
+### Stats
+- Today / Week / Month: calories against your target, plus protein, carbs,
+  fat and fibre.
+- Eating out (AI estimates the calories), workouts (by hand or from Health
+  Connect), and training-day targets.
+- Monthly and yearly Wrapped-style recaps.
 
-- Stats: Today / Week / Month with calories against your target, protein,
-  carbs, fat and fibre, today's meals (cooked, leftovers, eaten out) and a
-  calories-by-day chart.
-- Eating out: log what you had; the AI estimates calories and adds a playful line.
-- Workouts: log by hand (type, time, effort → estimated calories). On training
-  days Stats uses the training-day target.
-- Goal & training: pick a goal (or write your own for the AI to read), how
-  strict, training and body details → daily targets.
-- Me: profile picture, About me (diet, allergies, dislikes, kitchen). The AI
-  uses your goal and About me for swaps, My version and new recipes.
+### Me and the game
+- Level and XP: each level needs a bit more XP than the last.
+- **Level roadmap** up to level 100, with Cookaroos and items to claim at each
+  level. Every 5th level doubles the reward and every 10th triples it.
+- **Quests:** 1 daily, 4 weekly and 2 monthly. Rewards are paid out
+  automatically.
+- Cooking streak, badges, and a shop for app styles (Pixel medieval, Retro
+  diner), frames, titles, confetti, a bell timer and comic recaps.
+- Goal & training, and About me (diet, allergies, dislikes, kitchen). The AI
+  uses these everywhere.
+- **Settings:** language, light/dark theme, accent colour and tap vibration.
+  AI helper is a separate screen.
 
-## What's in stage 4
+### Small things
+- Each tab remembers where you scrolled. Tap the tab you're on again to jump
+  back to the top.
+- The intro can be reopened from Me.
 
-- Coins shop: full app styles (Pixel medieval, Retro diner) for the whole app
-  or per section, plus extras (picture frame, confetti, bell timer sound,
-  comic recaps, a title). Badges unlock more frames and titles for free.
-- Recaps: Wrapped-style monthly and yearly summaries, shareable as text.
-- Health Connect (Android): imports workouts and calories from your watch,
-  Strava, Samsung Health and others.
+## What syncs
+
+With a Supabase account, these sync between devices: recipes (including your
+photos), cooking log, Stash and shopping list, products, Stats log, the meal
+plan and your profile. Your profile covers name, picture, XP, Cookaroos, shop
+items, goal, About me and AI keys.
+
+These stay on each device: theme, accent colour, language, vibration, Health
+Connect and whether you've seen the intro.
+
+Note: the PC (web) version stores data in the browser, which allows about 5 MB.
+Lots of photos can fill that up. The Android app has no such limit.
 
 ## Getting the app
 
-- **Android:** every push to `main` builds an APK (GitHub Actions →
-  "Build Android app") and attaches it to the **Latest Android build** release.
-- **PC:** the web version is built with `npm run build:web` (output in `dist/`)
-  and can be hosted on any static host (Netlify, Cloudflare Pages, Vercel).
+- **Android:** every push to `main` builds an APK with GitHub Actions ("Build
+  Android app") and attaches it to the
+  [android-latest release](../../releases/tag/android-latest). Builds are
+  signed with the same key, so updates install over the old version.
+- **PC:** `npm run build:web` builds the web version into `dist/`. It's hosted
+  on Netlify (`netlify.toml`). On Netlify's free plan each production deploy
+  costs 15 of the 300 monthly credits. To save credits, turn on "Stop builds"
+  and deploy by hand when you want the web version updated.
 
 ## One-time setup
 
-1. **Gemini key (free):** https://aistudio.google.com/app/apikey → Create API
-   key → paste it in the app under Me → AI helper.
-2. **Supabase (free, for sync):** create a project at https://supabase.com,
-   open SQL Editor, paste `supabase/schema.sql` and run it. Then in the app go
-   to Me → Sync & account and paste the Project URL and anon/publishable key
-   (Project Settings → API). For easiest sign-up, turn off "Confirm email" in
-   Authentication → Sign In / Providers → Email.
-   Optionally add `SUPABASE_URL` and `SUPABASE_KEY` as GitHub Actions secrets so
-   builds come pre-filled.
+1. **Gemini key (free):** go to https://aistudio.google.com/app/apikey and
+   choose Create API key. Paste the key in the app under Me → AI helper. The
+   free tier limits requests per day. A photo of a recipe costs about the same
+   as pasted text.
+2. **Supabase (sync):** create a project at https://supabase.com. Open the
+   SQL Editor, paste `supabase/schema.sql` and run it. The script includes the
+   `grant` line that newer projects need. The project URL and publishable key
+   are built into the app (`src/lib/config.ts`, or the `SUPABASE_URL` /
+   `SUPABASE_KEY` GitHub Actions secrets), so each device only needs to sign
+   in. Keep new sign-ups turned off in Supabase until you want others to join.
 
 ## Developing
 
 ```bash
 npm install
-npx expo start        # dev server (use a development build for share-to-app)
+npx expo start          # dev server (share-to-app needs a development build)
 npm run typecheck
-npm run build:web
+npm run build:web       # web build into dist/
 ```
 
-Code layout: screens in `src/app` (Expo Router), shared UI in
-`src/components`, logic in `src/lib` (`ai/` provider layer and recipe
-extraction, `store.tsx` state + sync, `game.ts` XP/quests, `theme.tsx`).
+Add packages with `npx expo install <package>` so versions match the Expo SDK.
+See `AGENTS.md` for Expo notes.
+
+### Code layout
+
+- `src/app/` holds the screens (Expo Router):
+  - `(tabs)/`: Recipes, Stash, Stats, Me, plus the floating tab bar in `_layout.tsx`
+  - `plan.tsx`, `plan-pick.tsx`: meal planner
+  - `levels.tsx`, `quests.tsx`, `shop.tsx`: game screens
+  - `add.tsx`, `review.tsx`, `recipe/[id].tsx`, `cook/[id].tsx`: recipe flow
+  - `settings.tsx`: AI helper, or Settings with `?section=look`
+- `src/components/` holds shared UI. `ui.tsx` has the buttons, cards, inputs
+  and the Cookaroo `Coin`. `game.tsx` has the header, quests, photo panels
+  and avatar.
+- `src/lib/` holds the logic:
+  - `ai/`: provider layer (Gemini / Claude, text and images), recipe
+    extraction, meal-plan picks
+  - `store.tsx`: app state, saving on the device, and Supabase sync (`sync.ts`)
+  - `game.ts`: XP curve and quests. `shop.ts`: items, badges and level rewards
+  - `stash.ts` and `foods.ts`: shopping list, matching and the ingredient
+    dictionary
+  - `plan.ts`: planner dates. `quantities.ts`: amounts, units and standard tags
+  - `i18n.ts`: every string in English and Czech. `theme.tsx`: colours, fonts
+    and styles
+- `supabase/schema.sql`: the single `items` table with row-level security.
