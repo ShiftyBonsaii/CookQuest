@@ -22,9 +22,9 @@ chicken-breast|Chicken breast|Kuřecí prsa|meat|chicken fillet,chicken breast f
 chicken-thigh|Chicken thighs|Kuřecí stehna|meat|chicken leg,kureci steh,kureci horni steh
 chicken|Chicken|Kuře|meat|whole chicken,kure,kureci maso
 turkey|Turkey breast|Krůtí prsa|meat|turkey,kruti prs,kruti maso,krut
-beef-mince|Minced beef|Mleté hovězí|meat|ground beef,beef mince,minced beef,mlete hovezi,hovezi mlete
-pork-mince|Minced pork|Mleté vepřové|meat|ground pork,pork mince,mlete veprove
-mince|Minced meat|Mleté maso|meat|minced meat,ground meat,mince,mlete maso
+beef-mince|Minced beef|Mleté hovězí|meat|ground beef,beef mince,minced beef,ground chuck,hamburger meat,mlete hovezi,hovezi mlete,mlete hovezi maso
+pork-mince|Minced pork|Mleté vepřové|meat|ground pork,pork mince,minced pork,mlete veprove,mlete veprove maso
+mince|Minced meat|Mleté maso|meat|minced meat,ground meat,mince,mince meat,ground mince,mixed mince,mlete maso,mlete maso mix,mlete smes
 beef|Beef|Hovězí maso|meat|beef steak,steak,hovezi,hovezi maso,hovezi zebro,rostenec,svickov
 pork|Pork|Vepřové maso|meat|pork loin,pork shoulder,veprove,veprova kotlet,veprova plec,veprova krkovic,krkovic
 bacon|Bacon|Slanina|meat|pancetta,slanin,anglicka slanin
@@ -262,9 +262,11 @@ export function suggestFoods(
   const exact = findFood(typed);
   if (exact) add(exact);
   for (const f of list) {
+    // Names first, then other words for it ("ground meat" finds Minced meat).
     const names = [
       normFn(lang === "cs" ? f.cs : f.en),
       normFn(lang === "cs" ? f.en : f.cs),
+      ...f.aliases.map((x) => normFn(x)),
     ];
     if (
       names.some(
