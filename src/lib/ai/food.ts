@@ -24,19 +24,22 @@ export async function estimateMeal(
   place: OutPlace,
   ai: AISettings,
   language: string,
-): Promise<{ nutrition: Nutrition; roast: string }> {
+): Promise<{ nutrition: Nutrition; roast: string; roasts: { en: string; cs: string } }> {
   if (what.trim().length < 2) throw new AIError('aierr.tooShort', 'bad-output');
   const reply = await getProvider(ai).generate({
     system: [
       'You estimate the nutrition of food someone ate, using typical portion sizes.',
       'Also write a short, playful, kind roast about it (under 14 words, no emojis, never about body or weight).',
-      `Write the roast in ${language}.`,
-      'Reply with JSON only: {"kcal": number, "protein": number, "carbs": number, "fat": number, "fibre": number, "roast": string}',
+      'Write the roast twice, the same joke in English and in natural Czech.',
+      'Reply with JSON only: {"kcal": number, "protein": number, "carbs": number, "fat": number, "fibre": number, "roast_en": string, "roast_cs": string}',
     ].join('\n'),
     prompt: `From ${PLACE[place]}: ${what.trim().slice(0, 500)}`,
   });
   const r = parseJsonReply<Record<string, unknown>>(reply);
   const kcal = Math.round(num(r.kcal));
+  const line = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 140) : '');
+  const en = line(r.roast_en) || line(r.roast);
+  const cs = line(r.roast_cs);
   if (!kcal) throw new AIError('aierr.garbled', 'bad-output');
   return {
     nutrition: {
@@ -46,7 +49,8 @@ export async function estimateMeal(
       fat: Math.round(num(r.fat)),
       fibre: Math.round(num(r.fibre)),
     },
-    roast: typeof r.roast === 'string' ? r.roast.trim().slice(0, 140) : '',
+    roast: language === 'Czech' ? cs || en : en || cs,
+    roasts: { en: en || cs, cs: cs || en },
   };
 }
 

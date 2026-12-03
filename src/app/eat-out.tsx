@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Banner, Button, Card, Chip, Input, Screen, Segmented, TopBar, Txt } from '../components/ui';
 import { errorText } from '../lib/ai/errors';
 import { estimateMeal } from '../lib/ai/food';
+import { isBuiltInRoast, roastText } from '../lib/roast';
 import { addDays } from '../lib/goals';
 import { useLang, useT } from '../lib/i18n';
 import { newId, useStore } from '../lib/store';
@@ -25,7 +26,8 @@ function EatOutScreen() {
   const [when, setWhen] = useState<'today' | 'yesterday'>('today');
   const [nutrition, setNutrition] = useState<Nutrition | null>(existing?.nutrition ?? null);
   const [kcalText, setKcalText] = useState(existing?.nutrition ? String(existing.nutrition.kcal) : '');
-  const [roast, setRoast] = useState(existing?.roast ?? '');
+  const [roast, setRoast] = useState(existing ? roastText(existing, lang) : '');
+  const [roasts, setRoasts] = useState(existing?.roasts);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const noKey = profile.ai.provider === 'gemini' ? !profile.ai.geminiKey : !profile.ai.claudeKey;
@@ -39,6 +41,7 @@ function EatOutScreen() {
       setNutrition(r.nutrition);
       setKcalText(String(r.nutrition.kcal));
       setRoast(r.roast);
+      setRoasts(r.roasts);
     } catch (e) {
       setError(errorText(e, tr));
     } finally {
@@ -64,7 +67,9 @@ function EatOutScreen() {
       place,
       what: what.trim(),
       nutrition: n,
-      roast: roast || tr(`roast.${place}`),
+      // No AI line: the built-in one is picked when shown, in the app language.
+      roast: roast && !isBuiltInRoast(roast) ? roast : '',
+      ...(roast && roasts ? { roasts } : {}),
     });
     back();
   };

@@ -118,6 +118,7 @@ export interface Meal {
   portions?: number;
   place?: LogEntry['place'];
   roast?: string;
+  roasts?: LogEntry['roasts'];
   nutrition: Nutrition | null;
   logId?: string;
 }
@@ -158,7 +159,7 @@ export function mealsBetween(from: number, to: number, cooks: CookEntry[], logs:
   }
   for (const l of logs) {
     if (l.deleted || l.type !== 'out' || l.at < from || l.at >= to) continue;
-    out.push({ id: l.id, at: l.at, title: l.what || '', kind: 'out', place: l.place, roast: l.roast, nutrition: l.nutrition ?? null, logId: l.id });
+    out.push({ id: l.id, at: l.at, title: l.what || '', kind: 'out', place: l.place, roast: l.roast, roasts: l.roasts, nutrition: l.nutrition ?? null, logId: l.id });
   }
   return out.sort((a, b) => a.at - b.at);
 }

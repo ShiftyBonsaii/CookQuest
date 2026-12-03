@@ -1,3 +1,4 @@
+import { roastText } from '../../lib/roast';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -15,7 +16,7 @@ import {
   type Meal,
   type Targets,
 } from '../../lib/goals';
-import { useLang, useT, type T } from '../../lib/i18n';
+import { useLang, useT, type Lang, type T } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { useTheme, withSection } from '../../lib/theme';
 
@@ -66,7 +67,7 @@ function MacroTiles({ got, goal, tr }: { got: Targets; goal: Targets; tr: T }) {
 const PORTION_CHOICES = [0.5, 1, 1.5, 2];
 
 /** One meal in the list. Hold it for options: change the portion, put it back, remove it. */
-function MealRow({ m, tr, lang }: { m: Meal; tr: T; lang: string }) {
+function MealRow({ m, tr, lang }: { m: Meal; tr: T; lang: Lang }) {
   const t = useTheme();
   const { cooks, updateCook, removeCook, removeLog } = useStore();
   const [open, setOpen] = useState(false);
@@ -131,7 +132,7 @@ function MealRow({ m, tr, lang }: { m: Meal; tr: T; lang: string }) {
         {where}
         {m.nutrition?.protein ? ` · ${tr('stats.gProtein', { n: m.nutrition.protein })}` : ''}
       </Txt>
-      {m.roast ? <Txt style={{ fontStyle: 'italic', color: t.mute, marginTop: 2 }}>“{m.roast}”</Txt> : null}
+      {m.kind === 'out' && roastText(m, lang) ? <Txt style={{ fontStyle: 'italic', color: t.mute, marginTop: 2 }}>“{roastText(m, lang)}”</Txt> : null}
       {open ? (
         <View style={{ backgroundColor: t.card, borderRadius: t.r(16), paddingHorizontal: 14, paddingVertical: 4, marginTop: 8 }}>
           {cook ? (

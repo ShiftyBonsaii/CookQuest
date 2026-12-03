@@ -252,6 +252,8 @@ export interface LogEntry extends SyncMeta {
   what?: string;
   nutrition?: Nutrition | null;
   roast?: string;
+  /** The roast in both languages, so it follows the app language. */
+  roasts?: { en?: string; cs?: string };
   // workout
   sport?: string;
   minutes?: number;
