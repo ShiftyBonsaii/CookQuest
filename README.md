@@ -65,6 +65,10 @@ The app is available in English and Czech.
 - **Cooked:** leftovers with an eat-by countdown, Freeze/Thaw and one-tap
   "Ate ½ / 1 / 1½ / All". Leftovers keep 3 days by default; fish and rice 2,
   soups and stews 4. You can change it per recipe.
+- **Spices** have no amount, because nobody weighs them. Each cook that uses one
+  takes a little off a hidden guess (about 12 cooks per jar). When it gets low,
+  the Stash says it might be running low: tick it if there's still enough, or
+  put it on the shopping list. Recipes show spice amounts as a rough "~" hint.
 - An **ingredient dictionary** (about 150 everyday items, with English and Czech names)
   makes "chicken breast fillets", "Chicken breasts" and the Czech name for
   chicken breast count as the same thing. It also suggests a general name when you type, even with

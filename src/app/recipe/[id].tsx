@@ -11,7 +11,7 @@ import { cookContext } from '../../lib/goals';
 import { parseAmount, scaleIngredient } from '../../lib/quantities';
 import { initFoods, showFoodName } from '../../lib/foods';
 import { mealOf, sideName, scaleForAmount, sideNutrition, sidePerServing, stepSide } from '../../lib/sides';
-import { effectiveIngredients, haveStatus, keepsDaysFor, normName, servingsOf, stepsFor } from '../../lib/stash';
+import { effectiveIngredients, haveStatus, isSpice, keepsDaysFor, normName, servingsOf, stepsFor } from '../../lib/stash';
 import { useLang, useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { useTheme, withSection } from '../../lib/theme';
@@ -254,6 +254,7 @@ function RecipeScreen() {
                         ) : null}
                       </View>
                       <Txt variant="mute" style={{ fontFamily: t.font.semibold }}>
+                        {isSpice(ing) && ing.amount != null ? '~' : ''}
                         {scaleIngredient(ing, factor)}
                       </Txt>
                       {options?.length ? (

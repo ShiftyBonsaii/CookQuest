@@ -824,6 +824,8 @@ const en = {
   'meal.deleteCook': 'Delete the whole cook and its leftovers',
   'meal.deleteSure': 'Tap again to delete everything',
   'stash.known': '{name} is a known item, so it matches your recipes.',
+  'stash.spiceLow': 'Might be running low, tick if there’s still enough',
+  'stash.spiceFine': 'Still enough',
 };
 
 export type TKey = keyof typeof en;
@@ -1627,6 +1629,8 @@ const cs: Partial<Record<TKey, string>> = {
   'meal.deleteCook': 'Smazat celé vaření i zbytky',
   'meal.deleteSure': 'Klepni znovu pro smazání všeho',
   'stash.known': '{name} je známá položka, takže se spáruje s recepty.',
+  'stash.spiceLow': 'Možná dochází, odškrtni, pokud ho je dost',
+  'stash.spiceFine': 'Ještě je dost',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

@@ -25,6 +25,8 @@ import {
   guessAisle,
   leftovers,
   mergeIntoStash,
+  isSpice,
+  SPICE_USES,
   normAisle,
   normName,
   parseItemText,
@@ -437,6 +439,7 @@ function StashScreen() {
           id: newId(),
           updatedAt: now,
           ...p,
+          ...(isSpice({ name: p.name }) ? { amount: null, unit: "" } : {}),
           aisle: guessAisle(p.name),
           where: "grab",
           extra: 0,
@@ -727,14 +730,25 @@ function StashScreen() {
                           }
                         >
                           {[
-                            amountText(x.amount, x.unit),
-                            x.low ? tr("stash.low") : "",
+                            isSpice(x) ? "" : amountText(x.amount, x.unit),
+                            x.low ? tr(isSpice(x) ? "stash.spiceLow" : "stash.low") : "",
                           ]
                             .filter(Boolean)
                             .join(" · ") || tr("stash.some")}
                         </Txt>
                       </Pressable>
-                      {x.amount != null ? (
+                      {isSpice(x) && x.low ? (
+                        <SmallBtn
+                          icon="checkmark"
+                          label={tr("stash.spiceFine")}
+                          onPress={() =>
+                            putStash([
+                              { ...x, low: false, uses: SPICE_USES, updatedAt: Date.now() },
+                            ])
+                          }
+                        />
+                      ) : null}
+                      {x.amount != null && !isSpice(x) ? (
                         <>
                           <SmallBtn
                             icon="remove"

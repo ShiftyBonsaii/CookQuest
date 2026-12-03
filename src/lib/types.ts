@@ -143,8 +143,10 @@ export interface StashItem extends SyncMeta {
   sources?: { recipeId: string; title: string }[];
   /** Extra on top of what the recipes need (shopping list −/+). */
   extra?: number;
-  /** Running low, flagged by you. */
+  /** Running low, flagged by you (or guessed for spices). */
   low?: boolean;
+  /** Spices: a rough guess of how many more cooks it lasts (never shown). */
+  uses?: number;
   productId?: string | null;
   addedAt: number;
   /** Set when it's on the family list or in the family Stash: the family's id. */

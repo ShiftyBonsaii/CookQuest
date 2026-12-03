@@ -98,6 +98,20 @@ export function stepsFor(r: Recipe) {
   return r.myVersion && r.useMyVersion ? r.myVersion.steps : r.steps;
 }
 
+// ---- Spices ----
+// Nobody weighs spices, so they have no amount in the Stash. Each cook that
+// uses one takes a "use" off a hidden guess, and when it gets low the Stash
+// says it might be running low. You confirm it's fine or put it on the list.
+
+/** How many cooks a jar of spice is guessed to last. */
+export const SPICE_USES = 12;
+/** Uses left when we start saying it might be low. */
+export const SPICE_LOW = 3;
+
+export function isSpice(x: { name: string; aisle?: string | null }): boolean {
+  return normAisle(x.aisle) === 'spices' || guessAisle(x.name) === 'spices';
+}
+
 /** Find what you have in the stash for an ingredient. */
 export function findInStash(stash: StashItem[], ing: { name: string; unit: string }): StashItem | undefined {
   return stash.find((s) => s.where === 'stash' && !s.deleted && sameThing(s, ing));
@@ -131,9 +145,14 @@ export function planGrab(
   let added = 0;
   const live = all.filter((s) => !s.deleted);
   for (const ing of ingredients) {
-    const need = toBase(ing.amount == null ? null : ing.amount * factor, ing.unit);
+    const spice = isSpice(ing);
+    const need = toBase(ing.amount == null || spice ? null : ing.amount * factor, spice ? '' : ing.unit);
     const have = findInStash(live, ing);
     let missing = need.amount;
+    if (have && spice) {
+      skipped++;
+      continue;
+    }
     if (have) {
       const h = toBase(have.amount, have.unit);
       if (need.amount == null || h.amount == null || h.unit !== need.unit) {
@@ -195,6 +214,11 @@ export function planUse(all: StashItem[], used: Ingredient[], factor: number, no
   for (const ing of used) {
     const have = findInStash(all, ing);
     if (!have) continue;
+    if (isSpice(ing) || isSpice(have)) {
+      const uses = Math.max(0, (have.uses ?? SPICE_USES) - 1);
+      changed.push({ ...have, amount: null, uses, low: uses <= SPICE_LOW ? true : have.low, updatedAt: now });
+      continue;
+    }
     const h = toBase(have.amount, have.unit);
     const n = toBase(ing.amount == null ? null : ing.amount * factor, ing.unit);
     if (h.amount == null || n.amount == null || h.unit !== n.unit) continue;
@@ -260,6 +284,22 @@ export function mergeIntoStash(
     all.filter((s) => (s.family ?? null) === (item.family ?? null)),
     item,
   );
+  if (isSpice(item)) {
+    // A new jar: no amount, a fresh guess of how long it lasts.
+    const base: StashItem = have ?? {
+      id: makeId(),
+      updatedAt: now,
+      name: item.name,
+      amount: null,
+      unit: '',
+      aisle: 'spices',
+      where: 'stash',
+      productId: item.productId ?? null,
+      addedAt: now,
+      ...(item.family ? { family: item.family, addedBy: item.addedBy } : {}),
+    };
+    return { ...base, amount: null, unit: '', uses: SPICE_USES, low: false, updatedAt: now };
+  }
   const add = toBase(item.amount, item.unit);
   if (have) {
     const h = toBase(have.amount, have.unit);
@@ -311,6 +351,7 @@ export function guessAisle(name: string): Aisle {
 export function haveStatus(stash: StashItem[], ing: Ingredient, factor: number): 'all' | 'some' | 'none' {
   const have = findInStash(stash, ing);
   if (!have) return 'none';
+  if (isSpice(ing)) return 'all';
   const h = toBase(have.amount, have.unit);
   const need = toBase(ing.amount == null ? null : ing.amount * factor, ing.unit);
   if (h.amount == null || need.amount == null || h.unit !== need.unit) return 'all';
