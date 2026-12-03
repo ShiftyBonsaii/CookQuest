@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -272,7 +273,17 @@ function Settings() {
   return (
     <Screen edges={['top', 'bottom']} scroll={false}>
       <TopBar title={tr(section === 'look' ? 'me.look' : 'me.ai')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/me'))} />
-      <SettingsScroll>{section === 'look' ? [look, resetCard] : aiCard}</SettingsScroll>
+      <SettingsScroll>
+        {section === 'look'
+          ? [
+              look,
+              resetCard,
+              <Txt key="version" variant="small" style={{ textAlign: 'center' }}>
+                {tr('settings.version', { v: Constants.expoConfig?.version ?? '' })}
+              </Txt>,
+            ]
+          : aiCard}
+      </SettingsScroll>
     </Screen>
   );
 }

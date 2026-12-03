@@ -856,6 +856,7 @@ const en = {
   'remind.useByBody': 'It goes off tomorrow. Open Cook now in Recipes to find something to make with it.',
   'review.fromVideo': 'Read from a video. Amounts that weren’t said or shown are the AI’s guesses, so check them before saving.',
   'aierr.noVideo': 'Reading videos only works with Gemini. Switch the AI helper to Gemini, or paste the recipe text instead.',
+  'settings.version': 'CookQuest {v}',
 };
 
 export type TKey = keyof typeof en;
@@ -1691,6 +1692,7 @@ const cs: Partial<Record<TKey, string>> = {
   'remind.useByBody': 'Zítra se zkazí. V Receptech otevři Uvařit hned a najdi, co z toho uvařit.',
   'review.fromVideo': 'Přečteno z videa. Množství, která ve videu nezazněla ani nebyla vidět, AI odhadla, tak je před uložením zkontroluj.',
   'aierr.noVideo': 'Čtení videí funguje jen s Gemini. Přepni AI pomocníka na Gemini, nebo vlož text receptu.',
+  'settings.version': 'CookQuest {v}',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

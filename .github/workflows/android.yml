@@ -69,6 +69,16 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk CookQuest.apk
           gh release delete android-latest --yes --cleanup-tag || true
+          VERSION=$(node -p "require('./app.json').expo.version")
+          {
+            echo "Open this page on your phone and tap CookQuest.apk to install or update."
+            echo "Built from ${GITHUB_SHA::7} on $(date -u '+%Y-%m-%d %H:%M UTC')."
+            echo
+            # The newest section of CHANGELOG.md.
+            awk '/^## /{n++} n==1' CHANGELOG.md
+            echo
+            echo "All versions: https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md"
+          } > notes.md
           gh release create android-latest CookQuest.apk \
-            --title "Latest Android build" \
-            --notes "Built from ${GITHUB_SHA::7} on $(date -u '+%Y-%m-%d %H:%M UTC'). Open this page on your phone and tap CookQuest.apk to install or update."
+            --title "CookQuest $VERSION (latest Android build)" \
+            --notes-file notes.md

@@ -3,11 +3,15 @@
 Your personal cookbook. Collect recipes, make them your own and keep track of
 what you eat, with a little game on top.
 
-Paste a recipe, a link or a photo of a cookbook page, or share one from another
+Paste a recipe, a link (including YouTube videos) or a photo of a cookbook page, or share one from another
 app, and the AI turns it into a clean recipe with ingredients, steps, servings,
 tags and nutrition. Plan your week, shop for it, cook step by step and earn XP
 and Cookaroos (the app's coins) as you go. Everything syncs between your
 Android phone and your PC.
+
+**Version 0.9.0.** See [CHANGELOG.md](CHANGELOG.md) for what changed in each
+version. The newest Android build is on the
+[Latest Android build](https://github.com/ShiftyBonsaii/CookQuest/releases/tag/android-latest) page.
 
 Built with Expo / React Native (Android and web), Supabase for sync, and the
 Gemini API (free tier) for the AI. The AI sits behind a small provider layer,

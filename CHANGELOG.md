@@ -1,0 +1,85 @@
+# What's new in CookQuest
+
+Each version lists what changed, newest first. The latest Android build is
+always on the [Latest Android build](https://github.com/ShiftyBonsaii/CookQuest/releases/tag/android-latest)
+page, and its notes show the newest section below.
+
+## 0.9.0 (3 Dec 2026, evening)
+
+- **Cook now:** a chip on Recipes that sorts your recipes by how much you
+  already have in the Stash ("You have it all", "Missing 2"). Recipes that use
+  up food going off soon come first.
+- **Use-by dates:** tap an item in the Stash to set one. It turns gold 2 days
+  before and red when it's past, with a reminder at 10:00 the day before.
+- **Recipes from YouTube:** paste a YouTube link (videos and Shorts) and the AI
+  watches it. Amounts that weren't said or shown are guesses, and the review
+  screen says so. Gemini only.
+- The app now shows its version in Settings.
+
+## 0.8.0 (3 Dec 2026, afternoon)
+
+- **Your own amounts:** tap an ingredient's amount and type what you want.
+  "Whole recipe" scales everything, "Only this" changes just that ingredient,
+  and the calories update to match.
+- **Spices** have no amount in the Stash. The app guesses when a jar might be
+  running low, and you confirm it's fine or put it on the list. Recipes show
+  spice amounts with a "~".
+- **Hold a meal in Stats** for options: change the portion, put it back in the
+  Stash, remove it from history, or delete the whole cook.
+- **Side dishes:** your own portion size (any amount, round steps), and extra
+  you made goes to the Stash as leftovers.
+- **Leftover life** per dish (fish and rice 2 days, soups 4, otherwise 3),
+  changeable per recipe.
+- My version can change the number of servings.
+- Settings → Start fresh clears your cooking and eating history.
+- Food names from the dictionary and quick sides follow the app language, and
+  so do the eating-out comments.
+- Better dictionary suggestions (ground meat finds Minced meat, a tick for
+  known items like milk).
+- Faster AI for side dishes and the meal planner.
+
+## 0.7.0 (3 Dec 2026, morning)
+
+- **Family mode:** share a shopping list and Stash with the people you live
+  with, using a join code.
+- **Side dishes** for recipes: quick ones, AI ideas, or one of your recipes.
+- **Photos in the cloud:** when signed in, photos move to Supabase Storage so
+  only a link is synced.
+- **Reminders** on Android: leftovers, shopping for planned meals, and your
+  cooking streak.
+- The photo header stays readable on light photos.
+- The Supabase project details are no longer inside the code.
+
+## 0.6.0 (2 Dec 2026, afternoon)
+
+- **Meal planner** inside Recipes, with AI picks from your own recipes and a
+  week's shopping list.
+- **Quests** moved to Me: 1 daily, 4 weekly and 2 monthly.
+- Add a recipe from photos (up to 3 pages), up to 5 photos per recipe.
+- Tags picked from chips, a unit list in the editor, and richer AI tags
+  (main ingredients, diet, allergens).
+
+## 0.5.0 (2 Dec 2026, midday)
+
+- **New look:** lime colours, photo headers, Oswald titles, floating tab bar,
+  dark mode and a new app icon.
+- Cookaroos (coins) with their own icon, a level roadmap up to level 100.
+- Your own food photos, a food dictionary in English and Czech, haptics switch.
+- Emojis removed from the app.
+
+## 0.4.0 (2 Dec 2026)
+
+- Shop, styles, badges, monthly and yearly recaps, Health Connect.
+
+## 0.3.0 (2 Dec 2026)
+
+- Stats, goals and training, and the Me tab.
+
+## 0.2.0 (2 Dec 2026)
+
+- Stash, leftovers, products, barcode scan, ingredient swaps and My version.
+
+## 0.1.0 (2 Dec 2026)
+
+- First version: recipes, AI extraction from text and links, cooking mode,
+  levels and XP, sync, Czech and English.
