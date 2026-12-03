@@ -9,7 +9,7 @@ import { errorText } from '../../lib/ai/errors';
 import { makeMyVersion, suggestSwaps } from '../../lib/ai/extract';
 import { cookContext } from '../../lib/goals';
 import { scaleIngredient } from '../../lib/quantities';
-import { mealOf, sideNutrition, sidePerServing } from '../../lib/sides';
+import { mealOf, sideNutrition, sidePerServing, stepSide } from '../../lib/sides';
 import { effectiveIngredients, haveStatus, keepsDaysFor, stepsFor } from '../../lib/stash';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
@@ -61,7 +61,7 @@ function RecipeScreen() {
   const sides = recipe.sides ?? [];
   /** Your own portion of a side: the amounts above are for one serving. */
   const setSide = (sideId: string, scale: number) =>
-    updateRecipe(recipe.id, { sides: sides.map((x) => (x.id === sideId ? { ...x, scale: Math.round(scale * 100) / 100 } : x)) });
+    updateRecipe(recipe.id, { sides: sides.map((x) => (x.id === sideId ? { ...x, scale: Math.round(scale * 10000) / 10000 } : x)) });
   const keeps = keepsDaysFor(recipe);
   const setKeeps = (days: number) => {
     updateRecipe(recipe.id, { keepsDays: days });
@@ -325,13 +325,13 @@ function RecipeScreen() {
                     <IconButton
                       name="remove"
                       label={tr('side.less')}
-                      onPress={() => setSide(side.id, Math.max(0.25, (side.scale ?? 1) - 0.25))}
+                      onPress={() => setSide(side.id, stepSide(side, -1))}
                       style={{ width: 32, height: 32, backgroundColor: t.surf }}
                     />
                     <IconButton
                       name="add"
                       label={tr('side.more')}
-                      onPress={() => setSide(side.id, Math.min(4, (side.scale ?? 1) + 0.25))}
+                      onPress={() => setSide(side.id, stepSide(side, 1))}
                       style={{ width: 32, height: 32, backgroundColor: t.surf }}
                     />
                     <Pressable
