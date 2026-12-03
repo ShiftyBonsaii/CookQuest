@@ -823,6 +823,7 @@ const en = {
   'meal.edit': 'Edit',
   'meal.deleteCook': 'Delete the whole cook and its leftovers',
   'meal.deleteSure': 'Tap again to delete everything',
+  'stash.known': '{name} is a known item, so it matches your recipes.',
 };
 
 export type TKey = keyof typeof en;
@@ -1625,6 +1626,7 @@ const cs: Partial<Record<TKey, string>> = {
   'meal.edit': 'Upravit',
   'meal.deleteCook': 'Smazat celé vaření i zbytky',
   'meal.deleteSure': 'Klepni znovu pro smazání všeho',
+  'stash.known': '{name} je známá položka, takže se spáruje s recepty.',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

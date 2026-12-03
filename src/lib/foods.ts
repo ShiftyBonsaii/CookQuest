@@ -261,6 +261,7 @@ export function suggestFoods(
     out.length < limit && !out.includes(f) && out.push(f);
   const exact = findFood(typed);
   if (exact) add(exact);
+  const starts: { f: Food; len: number }[] = [];
   for (const f of list) {
     // Names first, then other words for it ("ground meat" finds Minced meat).
     const names = [
@@ -273,8 +274,10 @@ export function suggestFoods(
         (n) => n.startsWith(q) || n.split(" ").some((w) => w.startsWith(q)),
       )
     )
-      add(f);
+      starts.push({ f, len: names[0].length });
   }
+  // Shortest names first: "mlé" offers Mléko before Mleté maso.
+  starts.sort((a, b) => a.len - b.len).forEach((x) => add(x.f));
   if (out.length < limit && q.length >= 4) {
     const allowed = Math.max(1, Math.floor(q.length / 4));
     const close: { f: Food; d: number }[] = [];

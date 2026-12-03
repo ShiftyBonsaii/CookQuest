@@ -15,7 +15,7 @@ import {
   Txt,
 } from "../../components/ui";
 import { formatAmount } from "../../lib/quantities";
-import { foodName, initFoods, showFoodName, suggestFoods } from "../../lib/foods";
+import { findFood, foodName, initFoods, showFoodName, suggestFoods } from "../../lib/foods";
 import { useLang, useT, type T } from "../../lib/i18n";
 import { newId, useStore } from "../../lib/store";
 import {
@@ -238,6 +238,13 @@ function AddRow({
     setText("");
   };
   // Offer a general name from the food dictionary, so it matches recipes.
+  // A typed name that's already a dictionary food (shown with a tick).
+  const known = useMemo(() => {
+    const p = parseItemText(text);
+    initFoods(normName);
+    const f = p.name.trim() ? findFood(p.name) : undefined;
+    return f && normName(foodName(f, lang)) === normName(p.name) ? foodName(f, lang) : null;
+  }, [text, lang]);
   const ideas = useMemo(() => {
     const p = parseItemText(text);
     initFoods(normName);
@@ -282,7 +289,13 @@ function AddRow({
           color={t.onAcc}
         />
       </View>
-      {ideas.length ? (
+      {known ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Icon name="checkmark-circle" size={16} color={t.good} />
+          <Txt variant="small">{tr("stash.known", { name: known })}</Txt>
+        </View>
+      ) : null}
+      {ideas.length > 0 && !known ? (
         <View
           style={{
             flexDirection: "row",
