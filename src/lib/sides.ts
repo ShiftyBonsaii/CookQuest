@@ -193,19 +193,26 @@ export function mealOf(r: Recipe, recipes: Recipe[], tr: (side: string, how: str
 }
 
 /**
- * The next portion size for a side, in round steps of its main ingredient:
- * 10 g/ml up to 100, 25 up to 300, then 50 (½ for pieces). Recipe sides go in quarters.
+ * The next portion size for a side, in round steps of its main ingredient. The
+ * step grows with the amount (10 g under 100, 25 under 300, 50 under 1000, then
+ * 100; ½ for pieces). No upper limit: it's your portion. Recipe sides go in quarters.
  */
 export function stepSide(side: Side, dir: 1 | -1): number {
   const k = side.scale ?? 1;
   const main = side.recipeId ? undefined : side.ingredients.find((i) => i.amount);
-  if (!main?.amount) return Math.min(4, Math.max(0.25, Math.round((k + 0.25 * dir) * 4) / 4));
+  if (!main?.amount) return Math.max(0.25, Math.round((k + 0.25 * dir) * 4) / 4);
   const base = main.amount;
-  const unit = main.unit.toLowerCase();
-  const weight = /^(g|ml|gram|grams)$/.test(unit);
-  const step = weight ? (base <= 100 ? 10 : base <= 300 ? 25 : 50) : 0.5;
+  const weight = /^(g|ml|gram|grams)$/.test(main.unit.toLowerCase());
   const now = base * k;
+  const at = dir > 0 ? now : now - 1e-6;
+  const step = !weight ? 0.5 : at < 100 ? 10 : at < 300 ? 25 : at < 1000 ? 50 : 100;
   const next = dir > 0 ? (Math.floor(now / step + 1e-6) + 1) * step : (Math.ceil(now / step - 1e-6) - 1) * step;
-  const clamped = Math.min(base * 4, Math.max(step, next));
-  return clamped / base;
+  return Math.max(step, next) / base;
+}
+
+/** Set a side's portion from a typed amount of its main ingredient (per serving). */
+export function scaleForAmount(side: Side, amount: number): number | null {
+  const main = side.recipeId ? undefined : side.ingredients.find((i) => i.amount);
+  if (!main?.amount || !(amount > 0)) return null;
+  return amount / main.amount;
 }

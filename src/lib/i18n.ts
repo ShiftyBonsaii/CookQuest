@@ -798,7 +798,7 @@ const en = {
   'side.kcalPer': '{n} kcal a serving',
   'side.less': 'Smaller portion',
   'side.more': 'Bigger portion',
-  'side.portionHint': 'Amounts are for one serving. Use − and + to set your own portion.',
+  'side.portionHint': 'Amounts are for one serving. Use − and + for your own portion, or tap a side to type any amount.',
   'side.extraTitle': 'Made extra of a side?',
   'side.extraHint': 'Extra portions go to Cooked in Stash as leftovers.',
   'side.portionsShort': 'portions',
@@ -814,6 +814,7 @@ const en = {
   'reset.button': 'Clear food history',
   'reset.sure': 'Tap again to clear',
   'reset.done': 'Food history cleared.',
+  'side.typeAmount': '{name} per serving ({unit})',
 };
 
 export type TKey = keyof typeof en;
@@ -1591,7 +1592,7 @@ const cs: Partial<Record<TKey, string>> = {
   'side.kcalPer': '{n} kcal na porci',
   'side.less': 'Menší porce',
   'side.more': 'Větší porce',
-  'side.portionHint': 'Množství je na jednu porci. Přes − a + si nastavíš vlastní porci.',
+  'side.portionHint': 'Množství je na jednu porci. Přes − a + si nastavíš vlastní porci, nebo klepni na přílohu a napiš libovolné množství.',
   'side.extraTitle': 'Uvařil(a) jsi přílohu navíc?',
   'side.extraHint': 'Porce navíc se uloží do Uvařeno ve Spíži jako zbytky.',
   'side.portionsShort': 'porcí',
@@ -1607,6 +1608,7 @@ const cs: Partial<Record<TKey, string>> = {
   'reset.button': 'Smazat historii jídla',
   'reset.sure': 'Klepni znovu pro smazání',
   'reset.done': 'Historie jídla smazána.',
+  'side.typeAmount': '{name} na porci ({unit})',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

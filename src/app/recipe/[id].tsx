@@ -8,8 +8,8 @@ import { Banner, Button, Card, Checkbox, Chip, Icon, IconButton, Input, Segmente
 import { errorText } from '../../lib/ai/errors';
 import { makeMyVersion, suggestSwaps } from '../../lib/ai/extract';
 import { cookContext } from '../../lib/goals';
-import { scaleIngredient } from '../../lib/quantities';
-import { mealOf, sideNutrition, sidePerServing, stepSide } from '../../lib/sides';
+import { parseAmount, scaleIngredient } from '../../lib/quantities';
+import { mealOf, scaleForAmount, sideNutrition, sidePerServing, stepSide } from '../../lib/sides';
 import { effectiveIngredients, haveStatus, keepsDaysFor, stepsFor } from '../../lib/stash';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
@@ -33,6 +33,8 @@ function RecipeScreen() {
   const recipe = getRecipe(id);
   const [servings, setServings] = useState(recipe?.servings ?? 2);
   const [ticked, setTicked] = useState<Set<number>>(new Set());
+  const [editSide, setEditSide] = useState<string | null>(null);
+  const [sideText, setSideText] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showReward, setShowReward] = useState(!!reward);
   const [openSwap, setOpenSwap] = useState<number | null>(null);
@@ -309,9 +311,24 @@ function RecipeScreen() {
               {sides.map((side) => {
                 const per = sidePerServing(side, recipes);
                 const sn = sideNutrition(side, recipes);
+                const main = side.recipeId ? undefined : per.find((i) => i.amount);
+                const saveTyped = () => {
+                  const k = scaleForAmount(side, parseAmount(sideText) ?? NaN);
+                  if (k) setSide(side.id, k);
+                  setEditSide(null);
+                };
                 return (
-                  <View key={side.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }}>
-                    <Pressable style={{ flex: 1 }} onPress={() => (side.recipeId ? router.push(`/recipe/${side.recipeId}`) : undefined)}>
+                  <View key={side.id} style={{ borderTopWidth: 1, borderTopColor: t.line }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }}>
+                    <Pressable
+                      style={{ flex: 1 }}
+                      onPress={() => {
+                        if (side.recipeId) return router.push(`/recipe/${side.recipeId}`);
+                        if (!main) return;
+                        setSideText(scaleIngredient(main, 1).replace(/\s*[^\d.,½¼¾⅓⅔]+$/, ''));
+                        setEditSide(editSide === side.id ? null : side.id);
+                      }}
+                    >
                       <Txt style={{ fontFamily: t.font.bold }}>
                         {side.name}
                         {side.recipeId ? <Txt variant="small"> · {tr('side.yourRecipe')}</Txt> : null}
@@ -341,6 +358,23 @@ function RecipeScreen() {
                     >
                       <Icon name="close-circle" size={20} color={t.mute} />
                     </Pressable>
+                  </View>
+                  {editSide === side.id && main ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 10 }}>
+                      <Txt variant="small" style={{ flex: 1 }}>
+                        {tr('side.typeAmount', { name: main.name, unit: main.unit })}
+                      </Txt>
+                      <Input
+                        value={sideText}
+                        onChangeText={setSideText}
+                        keyboardType="decimal-pad"
+                        autoFocus
+                        onSubmitEditing={saveTyped}
+                        style={{ width: 90, textAlign: 'center' }}
+                      />
+                      <Button small title={tr('common.save')} onPress={saveTyped} />
+                    </View>
+                  ) : null}
                   </View>
                 );
               })}
