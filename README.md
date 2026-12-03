@@ -26,11 +26,15 @@ The app is available in English and Czech.
 - You check everything on a review screen before saving. Tags are picked from
   chips, and units from a list (pcs, g, tbsp, clove, pinch, can…).
 - Use your own photos for a recipe (camera or gallery), or add one after
-  cooking. Photos are shrunk to about 100 KB and synced.
+  cooking. Photos are shrunk to about 100 KB. When you're signed in they're
+  moved to Supabase Storage, so only a link is synced.
 - **Swaps:** 2–3 AI alternatives for main ingredients, each saying how the
   dish changes.
 - **My version:** tell the AI how you want a recipe; it keeps the original
   and shows what changed.
+- **Sides:** add a side dish to a recipe: a quick one (rice, potatoes,
+  dumplings, salad…), an AI idea, or another of your recipes. Sides scale with
+  servings and count in nutrition, shopping, the planner and cooking mode.
 
 ### Meal planner
 - Week view (Mon–Sun) with breakfast, lunch and dinner, opened from the week
@@ -88,7 +92,9 @@ The app is available in English and Czech.
   diner), frames, titles, confetti, a bell timer and comic recaps.
 - Goal & training, and About me (diet, allergies, dislikes, kitchen). The AI
   uses these everywhere.
-- **Settings:** language, light/dark theme, accent colour and tap vibration.
+- **Settings:** language, light/dark theme, accent colour, tap vibration and
+  reminders (Android): leftovers on their last day, shopping the evening
+  before a planned meal, and a cooking streak about to end. All off by default.
   AI helper is a separate screen.
 
 ### Small things
@@ -108,7 +114,8 @@ These stay on each device: theme, accent colour, language, vibration, Health
 Connect and whether you've seen the intro.
 
 Note: the PC (web) version stores data in the browser, which allows about 5 MB.
-Lots of photos can fill that up. The Android app has no such limit.
+Photos only take space there until they're uploaded, so sign in to keep it
+small. The Android app has no such limit.
 
 ## Getting the app
 

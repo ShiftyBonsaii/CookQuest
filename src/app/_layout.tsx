@@ -20,6 +20,7 @@ import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
 import { StoreProvider, useStore } from '../lib/store';
 import { ThemeProvider, useTheme } from '../lib/theme';
 import { HealthSync } from '../components/HealthSync';
+import { Reminders } from '../components/Reminders';
 import { setHaptics } from '../components/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -54,6 +55,7 @@ function AppStack() {
       <StatusBar style={t.dark ? 'light' : 'dark'} />
       {Platform.OS !== 'web' ? <ShareHandler /> : null}
       <HealthSync />
+      <Reminders />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="add" />
@@ -74,6 +76,7 @@ function AppStack() {
         <Stack.Screen name="plan" />
         <Stack.Screen name="plan-pick" />
         <Stack.Screen name="family" />
+        <Stack.Screen name="side" />
         <Stack.Screen name="recap" options={{ gestureEnabled: false }} />
         <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
       </Stack>

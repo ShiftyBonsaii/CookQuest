@@ -10,6 +10,7 @@ import type { Session } from '@supabase/supabase-js';
 import { BUILT_IN_SUPABASE, SUPABASE_KEY, SUPABASE_URL } from './config';
 import { REWARDS, allQuests, levelFromXp } from './game';
 import { resolveLang, translate } from './i18n';
+import { movePhotosToCloud } from './photoSync';
 import { createFamily, fetchFamily, FamilySetupError, getSupabase, joinFamily, leaveFamily, renameInFamily, syncKind, type FamilyInfo, type Kind } from './sync';
 import { planGrab, planUse } from './stash';
 import type { CookEntry, Ingredient, LocalPrefs, LogEntry, PlanEntry, Product, Profile, Recipe, RecipeDraft, StashItem, SyncMeta } from './types';
@@ -302,6 +303,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     syncing.current = true;
     setSyncStatus('syncing');
     try {
+      // Photos first: swap local photos for cloud links, so only links get synced.
+      const uploaded = new Map<string, string>();
+      const recPhotos = await movePhotosToCloud(sb, session.user.id, recipesRef.current, uploaded);
+      if (recPhotos.changed.length) {
+        const byId = new Map(recPhotos.changed.map((x) => [x.id, x]));
+        const next = recipesRef.current.map((x) => byId.get(x.id) ?? x);
+        recipesRef.current = next;
+        setRecipes(next);
+        save(KEYS.recipes, next);
+        recPhotos.changed.forEach((x) => markDirty('recipe', x.id));
+      }
+      const cookPhotos = recPhotos.error ? null : await movePhotosToCloud(sb, session.user.id, cooksRef.current, uploaded);
+      if (cookPhotos?.changed.length) {
+        const byId = new Map(cookPhotos.changed.map((x) => [x.id, x]));
+        const next = cooksRef.current.map((x) => byId.get(x.id) ?? x);
+        cooksRef.current = next;
+        setCooks(next);
+        save(KEYS.cooks, next);
+        cookPhotos.changed.forEach((x) => markDirty('cook', x.id));
+      }
       const s = syncRef.current;
       const snap = (items: SyncMeta[]) => new Map(items.map((x) => [x.id, x.updatedAt]));
       const snapshot: Record<Kind, Map<string, number>> = {
@@ -426,7 +447,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } finally {
       syncing.current = false;
     }
-  }, [sb, session]);
+  }, [sb, session, markDirty]);
 
   const scheduleSync = useCallback(() => {
     if (syncTimer.current) clearTimeout(syncTimer.current);

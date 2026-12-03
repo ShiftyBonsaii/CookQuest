@@ -83,7 +83,7 @@ function cleanSwaps(v: unknown): SwapOption[] | undefined {
   return out.length ? out : undefined;
 }
 
-function toNumber(v: unknown): number | null {
+export function toNumber(v: unknown): number | null {
   if (typeof v === 'number' && isFinite(v)) return v;
   if (typeof v === 'string' && v.trim() && isFinite(Number(v))) return Number(v);
   return null;
@@ -281,7 +281,7 @@ export async function extractFromLink(url: string, ai: AISettings, context = '')
 
 // ---------- Swaps for a saved recipe ----------
 
-function langLine(ai: AISettings, sample: string): string {
+export function langLine(ai: AISettings, sample: string): string {
   return ai.recipeLanguage.trim()
     ? `Write in ${ai.recipeLanguage.trim()}.`
     : `Write in the same language as the recipe (it starts: "${sample.slice(0, 80)}").`;

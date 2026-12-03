@@ -6,6 +6,7 @@ import { listGeminiModels } from '../lib/ai/gemini';
 import { AIError, getProvider } from '../lib/ai/provider';
 import { errorText } from '../lib/ai/errors';
 import { LANGUAGES, useT } from '../lib/i18n';
+import { allowReminders, REMINDERS_SUPPORTED } from '../lib/reminders';
 import { useStore } from '../lib/store';
 import { ACCENTS, isHex, useTheme, withSection } from '../lib/theme';
 import type { AIProviderName, ThemeMode } from '../lib/types';
@@ -28,6 +29,17 @@ function Settings() {
   const [lang, setLang] = useState(ai.recipeLanguage);
   const [custom, setCustom] = useState(ACCENTS.some((a) => a.value === prefs.accent) ? '' : prefs.accent);
   const [test, setTest] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [remindErr, setRemindErr] = useState(false);
+  const reminders = prefs.reminders ?? {};
+  const toggleReminder = async (k: 'leftovers' | 'shopping' | 'streak') => {
+    const next = !reminders[k];
+    setRemindErr(false);
+    if (next && !(await allowReminders())) {
+      setRemindErr(true);
+      return;
+    }
+    updatePrefs({ reminders: { ...reminders, [k]: next } });
+  };
   const [testing, setTesting] = useState(false);
   const [models, setModels] = useState<string[] | null>(null);
 
@@ -100,6 +112,22 @@ function Settings() {
           ]}
         />
       </Field>
+      {REMINDERS_SUPPORTED ? (
+        <Field label={tr('settings.reminders')} hint={tr('settings.remindersHint')}>
+          <View style={{ gap: 8 }}>
+            {remindErr ? <Banner kind="error" text={tr('settings.remindersDenied')} /> : null}
+            {(['leftovers', 'shopping', 'streak'] as const).map((k) => (
+              <Option
+                key={k}
+                title={tr(`settings.remind.${k}` as 'settings.remind.leftovers')}
+                text={tr(`settings.remind.${k}Text` as 'settings.remind.leftoversText')}
+                on={!!reminders[k]}
+                onPress={() => toggleReminder(k)}
+              />
+            ))}
+          </View>
+        </Field>
+      ) : null}
       <Field label={tr('settings.accent')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {ACCENTS.map((a) => (

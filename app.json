@@ -88,6 +88,12 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#1C1C1C"
+        }
       ]
     ],
     "experiments": {

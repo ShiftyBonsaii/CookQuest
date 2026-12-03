@@ -148,3 +148,33 @@ grant update (name) on public.family_members to authenticated;
 grant select, insert, update, delete on public.family_items to authenticated;
 revoke execute on function public.my_family(), public.create_family(text, text), public.join_family(text, text), public.leave_family() from public, anon;
 grant execute on function public.my_family(), public.create_family(text, text), public.join_family(text, text), public.leave_family() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Photos: your food photos are stored as files in the "photos" bucket instead
+-- of inside the synced data. Each person writes only to their own folder.
+-- Files have long random names and the bucket can't be listed, so a photo can
+-- only be opened by someone who has its link.
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('photos', 'photos', true, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists "photos: add own" on storage.objects;
+create policy "photos: add own" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "photos: see own" on storage.objects;
+create policy "photos: see own" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "photos: change own" on storage.objects;
+create policy "photos: change own" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "photos: remove own" on storage.objects;
+create policy "photos: remove own" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);

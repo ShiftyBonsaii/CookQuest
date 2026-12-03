@@ -9,6 +9,7 @@ import { errorText } from '../../lib/ai/errors';
 import { makeMyVersion, suggestSwaps } from '../../lib/ai/extract';
 import { cookContext } from '../../lib/goals';
 import { scaleIngredient } from '../../lib/quantities';
+import { mealOf, sideNutrition, sidePerServing } from '../../lib/sides';
 import { effectiveIngredients, haveStatus, stepsFor } from '../../lib/stash';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
@@ -28,7 +29,7 @@ function RecipeScreen() {
   const t = useTheme();
   const tr = useT();
   const { id, reward } = useLocalSearchParams<{ id: string; reward?: string }>();
-  const { getRecipe, deleteRecipe, cooks, updateRecipe, stash, addToGrab, profile } = useStore();
+  const { getRecipe, deleteRecipe, cooks, updateRecipe, stash, addToGrab, profile, recipes } = useStore();
   const recipe = getRecipe(id);
   const [servings, setServings] = useState(recipe?.servings ?? 2);
   const [ticked, setTicked] = useState<Set<number>>(new Set());
@@ -56,7 +57,10 @@ function RecipeScreen() {
   const mine = !!(recipe.myVersion && recipe.useMyVersion);
   const { list: ings, swapped } = effectiveIngredients(recipe);
   const steps = stepsFor(recipe);
-  const n = mine ? recipe.myVersion!.nutrition ?? recipe.nutrition : recipe.nutrition;
+  const meal = mealOf(recipe, recipes, (name, how) => `${name}: ${how}`);
+  const sides = recipe.sides ?? [];
+  // Per serving for the whole plate, sides included.
+  const n = meal.nutrition;
   const hasSwaps = recipe.ingredients.some((i) => i.swaps?.length);
   const pickSwap = (i: number, opt: number | null) => {
     const next = { ...(recipe.activeSwaps ?? {}) };
@@ -191,7 +195,8 @@ function RecipeScreen() {
             </View>
             {n ? (
               <Txt variant="small">
-                {tr('recipe.perServing', { kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat })}
+                {tr('recipe.perServing', { kcal: Math.round(n.kcal), protein: Math.round(n.protein), carbs: Math.round(n.carbs), fat: Math.round(n.fat) })}
+                {sides.length ? ` · ${tr('side.included')}` : ''}
               </Txt>
             ) : null}
 
@@ -282,6 +287,42 @@ function RecipeScreen() {
                 );
               })}
             </View>
+            </Card>
+
+            <Card style={{ gap: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                <Txt variant="h2" style={{ flex: 1 }}>
+                  {tr('side.title')}
+                </Txt>
+                <Button small kind="secondary" icon="add" title={tr('side.add')} onPress={() => router.push({ pathname: '/side', params: { id: recipe.id } })} />
+              </View>
+              {!sides.length ? <Txt variant="small">{tr('side.none')}</Txt> : null}
+              {sides.map((side) => {
+                const per = sidePerServing(side, recipes);
+                const sn = sideNutrition(side, recipes);
+                return (
+                  <View key={side.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }}>
+                    <Pressable style={{ flex: 1 }} onPress={() => (side.recipeId ? router.push(`/recipe/${side.recipeId}`) : undefined)}>
+                      <Txt style={{ fontFamily: t.font.bold }}>
+                        {side.name}
+                        {side.recipeId ? <Txt variant="small"> · {tr('side.yourRecipe')}</Txt> : null}
+                      </Txt>
+                      <Txt variant="small" numberOfLines={2}>
+                        {[per.map((i) => `${i.name} ${scaleIngredient({ ...i, name: '' }, servings).trim()}`.trim()).join(', '), sn ? tr('side.kcalPer', { n: Math.round(sn.kcal) }) : '']
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Txt>
+                    </Pressable>
+                    <Pressable
+                      hitSlop={8}
+                      accessibilityLabel={tr('side.remove')}
+                      onPress={() => updateRecipe(recipe.id, { sides: sides.filter((x) => x.id !== side.id) })}
+                    >
+                      <Icon name="close-circle" size={20} color={t.mute} />
+                    </Pressable>
+                  </View>
+                );
+              })}
             </Card>
 
             {aiError ? <Banner kind="error" text={aiError} /> : null}
@@ -404,7 +445,7 @@ function RecipeScreen() {
               name="cart-outline"
               label={tr('recipe.addMissing')}
               onPress={() => {
-                const r = addToGrab(recipe, ings, factor);
+                const r = addToGrab(recipe, meal.ingredients, factor);
                 setGrabMsg(r.added ? tr('recipe.addedToGrab', { n: r.added, skipped: r.skipped }) : tr('recipe.haveAll'));
               }}
               style={{ width: 52, height: 52, borderRadius: t.r(26), backgroundColor: t.dark ? '#444444' : '#333333' }}

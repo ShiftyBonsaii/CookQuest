@@ -7,7 +7,8 @@ import { errorText } from '../lib/ai/errors';
 import { cookContext } from '../lib/goals';
 import { useLang, useT, type TKey } from '../lib/i18n';
 import { SLOTS, addDaysTo, dayId, mondayOf, parseDay, plansFor, weekDays } from '../lib/plan';
-import { effectiveIngredients, leftovers } from '../lib/stash';
+import { mealOf } from '../lib/sides';
+import { leftovers } from '../lib/stash';
 import { newId, useStore } from '../lib/store';
 import { useTheme, withSection } from '../lib/theme';
 import type { MealSlot, PlanEntry } from '../lib/types';
@@ -40,7 +41,7 @@ function PlanScreen() {
       if (!days.includes(p.day) || p.day < today || !p.recipeId) continue;
       const r = getRecipe(p.recipeId);
       if (!r) continue;
-      const res = addToGrab(r, effectiveIngredients(r).list, p.servings / (r.servings || 1));
+      const res = addToGrab(r, mealOf(r, recipes, (x) => x).ingredients, p.servings / (r.servings || 1));
       added += res.added;
       skipped += res.skipped;
       meals += 1;
@@ -210,7 +211,7 @@ function PlannedRow({ p, onServings, onRemove }: { p: PlanEntry; onServings: (n:
           <Txt variant="label" numberOfLines={2}>
             {title}
           </Txt>
-          {p.cookId ? <Txt variant="small">{tr('plan.leftovers')}</Txt> : null}
+          {p.cookId ? <Txt variant="small">{tr('plan.leftovers')}</Txt> : r?.sides?.length ? <Txt variant="small" numberOfLines={1}>+ {r.sides.map((x) => x.name).join(', ')}</Txt> : null}
         </Pressable>
         <Pressable onPress={onRemove} hitSlop={8} accessibilityLabel={tr('plan.remove')}>
           <Icon name="close-circle" size={20} color={t.mute} />

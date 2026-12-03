@@ -76,7 +76,23 @@ export interface Recipe extends SyncMeta {
   myVersion?: MyVersion | null;
   /** Show "My version" by default when it exists. */
   useMyVersion?: boolean;
+  /** Side dishes served with it (rice, salad, one of your recipes…). */
+  sides?: Side[];
   createdAt: number;
+}
+
+/** A side dish on a recipe. Amounts are for ONE serving and scale with it. */
+export interface Side {
+  id: string;
+  name: string;
+  /** Set when the side is another of your recipes. */
+  recipeId?: string | null;
+  /** For quick and AI sides: ingredients for one serving. */
+  ingredients: Ingredient[];
+  /** Per serving (quick and AI sides; recipe sides use that recipe's). */
+  nutrition?: Nutrition | null;
+  /** Short how-to, shown as an extra step in cooking mode. */
+  how?: string;
 }
 
 /** One finished cooking session. Feeds XP now, Stats and leftovers later. */
@@ -260,6 +276,8 @@ export interface LocalPrefs {
   healthConnect?: boolean;
   /** Small vibrations when tapping buttons (default on). */
   haptics?: boolean;
+  /** Phone reminders on this device (all off by default). */
+  reminders?: { leftovers?: boolean; shopping?: boolean; streak?: boolean };
   supabaseUrl: string;
   supabaseKey: string;
 }

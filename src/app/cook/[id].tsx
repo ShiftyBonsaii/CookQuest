@@ -10,7 +10,8 @@ import { FoodPhotoMenu } from '../../components/game';
 import { levelFromXp } from '../../lib/game';
 import { playBell } from '../../lib/sound';
 import { scaleIngredient } from '../../lib/quantities';
-import { effectiveIngredients, stepsFor } from '../../lib/stash';
+import { mealOf } from '../../lib/sides';
+import { stepsFor } from '../../lib/stash';
 import type { StashItem } from '../../lib/types';
 import { useT } from '../../lib/i18n';
 import { useStore, type Reward } from '../../lib/store';
@@ -112,7 +113,7 @@ function CookMode() {
   const t = useTheme();
   const tr = useT();
   const { id, servings: servingsParam } = useLocalSearchParams<{ id: string; servings?: string }>();
-  const { getRecipe, logCook, profile, takeFromStash, putStash, updateCook, updateRecipe } = useStore();
+  const { getRecipe, logCook, profile, takeFromStash, putStash, updateCook, updateRecipe, recipes } = useStore();
   const recipe = getRecipe(id);
   const servings = Number(servingsParam) || recipe?.servings || 1;
   const [step, setStep] = useState(0);
@@ -132,14 +133,18 @@ function CookMode() {
   }
 
   const factor = servings / recipe.servings;
-  const ings = effectiveIngredients(recipe).list;
-  const mine = !!(recipe.myVersion && recipe.useMyVersion);
-  const baseSteps = stepsFor(recipe);
-  const steps = baseSteps.length ? baseSteps : [{ text: tr('cook.yourWay'), minutes: null, ingredients: [] }];
+  // The recipe plus its side dishes, as one meal.
+  const meal = mealOf(recipe, recipes, (name, how) => tr('side.step', { name, how }).trim());
+  const ings = meal.ingredients;
+  const mainSteps = stepsFor(recipe);
+  const steps = [
+    ...(mainSteps.length ? [] : [{ text: tr('cook.yourWay'), minutes: null, ingredients: [] }]),
+    ...meal.steps,
+  ];
   const total = steps.length;
   const current = steps[step];
   const stepIngs = (current.ingredients ?? []).map((i) => ({ i, ing: ings[i] })).filter((x) => x.ing);
-  const kcal = (mine ? recipe.myVersion?.nutrition?.kcal : recipe.nutrition?.kcal) ?? null;
+  const kcal = meal.nutrition?.kcal ?? null;
 
   const exit = () => (router.canGoBack() ? router.back() : router.replace(`/recipe/${recipe.id}`));
 
@@ -200,7 +205,7 @@ function CookMode() {
                 servingsMade: servings,
                 portionsEaten: portion,
                 kcalPerServing: kcal,
-                nutrition: (mine ? recipe.myVersion?.nutrition : null) ?? recipe.nutrition ?? null,
+                nutrition: meal.nutrition,
                 emoji: recipe.emoji,
                 imageUrl: recipe.imageUrl ?? null,
               });
