@@ -66,8 +66,9 @@ function longestStreak(cooks: CookEntry[]): number {
   return best;
 }
 
-export function earnedBadges(p: Profile, recipes: Recipe[], cooks: CookEntry[], logs: LogEntry[], now = Date.now()): Set<BadgeId> {
+export function earnedBadges(p: Profile, recipes: Recipe[], allCooks: CookEntry[], logs: LogEntry[], now = Date.now()): Set<BadgeId> {
   const out = new Set<BadgeId>();
+  const cooks = allCooks.filter((c) => !c.side);
   if (cooks.length) out.add('first-cook');
   if (longestStreak(cooks) >= 5) out.add('streak-5');
   const leftoverPortions = cooks.reduce((s, c) => s + (c.eats ?? []).reduce((a, e) => a + e.portions, 0), 0);

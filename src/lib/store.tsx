@@ -12,7 +12,7 @@ import { REWARDS, allQuests, levelFromXp } from './game';
 import { resolveLang, translate } from './i18n';
 import { movePhotosToCloud } from './photoSync';
 import { createFamily, fetchFamily, FamilySetupError, getSupabase, joinFamily, leaveFamily, renameInFamily, syncKind, type FamilyInfo, type Kind } from './sync';
-import { planGrab, planUse } from './stash';
+import { keepsDaysFor, planGrab, planUse } from './stash';
 import type { CookEntry, Ingredient, LocalPrefs, LogEntry, PlanEntry, Product, Profile, Recipe, RecipeDraft, StashItem, SyncMeta } from './types';
 
 const KEYS = {
@@ -146,6 +146,14 @@ interface Store {
   importLogs(entries: LogEntry[]): number;
   /** Eat leftover portions later: logs it and gives a little XP. */
   eatLeftover(id: string, portions: number): Reward;
+  /** Extra side made with a meal goes to Cooked as leftovers (no XP). */
+  addSideLeftovers(entries: Omit<CookEntry, 'id' | 'updatedAt' | 'firstTime' | 'side'>[]): void;
+  /** Take a cook out of the log (its leftovers go too). */
+  removeCook(id: string): void;
+  /** Undo one "Ate" of leftovers. */
+  removeEat(cookId: string, index: number): void;
+  /** Clear the cooking log and Stats log (recipes, XP and Cookaroos stay). */
+  clearHistory(): void;
   // cooking
   logCook(entry: Omit<CookEntry, 'id' | 'updatedAt' | 'firstTime'>): Reward;
   // profile & prefs
@@ -794,8 +802,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const logCook = useCallback<Store['logCook']>(
     (e) => {
-      const firstTime = !cooksRef.current.some((c) => !c.deleted && c.recipeId === e.recipeId);
-      const entry: CookEntry = { ...e, id: newId(), updatedAt: Date.now(), firstTime };
+      const firstTime = !cooksRef.current.some((c) => !c.deleted && !c.side && c.recipeId === e.recipeId);
+      const recipe = recipesRef.current.find((r) => r.id === e.recipeId);
+      const entry: CookEntry = { keepsDays: recipe ? keepsDaysFor(recipe) : undefined, ...e, id: newId(), updatedAt: Date.now(), firstTime };
       const next = [entry, ...cooksRef.current];
       cooksRef.current = next;
       setCooks(next);
@@ -812,6 +821,46 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
     [markDirty, scheduleSync, grant],
   );
+
+  const addSideLeftovers = useCallback<Store['addSideLeftovers']>(
+    (entries) => {
+      if (!entries.length) return;
+      const now = Date.now();
+      const made: CookEntry[] = entries.map((e) => ({ ...e, id: newId(), updatedAt: now, firstTime: false, side: true }));
+      const next = [...made, ...cooksRef.current];
+      cooksRef.current = next;
+      setCooks(next);
+      save(KEYS.cooks, next);
+      made.forEach((m) => markDirty('cook', m.id));
+      scheduleSync();
+    },
+    [markDirty, scheduleSync],
+  );
+
+  const removeCook = useCallback<Store['removeCook']>((id) => updateCook(id, { deleted: true }), [updateCook]);
+
+  const removeEat = useCallback<Store['removeEat']>(
+    (cookId, index) => {
+      const c = cooksRef.current.find((x) => x.id === cookId);
+      if (c) updateCook(cookId, { eats: (c.eats ?? []).filter((_, i) => i !== index) });
+    },
+    [updateCook],
+  );
+
+  const clearHistory = useCallback<Store['clearHistory']>(() => {
+    const now = Date.now();
+    const cooksNext = cooksRef.current.map((c) => (c.deleted ? c : { ...c, deleted: true, updatedAt: now }));
+    cooksRef.current = cooksNext;
+    setCooks(cooksNext);
+    save(KEYS.cooks, cooksNext);
+    cooksNext.forEach((c) => markDirty('cook', c.id));
+    const logsNext = logsRef.current.map((l) => (l.deleted ? l : { ...l, deleted: true, updatedAt: now }));
+    logsRef.current = logsNext;
+    setLogs(logsNext);
+    save(KEYS.logs, logsNext);
+    logsNext.forEach((l) => markDirty('log', l.id));
+    scheduleSync();
+  }, [markDirty, scheduleSync]);
 
   const updateProfile = useCallback<Store['updateProfile']>(
     (patch) => writeProfile({ ...profileRef.current, ...patch, updatedAt: Date.now() }),
@@ -874,6 +923,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const visibleProducts = useMemo(() => products.filter((x) => !x.deleted).sort((a, b) => a.name.localeCompare(b.name)), [products]);
 
   const value: Store = {
+    addSideLeftovers,
+    removeCook,
+    removeEat,
+    clearHistory,
     moveStash,
     family,
     familyProblem,

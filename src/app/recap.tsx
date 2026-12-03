@@ -39,7 +39,7 @@ function RecapScreen() {
       period === 'year' ? String(start.getFullYear()) : start.toLocaleDateString(lang, { month: 'long', ...(off < 0 && start.getMonth() === 11 ? { year: 'numeric' } : {}) });
 
     const meals = mealsBetween(from, to, cooks, logs, recipes);
-    const home = cooks.filter((c) => !c.deleted && c.cookedAt >= from && c.cookedAt < to);
+    const home = cooks.filter((c) => !c.deleted && !c.side && c.cookedAt >= from && c.cookedAt < to);
     const outs = logs.filter((l) => !l.deleted && l.type === 'out' && l.at >= from && l.at < to);
     const workouts = workoutsBetween(from, to, logs);
 

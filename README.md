@@ -35,6 +35,8 @@ The app is available in English and Czech.
 - **Sides:** add a side dish to a recipe: a quick one (rice, potatoes,
   dumplings, salad…), an AI idea, or another of your recipes. Sides scale with
   servings and count in nutrition, shopping, the planner and cooking mode.
+  Set your own portion of each side with − and +, and when you make extra,
+  say so at the end of cooking: it goes to Stash as leftovers.
 
 ### Meal planner
 - Week view (Mon–Sun) with breakfast, lunch and dinner, opened from the week
@@ -60,7 +62,8 @@ The app is available in English and Czech.
 - **My products:** products you buy often. Scan barcodes on Android (uses the
   free Open Food Facts database).
 - **Cooked:** leftovers with an eat-by countdown, Freeze/Thaw and one-tap
-  "Ate ½ / 1 / 1½ / All".
+  "Ate ½ / 1 / 1½ / All". Leftovers keep 3 days by default; fish and rice 2,
+  soups and stews 4. You can change it per recipe.
 - An **ingredient dictionary** (about 150 everyday items, with English and Czech names)
   makes "chicken breast fillets", "Chicken breasts" and the Czech name for
   chicken breast count as the same thing. It also suggests a general name when you type, even with
@@ -81,6 +84,8 @@ The app is available in English and Czech.
 - Eating out (AI estimates the calories), workouts (by hand or from Health
   Connect), and training-day targets.
 - Monthly and yearly Wrapped-style recaps.
+- Remove any meal from the list with its ✕, or clear all food history in
+  Settings → Start fresh (recipes, XP and Cookaroos stay).
 
 ### Me and the game
 - Level and XP: each level needs a bit more XP than the last.

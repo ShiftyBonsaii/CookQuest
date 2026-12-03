@@ -20,7 +20,7 @@ function Settings() {
   const t = useTheme();
   const tr = useT();
   const { section } = useLocalSearchParams<{ section?: string }>();
-  const { profile, updateProfile, prefs, updatePrefs } = useStore();
+  const { profile, updateProfile, prefs, updatePrefs, clearHistory } = useStore();
   const ai = profile.ai;
   const [geminiKey, setGeminiKey] = useState(ai.geminiKey);
   const [claudeKey, setClaudeKey] = useState(ai.claudeKey);
@@ -30,6 +30,8 @@ function Settings() {
   const [custom, setCustom] = useState(ACCENTS.some((a) => a.value === prefs.accent) ? '' : prefs.accent);
   const [test, setTest] = useState<{ ok: boolean; msg: string } | null>(null);
   const [remindErr, setRemindErr] = useState(false);
+  const [sureReset, setSureReset] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
   const reminders = prefs.reminders ?? {};
   const toggleReminder = async (k: 'leftovers' | 'shopping' | 'streak') => {
     const next = !reminders[k];
@@ -78,6 +80,27 @@ function Settings() {
       setTest({ ok: false, msg: errorText(e, tr) });
     }
   }
+
+  const resetCard = (
+    <Card style={{ gap: 8, marginTop: 12 }} key="reset">
+      <Txt variant="title">{tr('reset.title')}</Txt>
+      <Txt variant="small">{tr('reset.text')}</Txt>
+      {resetDone ? <Banner text={tr('reset.done')} /> : null}
+      <Button
+        small
+        kind={sureReset ? 'danger' : 'secondary'}
+        icon="trash-outline"
+        title={tr(sureReset ? 'reset.sure' : 'reset.button')}
+        onPress={() => {
+          if (!sureReset) return setSureReset(true);
+          clearHistory();
+          setSureReset(false);
+          setResetDone(true);
+        }}
+        style={{ alignSelf: 'flex-start' }}
+      />
+    </Card>
+  );
 
   const look = (
     <Card style={{ gap: 4 }} key="look">
@@ -249,7 +272,7 @@ function Settings() {
   return (
     <Screen edges={['top', 'bottom']} scroll={false}>
       <TopBar title={tr(section === 'look' ? 'me.look' : 'me.ai')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/me'))} />
-      <SettingsScroll>{section === 'look' ? look : aiCard}</SettingsScroll>
+      <SettingsScroll>{section === 'look' ? [look, resetCard] : aiCard}</SettingsScroll>
     </Screen>
   );
 }

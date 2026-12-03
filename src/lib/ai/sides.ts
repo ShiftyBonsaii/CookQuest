@@ -16,6 +16,7 @@ export interface SideIdea {
 export async function suggestSides(recipe: Recipe, ai: AISettings, context = '', wish = ''): Promise<SideIdea[]> {
   const main = recipe.ingredients.slice(0, 12).map((i) => i.name).join(', ');
   const reply = await getProvider(ai).generate({
+    quick: true,
     system: [
       'You suggest side dishes for a home-cooked main dish.',
       'Give 3 different sides that really go with it (a carb, a vegetable or salad, something else). Skip a side if the dish already has that part.',

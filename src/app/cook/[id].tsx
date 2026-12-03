@@ -4,13 +4,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Checkbox, Icon, IconButton, ProgressBar, Txt, hapticsEnabled } from '../../components/ui';
+import { Button, Checkbox, Icon, IconButton, ProgressBar, Stepper, Txt, hapticsEnabled } from '../../components/ui';
 import { Confetti } from '../../components/Confetti';
 import { FoodPhotoMenu } from '../../components/game';
 import { levelFromXp } from '../../lib/game';
 import { playBell } from '../../lib/sound';
 import { scaleIngredient } from '../../lib/quantities';
-import { mealOf } from '../../lib/sides';
+import { mealOf, sideKeepsDays, sideNutrition, sidePerServing } from '../../lib/sides';
 import { stepsFor } from '../../lib/stash';
 import type { StashItem } from '../../lib/types';
 import { useT } from '../../lib/i18n';
@@ -113,7 +113,8 @@ function CookMode() {
   const t = useTheme();
   const tr = useT();
   const { id, servings: servingsParam } = useLocalSearchParams<{ id: string; servings?: string }>();
-  const { getRecipe, logCook, profile, takeFromStash, putStash, updateCook, updateRecipe, recipes } = useStore();
+  const { getRecipe, logCook, profile, takeFromStash, putStash, updateCook, updateRecipe, recipes, addSideLeftovers } = useStore();
+  const [extraSides, setExtraSides] = useState<Record<string, number>>({});
   const recipe = getRecipe(id);
   const servings = Number(servingsParam) || recipe?.servings || 1;
   const [step, setStep] = useState(0);
@@ -152,7 +153,7 @@ function CookMode() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
         <KeepAwake />
-        <View style={{ flex: 1, padding: 18, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 18, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <IconButton name="chevron-back" label="Back to steps" onPress={() => setPhase('cooking')} />
             <Txt variant="title">{tr('cook.allDone')}</Txt>
@@ -193,6 +194,23 @@ function CookMode() {
               {tr('cook.noneYet')}
             </Txt>
           </Pressable>
+          {recipe.sides?.length ? (
+            <View style={{ gap: 6, marginTop: 6 }}>
+              <Txt variant="label">{tr('side.extraTitle')}</Txt>
+              <Txt variant="small">{tr('side.extraHint')}</Txt>
+              {recipe.sides.map((sd) => (
+                <View key={sd.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.card, borderRadius: t.r(18), paddingVertical: 8, paddingHorizontal: 14 }}>
+                  <Txt style={{ flex: 1, fontFamily: t.font.semibold }} numberOfLines={1}>
+                    {sd.name}
+                  </Txt>
+                  <Stepper value={extraSides[sd.id] ?? 0} onChange={(n) => setExtraSides((x) => ({ ...x, [sd.id]: n }))} min={0} max={10} />
+                  <Txt variant="small" numberOfLines={1} style={{ width: 64 }}>
+                    {tr('side.portionsShort')}
+                  </Txt>
+                </View>
+              ))}
+            </View>
+          ) : null}
           <View style={{ flex: 1 }} />
           <Button
             title={tr('cook.collect')}
@@ -209,12 +227,35 @@ function CookMode() {
                 emoji: recipe.emoji,
                 imageUrl: recipe.imageUrl ?? null,
               });
-              setUsedUp(takeFromStash(ings, factor));
+              // Extra sides become their own leftovers, and come out of the Stash too.
+              const extras = (recipe.sides ?? []).filter((sd) => (extraSides[sd.id] ?? 0) > 0);
+              addSideLeftovers(
+                extras.map((sd) => {
+                  const sn = sideNutrition(sd, recipes);
+                  const sideRecipe = sd.recipeId ? recipes.find((x) => x.id === sd.recipeId) : undefined;
+                  return {
+                    recipeId: sd.recipeId ?? recipe.id,
+                    recipeTitle: sd.name,
+                    cookedAt: Date.now(),
+                    servingsMade: extraSides[sd.id],
+                    portionsEaten: 0,
+                    kcalPerServing: sn?.kcal ?? null,
+                    nutrition: sn,
+                    keepsDays: sideKeepsDays(sd, recipes),
+                    imageUrl: sideRecipe?.imageUrl ?? null,
+                  };
+                }),
+              );
+              const used = [
+                ...ings.map((i) => ({ ...i, amount: i.amount == null ? null : i.amount * factor })),
+                ...extras.flatMap((sd) => sidePerServing(sd, recipes).map((i) => ({ ...i, amount: i.amount == null ? null : i.amount * extraSides[sd.id] }))),
+              ];
+              setUsedUp(takeFromStash(used, 1));
               setReward(r);
               setPhase('done');
             }}
           />
-        </View>
+        </ScrollView>
       </SafeAreaView>
     );
   }

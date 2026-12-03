@@ -75,6 +75,18 @@ export class GeminiProvider implements AIProvider {
   }
 
   private async call(model: string, req: AIRequest): Promise<string> {
+    if (req.quick) {
+      try {
+        return await this.send(model, req, true);
+      } catch (e) {
+        // An older model may not accept the thinking setting: just ask normally.
+        if (!(e instanceof AIError) || e.kind !== 'other') throw e;
+      }
+    }
+    return this.send(model, req, false);
+  }
+
+  private async send(model: string, req: AIRequest, fast: boolean): Promise<string> {
     const body: Record<string, unknown> = {
       systemInstruction: { parts: [{ text: req.system }] },
       contents: [
@@ -83,7 +95,11 @@ export class GeminiProvider implements AIProvider {
           parts: [...(req.images ?? []).map((im) => ({ inline_data: { mime_type: im.mime, data: im.base64 } })), { text: req.prompt }],
         },
       ],
-      generationConfig: { temperature: 0.4 },
+      generationConfig: {
+        temperature: 0.4,
+        // Thinking makes small answers slow. Gemini 3 takes a level, 2.5 a budget.
+        ...(fast ? { thinkingConfig: /gemini-[3-9]|latest/.test(model) ? { thinkingLevel: 'minimal' } : { thinkingBudget: 0 } } : {}),
+      },
     };
     if (req.readUrl) {
       // Let Gemini open the page itself. JSON mode can't be combined with tools.

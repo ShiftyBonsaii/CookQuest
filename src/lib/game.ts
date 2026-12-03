@@ -60,7 +60,7 @@ function startOfDay(ts: number): number {
  * so cooking every other day still keeps the flame going.
  */
 export function cookingStreak(log: CookEntry[], now = Date.now()): number {
-  const days = new Set(log.filter((e) => !e.deleted).map((e) => dayKey(e.cookedAt)));
+  const days = new Set(log.filter((e) => !e.deleted && !e.side).map((e) => dayKey(e.cookedAt)));
   if (days.size === 0) return 0;
   const DAY = 86400000;
   let cursor = startOfDay(now);
@@ -141,7 +141,7 @@ function leftoverEats(log: CookEntry[], since: number): number {
  * your data, and finished ones are paid out automatically (see store.grant).
  */
 export function allQuests(recipes: Recipe[], log: CookEntry[], now = Date.now()): Quest[] {
-  const cooksAll = log.filter((e) => !e.deleted);
+  const cooksAll = log.filter((e) => !e.deleted && !e.side);
   const live = recipes.filter((r) => !r.deleted);
   const day0 = startOfDayTs(now);
   const week0 = startOfWeek(now);

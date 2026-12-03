@@ -222,8 +222,9 @@ export function portionsLeft(c: CookEntry): number {
 export function eatByLeft(c: CookEntry, now: number): number {
   if (c.frozen) return (c.frozenAt ?? c.cookedAt) + FREEZER_DAYS * 86400000 - now;
   // Thawed food: one more day in the fridge from the thaw.
-  const start = c.thawedAt ? c.thawedAt - (FRIDGE_DAYS - 1) * 86400000 : c.cookedAt;
-  return start + FRIDGE_DAYS * 86400000 - now;
+  const days = c.keepsDays ?? FRIDGE_DAYS;
+  const start = c.thawedAt ? c.thawedAt - (days - 1) * 86400000 : c.cookedAt;
+  return start + days * 86400000 - now;
 }
 
 export function leftovers(cooks: CookEntry[], now: number): CookEntry[] {
@@ -309,4 +310,16 @@ export function haveStatus(stash: StashItem[], ing: Ingredient, factor: number):
   const need = toBase(ing.amount == null ? null : ing.amount * factor, ing.unit);
   if (h.amount == null || need.amount == null || h.unit !== need.unit) return 'all';
   return h.amount + 0.0001 >= need.amount ? 'all' : h.amount > 0 ? 'some' : 'none';
+}
+
+/** How long leftovers of a dish keep in the fridge: your setting, or a guess. */
+export function keepsDaysFor(r: { title: string; tags?: string[]; ingredients?: { name: string }[]; keepsDays?: number | null }): number {
+  if (r.keepsDays) return r.keepsDays;
+  const text = normName([r.title, ...(r.tags ?? []), ...(r.ingredients ?? []).slice(0, 6).map((i) => i.name)].join(' '));
+  // Fish and seafood, and cooked rice, are best eaten within 1–2 days.
+  if (/fish|salmon|tuna|cod|shrimp|prawn|seafood|mussel|ryb|losos|tunak|treska|krevet|plod.? more/.test(text)) return 2;
+  if (/\brice\b|rizot|risotto|ryz/.test(text)) return 2;
+  // Soups, stews and curries keep a bit longer.
+  if (/soup|stew|curry|chili|goulash|polevk|gulas|gulas|omacka|dusen/.test(text)) return 4;
+  return FRIDGE_DAYS;
 }

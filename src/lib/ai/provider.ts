@@ -14,6 +14,8 @@ export interface AIRequest {
   prompt: string;
   /** Let the model open a web page itself (used for links on the PC/web version). */
   readUrl?: string;
+  /** Small, quick task: answer without long "thinking" (much faster on Gemini). */
+  quick?: boolean;
   /** Photos to read, e.g. a cookbook page. JPEG, base64 without the data: prefix. */
   images?: { mime: string; base64: string }[];
 }

@@ -86,7 +86,7 @@ function RecipesScreen() {
                 <GameHeader onPhoto right={addBtn} />
               </View>
               <View style={{ padding: 20, paddingBottom: 22, gap: 12 }}>
-                <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: t.r(14), paddingHorizontal: 12, paddingVertical: 4 }}>
+                <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: t.r(14), paddingHorizontal: 12, paddingVertical: 4 }}>
                   <Text style={{ color: '#fff', fontFamily: t.font.semibold, fontSize: 12 }}>{facts}</Text>
                 </View>
                 <Text numberOfLines={3} style={{ color: '#fff', fontFamily: t.font.display, fontSize: 46, lineHeight: 50, textTransform: 'uppercase' }}>
@@ -103,7 +103,7 @@ function RecipesScreen() {
                     name="arrow-forward"
                     label={next.title}
                     onPress={() => router.push(`/recipe/${next.id}`)}
-                    style={{ width: 52, height: 52, borderRadius: t.r(26), backgroundColor: 'transparent', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)' }}
+                    style={{ width: 52, height: 52, borderRadius: t.r(26), backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)' }}
                     color="#ffffff"
                   />
                 </View>

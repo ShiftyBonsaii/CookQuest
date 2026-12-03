@@ -10,7 +10,7 @@ import { makeMyVersion, suggestSwaps } from '../../lib/ai/extract';
 import { cookContext } from '../../lib/goals';
 import { scaleIngredient } from '../../lib/quantities';
 import { mealOf, sideNutrition, sidePerServing } from '../../lib/sides';
-import { effectiveIngredients, haveStatus, stepsFor } from '../../lib/stash';
+import { effectiveIngredients, haveStatus, keepsDaysFor, stepsFor } from '../../lib/stash';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { useTheme, withSection } from '../../lib/theme';
@@ -29,7 +29,7 @@ function RecipeScreen() {
   const t = useTheme();
   const tr = useT();
   const { id, reward } = useLocalSearchParams<{ id: string; reward?: string }>();
-  const { getRecipe, deleteRecipe, cooks, updateRecipe, stash, addToGrab, profile, recipes } = useStore();
+  const { getRecipe, deleteRecipe, cooks, updateRecipe, updateCook, stash, addToGrab, profile, recipes } = useStore();
   const recipe = getRecipe(id);
   const [servings, setServings] = useState(recipe?.servings ?? 2);
   const [ticked, setTicked] = useState<Set<number>>(new Set());
@@ -59,6 +59,15 @@ function RecipeScreen() {
   const steps = stepsFor(recipe);
   const meal = mealOf(recipe, recipes, (name, how) => `${name}: ${how}`);
   const sides = recipe.sides ?? [];
+  /** Your own portion of a side: the amounts above are for one serving. */
+  const setSide = (sideId: string, scale: number) =>
+    updateRecipe(recipe.id, { sides: sides.map((x) => (x.id === sideId ? { ...x, scale: Math.round(scale * 100) / 100 } : x)) });
+  const keeps = keepsDaysFor(recipe);
+  const setKeeps = (days: number) => {
+    updateRecipe(recipe.id, { keepsDays: days });
+    // Leftovers already in the fridge follow the new setting too.
+    for (const c of cooks) if (c.recipeId === recipe.id && !c.side && !c.cleared && !c.deleted) updateCook(c.id, { keepsDays: days });
+  };
   // Per serving for the whole plate, sides included.
   const n = meal.nutrition;
   const hasSwaps = recipe.ingredients.some((i) => i.swaps?.length);
@@ -296,7 +305,7 @@ function RecipeScreen() {
                 </Txt>
                 <Button small kind="secondary" icon="add" title={tr('side.add')} onPress={() => router.push({ pathname: '/side', params: { id: recipe.id } })} />
               </View>
-              {!sides.length ? <Txt variant="small">{tr('side.none')}</Txt> : null}
+              {!sides.length ? <Txt variant="small">{tr('side.none')}</Txt> : <Txt variant="small">{tr('side.portionHint')}</Txt>}
               {sides.map((side) => {
                 const per = sidePerServing(side, recipes);
                 const sn = sideNutrition(side, recipes);
@@ -308,11 +317,23 @@ function RecipeScreen() {
                         {side.recipeId ? <Txt variant="small"> · {tr('side.yourRecipe')}</Txt> : null}
                       </Txt>
                       <Txt variant="small" numberOfLines={2}>
-                        {[per.map((i) => `${i.name} ${scaleIngredient({ ...i, name: '' }, servings).trim()}`.trim()).join(', '), sn ? tr('side.kcalPer', { n: Math.round(sn.kcal) }) : '']
+                        {[per.map((i) => `${i.name} ${scaleIngredient(i, 1)}`.trim()).join(', '), sn ? tr('side.kcalPer', { n: Math.round(sn.kcal) }) : '']
                           .filter(Boolean)
                           .join(' · ')}
                       </Txt>
                     </Pressable>
+                    <IconButton
+                      name="remove"
+                      label={tr('side.less')}
+                      onPress={() => setSide(side.id, Math.max(0.25, (side.scale ?? 1) - 0.25))}
+                      style={{ width: 32, height: 32, backgroundColor: t.surf }}
+                    />
+                    <IconButton
+                      name="add"
+                      label={tr('side.more')}
+                      onPress={() => setSide(side.id, Math.min(4, (side.scale ?? 1) + 0.25))}
+                      style={{ width: 32, height: 32, backgroundColor: t.surf }}
+                    />
                     <Pressable
                       hitSlop={8}
                       accessibilityLabel={tr('side.remove')}
@@ -323,6 +344,15 @@ function RecipeScreen() {
                   </View>
                 );
               })}
+            </Card>
+
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 }}>
+              <Icon name="snow-outline" size={20} color={t.ink} />
+              <View style={{ flex: 1 }}>
+                <Txt variant="label">{tr('keeps.title')}</Txt>
+                <Txt variant="small">{tr(recipe.keepsDays ? 'keeps.yours' : 'keeps.guess')}</Txt>
+              </View>
+              <Stepper value={keeps} onChange={setKeeps} min={1} max={7} />
             </Card>
 
             {aiError ? <Banner kind="error" text={aiError} /> : null}

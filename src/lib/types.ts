@@ -78,6 +78,8 @@ export interface Recipe extends SyncMeta {
   useMyVersion?: boolean;
   /** Side dishes served with it (rice, salad, one of your recipes…). */
   sides?: Side[];
+  /** Days leftovers keep in the fridge. Unset: guessed from the dish. */
+  keepsDays?: number | null;
   createdAt: number;
 }
 
@@ -93,6 +95,8 @@ export interface Side {
   nutrition?: Nutrition | null;
   /** Short how-to, shown as an extra step in cooking mode. */
   how?: string;
+  /** Your own portion: 1 = the normal amount, 1.5 = half as much again. */
+  scale?: number;
 }
 
 /** One finished cooking session. Feeds XP now, Stats and leftovers later. */
@@ -109,6 +113,10 @@ export interface CookEntry extends SyncMeta {
   firstTime: boolean;
   /** Leftover portions eaten later, from the Stash "Ate" buttons. */
   eats?: { at: number; portions: number }[];
+  /** Extra side made with a meal (leftover rice…): not a cook of its own for the game. */
+  side?: boolean;
+  /** Days it keeps in the fridge (default 3). */
+  keepsDays?: number;
   frozen?: boolean;
   /** When the leftovers went into / came out of the freezer. */
   frozenAt?: number | null;

@@ -65,31 +65,53 @@ function MacroTiles({ got, goal, tr }: { got: Targets; goal: Targets; tr: T }) {
 
 function MealRow({ m, tr, lang }: { m: Meal; tr: T; lang: string }) {
   const t = useTheme();
+  const { removeCook, removeEat, removeLog } = useStore();
+  const [sure, setSure] = useState(false);
+  const remove = () => {
+    if (m.kind === 'out' && m.logId) removeLog(m.logId);
+    else if (m.kind === 'leftover') {
+      const [cookId, i] = m.id.split(':');
+      removeEat(cookId, Number(i));
+    } else removeCook(m.id);
+  };
   const time = new Date(m.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
   const where =
     m.kind === 'out' ? tr(`place.${m.place ?? 'restaurant'}`) : m.kind === 'leftover' ? tr('stats.leftovers') : tr('stats.home');
   const portions = m.portions ? `${m.portions} × ${tr('common.portion')} · ` : '';
   return (
-    <Pressable
-      disabled={!m.logId}
-      onPress={() => m.logId && router.push({ pathname: '/eat-out', params: { id: m.logId } })}
-      style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.line, gap: 2 }}
-    >
+    <View style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.line, gap: 2 }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Txt variant="label" style={{ flex: 1 }} numberOfLines={2}>
-          {m.title}
-        </Txt>
+        <Pressable
+          disabled={!m.logId}
+          onPress={() => m.logId && router.push({ pathname: '/eat-out', params: { id: m.logId } })}
+          style={{ flex: 1 }}
+        >
+          <Txt variant="label" numberOfLines={2}>
+            {m.title}
+          </Txt>
+        </Pressable>
         <Txt variant="small" style={{ fontFamily: t.font.bold }}>
           {m.nutrition ? `${m.nutrition.kcal} kcal` : '?'}
         </Txt>
+        <Pressable onPress={() => setSure((x) => !x)} hitSlop={8} accessibilityLabel={tr('stats.remove')}>
+          <Icon name={sure ? 'close-circle' : 'close-circle-outline'} size={18} color={t.mute} />
+        </Pressable>
       </View>
+      {sure ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+          <Txt variant="small" style={{ flex: 1 }}>
+            {tr(m.kind === 'home' ? 'stats.removeHome' : m.kind === 'leftover' ? 'stats.removeLeftover' : 'stats.removeOut')}
+          </Txt>
+          <Button small kind="danger" title={tr('stats.remove')} onPress={remove} />
+        </View>
+      ) : null}
       <Txt variant="small">
         {time} · {portions}
         {where}
         {m.nutrition?.protein ? ` · ${tr('stats.gProtein', { n: m.nutrition.protein })}` : ''}
       </Txt>
       {m.roast ? <Txt style={{ fontStyle: 'italic', color: t.mute, marginTop: 2 }}>“{m.roast}”</Txt> : null}
-    </Pressable>
+    </View>
   );
 }
 

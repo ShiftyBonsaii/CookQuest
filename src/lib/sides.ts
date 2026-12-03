@@ -3,7 +3,7 @@
 // so they scale with the servings like the rest of the meal.
 
 import type { Lang } from './i18n';
-import { effectiveIngredients, stepsFor } from './stash';
+import { effectiveIngredients, keepsDaysFor, stepsFor } from './stash';
 import type { Ingredient, Nutrition, Recipe, Side, Step } from './types';
 
 interface QuickSide {
@@ -116,21 +116,34 @@ export function mainNutrition(r: Recipe): Nutrition | null {
 
 /** A side's ingredients for one serving. */
 export function sidePerServing(side: Side, recipes: Recipe[]): Ingredient[] {
+  const k = side.scale ?? 1;
   if (side.recipeId) {
     const r = recipes.find((x) => x.id === side.recipeId && !x.deleted);
     if (!r) return [];
-    const per = 1 / (r.servings || 1);
+    const per = k / (r.servings || 1);
     return effectiveIngredients(r).list.map((i) => ({ ...i, amount: i.amount == null ? null : i.amount * per, swaps: undefined }));
   }
-  return side.ingredients;
+  return side.ingredients.map((i) => ({ ...i, amount: i.amount == null ? null : i.amount * k }));
 }
 
 export function sideNutrition(side: Side, recipes: Recipe[]): Nutrition | null {
+  let n: Nutrition | null = side.nutrition ?? null;
   if (side.recipeId) {
     const r = recipes.find((x) => x.id === side.recipeId && !x.deleted);
-    return r ? mainNutrition(r) : null;
+    n = r ? mainNutrition(r) : null;
   }
-  return side.nutrition ?? null;
+  const k = side.scale ?? 1;
+  return n && k !== 1 ? scaleN(n, k) : n;
+}
+
+function scaleN(n: Nutrition, k: number): Nutrition {
+  return { kcal: n.kcal * k, protein: n.protein * k, carbs: n.carbs * k, fat: n.fat * k, fibre: (n.fibre ?? 0) * k };
+}
+
+/** How long a side keeps: rice is shorter, the rest like other leftovers. */
+export function sideKeepsDays(side: Side, recipes: Recipe[]): number {
+  const r = side.recipeId ? recipes.find((x) => x.id === side.recipeId) : undefined;
+  return keepsDaysFor(r ?? { title: side.name, ingredients: side.ingredients });
 }
 
 function addN(a: Nutrition, b: Nutrition): Nutrition {

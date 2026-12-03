@@ -40,6 +40,7 @@ export async function aiPlanMeals(opts: {
     main: r.ingredients.slice(0, 6).map((i) => i.name),
   }));
   const reply = await getProvider(ai).generate({
+    quick: true,
     system: [
       'You plan home meals. Pick ONLY from the recipes listed (use their exact ids). Never invent recipes.',
       'Follow the cook\'s wish first. Then their goal and allergies. Prefer variety: avoid the same recipe twice in 3 days and avoid repeating what they cooked recently.',
