@@ -827,7 +827,10 @@ const en = {
   'stash.spiceLow': 'Might be running low, tick if there’s still enough',
   'stash.spiceFine': 'Still enough',
   'recipe.haveAmount': 'Type how much you have',
-  'recipe.haveAmountText': 'How much {name} do you have ({unit})? The whole recipe follows.',
+  'recipe.haveAmountText': 'How much {name} do you want ({unit})? Change only this, or scale the whole recipe.',
+  'recipe.onlyThis': 'Only this',
+  'recipe.scaleAll': 'Whole recipe',
+  'recipe.ownAmount': 'Your amount (recipe: {amount}). Tap to undo.',
 };
 
 export type TKey = keyof typeof en;
@@ -1634,7 +1637,10 @@ const cs: Partial<Record<TKey, string>> = {
   'stash.spiceLow': 'Možná dochází, odškrtni, pokud ho je dost',
   'stash.spiceFine': 'Ještě je dost',
   'recipe.haveAmount': 'Napiš, kolik máš',
-  'recipe.haveAmountText': 'Kolik máš {name} ({unit})? Celý recept se přepočítá.',
+  'recipe.haveAmountText': 'Kolik chceš {name} ({unit})? Změň jen tohle, nebo přepočítej celý recept.',
+  'recipe.onlyThis': 'Jen tohle',
+  'recipe.scaleAll': 'Celý recept',
+  'recipe.ownAmount': 'Tvoje množství (recept: {amount}). Klepni pro vrácení.',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

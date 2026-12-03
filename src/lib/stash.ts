@@ -89,6 +89,14 @@ export function effectiveIngredients(r: Recipe): { list: Ingredient[]; swapped: 
   return { list, swapped };
 }
 
+/** Your own amounts for single ingredients (index → multiplier), e.g. more meat. */
+export type Adjust = Record<number, number>;
+
+export function withAdjust(list: Ingredient[], adj: Adjust | undefined): Ingredient[] {
+  if (!adj) return list;
+  return list.map((x, i) => (adj[i] && x.amount != null ? { ...x, amount: x.amount * adj[i] } : x));
+}
+
 /** Servings the recipe makes, following "My version" when it's on. */
 export function servingsOf(r: Recipe): number {
   return (r.myVersion && r.useMyVersion ? r.myVersion.servings : undefined) || r.servings || 1;

@@ -11,7 +11,7 @@ import { levelFromXp } from '../../lib/game';
 import { playBell } from '../../lib/sound';
 import { scaleIngredient } from '../../lib/quantities';
 import { mealOf, sideKeepsDays, sideNutrition, sidePerServing } from '../../lib/sides';
-import { servingsOf, stepsFor } from '../../lib/stash';
+import { servingsOf, stepsFor, withAdjust, type Adjust } from '../../lib/stash';
 import type { StashItem } from '../../lib/types';
 import { useT } from '../../lib/i18n';
 import { useStore, type Reward } from '../../lib/store';
@@ -112,7 +112,7 @@ const PORTIONS = [
 function CookMode() {
   const t = useTheme();
   const tr = useT();
-  const { id, servings: servingsParam } = useLocalSearchParams<{ id: string; servings?: string }>();
+  const { id, servings: servingsParam, adj: adjParam } = useLocalSearchParams<{ id: string; servings?: string; adj?: string }>();
   const { getRecipe, logCook, profile, takeFromStash, putStash, updateCook, updateRecipe, recipes, addSideLeftovers } = useStore();
   const [extraSides, setExtraSides] = useState<Record<string, number>>({});
   const recipe = getRecipe(id);
@@ -136,7 +136,14 @@ function CookMode() {
   const factor = servings / servingsOf(recipe);
   // The recipe plus its side dishes, as one meal.
   const meal = mealOf(recipe, recipes, (name, how) => tr('side.step', { name, how }).trim());
-  const ings = meal.ingredients;
+  // Your own amounts for single ingredients, from the recipe screen.
+  let adj: Adjust | undefined;
+  try {
+    adj = adjParam ? (JSON.parse(adjParam) as Adjust) : undefined;
+  } catch {
+    adj = undefined;
+  }
+  const ings = withAdjust(meal.ingredients, adj);
   const mainSteps = stepsFor(recipe);
   const steps = [
     ...(mainSteps.length ? [] : [{ text: tr('cook.yourWay'), minutes: null, ingredients: [] }]),

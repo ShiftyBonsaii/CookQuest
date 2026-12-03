@@ -11,7 +11,7 @@ import { cookContext } from '../../lib/goals';
 import { formatAmount, parseAmount, scaleIngredient } from '../../lib/quantities';
 import { initFoods, showFoodName } from '../../lib/foods';
 import { mealOf, sideName, scaleForAmount, sideNutrition, sidePerServing, stepSide } from '../../lib/sides';
-import { effectiveIngredients, haveStatus, isSpice, keepsDaysFor, normName, servingsOf, stepsFor } from '../../lib/stash';
+import { effectiveIngredients, haveStatus, isSpice, keepsDaysFor, withAdjust, type Adjust, normName, servingsOf, stepsFor } from '../../lib/stash';
 import { useLang, useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { useTheme, withSection } from '../../lib/theme';
@@ -43,6 +43,7 @@ function RecipeScreen() {
   // Typing how much of one ingredient you have rescales the whole recipe.
   const [editIng, setEditIng] = useState<number | null>(null);
   const [ingText, setIngText] = useState('');
+  const [adj, setAdj] = useState<Adjust>({});
   const [sideText, setSideText] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showReward, setShowReward] = useState(!!reward);
@@ -69,6 +70,20 @@ function RecipeScreen() {
   const saveIng = (base: number) => {
     const v = parseAmount(ingText);
     if (v && v > 0 && base > 0) setServings(Math.round(((servingsOf(recipe) * v) / base) * 100) / 100);
+    setEditIng(null);
+  };
+  /** Change just this ingredient; the rest stays as it is. */
+  const saveOnly = (i: number, raw: number) => {
+    const v = parseAmount(ingText);
+    if (v && v > 0 && raw > 0) {
+      const k = v / (raw * factor);
+      setAdj((a) => {
+        const c = { ...a };
+        if (Math.abs(k - 1) < 0.001) delete c[i];
+        else c[i] = k;
+        return c;
+      });
+    }
     setEditIng(null);
   };
   const mine = !!(recipe.myVersion && recipe.useMyVersion);
@@ -227,7 +242,8 @@ function RecipeScreen() {
             ) : null}
 
             <View>
-              {ings.map((ing, i) => {
+              {ings.map((raw, i) => {
+                const ing = withAdjust([raw], adj[i] ? { 0: adj[i] } : undefined)[0];
                 const options = mine ? undefined : recipe.ingredients[i]?.swaps;
                 const isSwapped = swapped.has(i);
                 const have = haveStatus(stash, ing, factor);
@@ -255,6 +271,22 @@ function RecipeScreen() {
                           </Txt>
                         ) : ing.note && ing.amount != null ? (
                           <Txt variant="small">{ing.note}</Txt>
+                        ) : null}
+                        {adj[i] ? (
+                          <Pressable
+                            hitSlop={6}
+                            onPress={() =>
+                              setAdj((a) => {
+                                const c = { ...a };
+                                delete c[i];
+                                return c;
+                              })
+                            }
+                          >
+                            <Txt variant="small" style={{ color: t.ink, fontFamily: t.font.semibold }}>
+                              {tr('recipe.ownAmount', { amount: scaleIngredient(raw, factor) })}
+                            </Txt>
+                          </Pressable>
                         ) : null}
                         {have !== 'none' ? (
                           <Txt variant="small" style={{ color: have === 'all' ? t.good : t.gold }}>
@@ -294,20 +326,24 @@ function RecipeScreen() {
                         </Pressable>
                       ) : null}
                     </View>
-                    {editIng === i && ing.amount ? (
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 10, paddingLeft: 38 }}>
-                        <Txt variant="small" style={{ flex: 1 }}>
-                          {tr('recipe.haveAmountText', { name: ing.name, unit: ing.unit })}
-                        </Txt>
-                        <Input
-                          value={ingText}
-                          onChangeText={setIngText}
-                          keyboardType="decimal-pad"
-                          autoFocus
-                          onSubmitEditing={() => saveIng(ing.amount!)}
-                          style={{ width: 90, textAlign: 'center' }}
-                        />
-                        <Button small title={tr('common.save')} onPress={() => saveIng(ing.amount!)} />
+                    {editIng === i && ing.amount && raw.amount ? (
+                      <View style={{ gap: 8, paddingBottom: 12, paddingLeft: 38 }}>
+                        <Txt variant="small">{tr('recipe.haveAmountText', { name: ing.name, unit: ing.unit })}</Txt>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                          <Input
+                            value={ingText}
+                            onChangeText={setIngText}
+                            keyboardType="decimal-pad"
+                            autoFocus
+                            onSubmitEditing={() => saveOnly(i, raw.amount!)}
+                            style={{ width: 90, textAlign: 'center' }}
+                          />
+                          <Txt variant="small">{ing.unit}</Txt>
+                        </View>
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <Button small kind="secondary" title={tr('recipe.onlyThis')} onPress={() => saveOnly(i, raw.amount!)} style={{ flex: 1 }} />
+                          <Button small title={tr('recipe.scaleAll')} onPress={() => saveIng(ing.amount!)} style={{ flex: 1 }} />
+                        </View>
                       </View>
                     ) : null}
                     {openSwap === i && options ? (
@@ -551,14 +587,14 @@ function RecipeScreen() {
             <Button
               title={tr('recipe.startCooking')}
               icon="play"
-              onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })}
+              onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings), ...(Object.keys(adj).length ? { adj: JSON.stringify(adj) } : {}) } })}
               style={{ flex: 1 }}
             />
             <IconButton
               name="cart-outline"
               label={tr('recipe.addMissing')}
               onPress={() => {
-                const r = addToGrab(recipe, meal.ingredients, factor);
+                const r = addToGrab(recipe, withAdjust(meal.ingredients, adj), factor);
                 setGrabMsg(r.added ? tr('recipe.addedToGrab', { n: r.added, skipped: r.skipped }) : tr('recipe.haveAll'));
               }}
               style={{ width: 52, height: 52, borderRadius: t.r(26), backgroundColor: t.dark ? '#444444' : '#333333' }}
