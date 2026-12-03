@@ -9,7 +9,7 @@ tags and nutrition. Plan your week, shop for it, cook step by step and earn XP
 and Cookaroos (the app's coins) as you go. Everything syncs between your
 Android phone and your PC.
 
-**Version 0.9.0.** See [CHANGELOG.md](CHANGELOG.md) for what changed in each
+**Version 0.9.1.** See [CHANGELOG.md](CHANGELOG.md) for what changed in each
 version. The newest Android build is on the
 [Latest Android build](https://github.com/ShiftyBonsaii/CookQuest/releases/tag/android-latest) page.
 

@@ -58,6 +58,28 @@ export function toBase(amount: number | null, unit: string): { amount: number | 
   }
 }
 
+const COUNT_UNITS = new Set(['', 'pc', 'pcs', 'piece', 'pieces', 'ks', 'kus', 'kusy', 'kusu', 'x', 'whole', 'can', 'cans', 'tin', 'tins', 'plechovka', 'plechovky', 'plechovek', 'konzerva', 'konzervy']);
+const SPOONS: Record<string, number> = {
+  tbsp: 15, tablespoon: 15, tablespoons: 15, lzice: 15, 'lžíce': 15, 'lžic': 15,
+  tsp: 5, teaspoon: 5, teaspoons: 5, lzicka: 5, 'lžička': 5, 'lžičky': 5, 'lžiček': 5,
+  cup: 240, cups: 240, hrnek: 240, hrnky: 240, 'hrnků': 240,
+};
+
+/**
+ * For comparing amounts only (never stored): pieces in any language count as
+ * one unit, spoons and cups become ml, and ml counts as g (close enough for
+ * milk, cream, oil and the like).
+ */
+export function toCompare(amount: number | null, unit: string): { amount: number | null; unit: string } {
+  const b = toBase(amount, unit);
+  if (b.amount == null) return b;
+  if (COUNT_UNITS.has(b.unit)) return { amount: b.amount, unit: 'pcs' };
+  const spoon = SPOONS[b.unit];
+  if (spoon) return { amount: b.amount * spoon, unit: 'g' };
+  if (b.unit === 'ml') return { amount: b.amount, unit: 'g' };
+  return b;
+}
+
 /** Nicer display: 1500 g → 1.5 kg. */
 export function prettyUnit(amount: number | null, unit: string): { amount: number | null; unit: string } {
   if (amount == null) return { amount, unit };
@@ -196,17 +218,20 @@ export function planGrab(
       continue;
     }
     if (have) {
-      const h = toBase(have.amount, have.unit);
-      if (need.amount == null || h.amount == null || h.unit !== need.unit) {
+      const h = toCompare(have.amount, have.unit);
+      const nc = toCompare(need.amount, need.unit);
+      if (need.amount == null || nc.amount == null || h.amount == null || h.unit !== nc.unit) {
         // Can't compare (e.g. "to taste" or different units): having some is enough.
         skipped++;
         continue;
       }
-      missing = need.amount - h.amount;
-      if (missing <= 0.0001) {
+      const short = nc.amount - h.amount;
+      if (short <= 0.0001) {
         skipped++;
         continue;
       }
+      // What's missing, in the recipe's own unit.
+      missing = nc.amount > 0 ? (need.amount * short) / nc.amount : need.amount;
     }
     const src = { recipeId: recipe.id, title: recipe.title };
     const pending = items.find((x) => sameThing(x, ing)) ?? live.find((s) => s.where === 'grab' && onList(s) && sameThing(s, ing));
@@ -261,14 +286,16 @@ export function planUse(all: StashItem[], used: Ingredient[], factor: number, no
       changed.push({ ...have, amount: null, uses, low: uses <= SPICE_LOW ? true : have.low, updatedAt: now });
       continue;
     }
-    const h = toBase(have.amount, have.unit);
-    const n = toBase(ing.amount == null ? null : ing.amount * factor, ing.unit);
-    if (h.amount == null || n.amount == null || h.unit !== n.unit) continue;
-    const left = Math.max(0, h.amount - n.amount);
+    const hb = toBase(have.amount, have.unit);
+    const h = toCompare(have.amount, have.unit);
+    const n = toCompare(ing.amount == null ? null : ing.amount * factor, ing.unit);
+    if (hb.amount == null || h.amount == null || n.amount == null || h.unit !== n.unit || h.amount <= 0) continue;
+    // Keep the Stash's own unit: take off the same share of it.
+    const left = Math.max(0, hb.amount * (1 - n.amount / h.amount));
     changed.push({
       ...have,
-      amount: left,
-      unit: h.unit,
+      amount: left < 0.0001 ? 0 : Math.round(left * 1000) / 1000,
+      unit: hb.unit,
       low: left <= 0 ? true : have.low,
       deleted: left <= 0,
       updatedAt: now,
@@ -345,7 +372,11 @@ export function mergeIntoStash(
   const add = toBase(item.amount, item.unit);
   if (have) {
     const h = toBase(have.amount, have.unit);
-    const sum = h.unit === add.unit && h.amount != null && add.amount != null ? h.amount + add.amount : h.amount ?? add.amount;
+    // Same kind of unit (e.g. "2 eggs" and "6 ks"): add it in the Stash's unit.
+    const hc = toCompare(1, h.unit);
+    const ac = toCompare(item.amount, item.unit);
+    const inHave = ac.amount != null && hc.amount && hc.unit === ac.unit ? ac.amount / hc.amount : null;
+    const sum = h.amount != null && inHave != null ? Math.round((h.amount + inHave) * 1000) / 1000 : h.amount ?? add.amount;
     return { ...have, amount: sum, unit: h.amount != null ? h.unit : add.unit, low: false, updatedAt: now };
   }
   return {
@@ -394,8 +425,8 @@ export function haveStatus(stash: StashItem[], ing: Ingredient, factor: number):
   const have = findInStash(stash, ing);
   if (!have) return 'none';
   if (isSpice(ing)) return 'all';
-  const h = toBase(have.amount, have.unit);
-  const need = toBase(ing.amount == null ? null : ing.amount * factor, ing.unit);
+  const h = toCompare(have.amount, have.unit);
+  const need = toCompare(ing.amount == null ? null : ing.amount * factor, ing.unit);
   if (h.amount == null || need.amount == null || h.unit !== need.unit) return 'all';
   return h.amount + 0.0001 >= need.amount ? 'all' : h.amount > 0 ? 'some' : 'none';
 }
@@ -454,4 +485,21 @@ export function cookNow(recipes: Recipe[], stash: StashItem[], now = new Date())
     out.push({ recipe, missing, soon });
   }
   return out.sort((a, b) => a.missing - b.missing || b.soon - a.soon);
+}
+
+/**
+ * Stash items a cook used but whose amount we can't work out (no amount, or a
+ * unit we can't compare), so you can say whether they're used up.
+ */
+export function unclearUse(all: StashItem[], used: Ingredient[]): StashItem[] {
+  const out: StashItem[] = [];
+  for (const ing of used) {
+    if (isSpice(ing)) continue;
+    const have = findInStash(all, ing);
+    if (!have || isSpice(have) || out.some((x) => x.id === have.id)) continue;
+    const h = toCompare(have.amount, have.unit);
+    const n = toCompare(ing.amount, ing.unit);
+    if (h.amount == null || n.amount == null || h.unit !== n.unit) out.push(have);
+  }
+  return out;
 }

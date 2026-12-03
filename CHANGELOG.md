@@ -4,6 +4,15 @@ Each version lists what changed, newest first. The latest Android build is
 always on the [Latest Android build](https://github.com/ShiftyBonsaii/CookQuest/releases/tag/android-latest)
 page, and its notes show the newest section below.
 
+## 0.9.1 (3 Dec 2026, evening)
+
+- **Cooking takes more out of the Stash:** amounts now match across units, so
+  "2 eggs" counts against "2 pcs", 1 l of milk against 200 ml, cans against
+  pieces, and spoons against ml or g.
+- Stash items without an amount (like "garlic") show up at the end of cooking,
+  and you tap the ones you used up.
+- Adding to the Stash adds amounts the same way ("2 eggs" + "6 ks" = 8).
+
 ## 0.9.0 (3 Dec 2026, evening)
 
 - **Cook now:** a chip on Recipes that sorts your recipes by how much you

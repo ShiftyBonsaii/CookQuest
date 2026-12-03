@@ -4,16 +4,17 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Checkbox, Icon, IconButton, ProgressBar, Stepper, Txt, hapticsEnabled } from '../../components/ui';
+import { Button, Checkbox, Chip, Icon, IconButton, ProgressBar, Stepper, Txt, hapticsEnabled } from '../../components/ui';
 import { Confetti } from '../../components/Confetti';
 import { FoodPhotoMenu } from '../../components/game';
 import { levelFromXp } from '../../lib/game';
 import { playBell } from '../../lib/sound';
 import { scaleIngredient } from '../../lib/quantities';
 import { mealOf, sideKeepsDays, sideNutrition, sidePerServing } from '../../lib/sides';
-import { servingsOf, stepsFor, withAdjust, adjustNutrition, type Adjust } from '../../lib/stash';
+import { servingsOf, stepsFor, unclearUse, withAdjust, adjustNutrition, type Adjust } from '../../lib/stash';
 import type { StashItem } from '../../lib/types';
-import { useT } from '../../lib/i18n';
+import { useLang, useT } from '../../lib/i18n';
+import { showFoodName } from '../../lib/foods';
 import { useStore, type Reward } from '../../lib/store';
 import { useTheme, withSection } from '../../lib/theme';
 
@@ -112,8 +113,9 @@ const PORTIONS = [
 function CookMode() {
   const t = useTheme();
   const tr = useT();
+  const lang = useLang();
   const { id, servings: servingsParam, adj: adjParam } = useLocalSearchParams<{ id: string; servings?: string; adj?: string }>();
-  const { getRecipe, logCook, profile, takeFromStash, putStash, updateCook, updateRecipe, recipes, addSideLeftovers } = useStore();
+  const { getRecipe, logCook, profile, takeFromStash, putStash, removeStash, stash, updateCook, updateRecipe, recipes, addSideLeftovers } = useStore();
   const [extraSides, setExtraSides] = useState<Record<string, number>>({});
   const recipe = getRecipe(id);
   const servings = Number(servingsParam) || (recipe ? servingsOf(recipe) : 1);
@@ -124,6 +126,8 @@ function CookMode() {
   const [reward, setReward] = useState<Reward | null>(null);
   const [dishPhoto, setDishPhoto] = useState<string | null>(null);
   const [usedUp, setUsedUp] = useState<StashItem[] | null>(null);
+  // Used, but we can't tell how much is left: you say if they're gone.
+  const [unclear, setUnclear] = useState<StashItem[]>([]);
 
   if (!recipe) {
     return (
@@ -258,6 +262,7 @@ function CookMode() {
                 ...ings.map((i) => ({ ...i, amount: i.amount == null ? null : i.amount * factor })),
                 ...extras.flatMap((sd) => sidePerServing(sd, recipes).map((i) => ({ ...i, amount: i.amount == null ? null : i.amount * extraSides[sd.id] }))),
               ];
+              setUnclear(unclearUse(stash, used));
               setUsedUp(takeFromStash(used, 1));
               setReward(r);
               setPhase('done');
@@ -336,6 +341,23 @@ function CookMode() {
                   setUsedUp([]);
                 }}
               />
+            </View>
+          ) : null}
+          {unclear.length ? (
+            <View style={{ gap: 8, alignSelf: 'stretch', backgroundColor: t.surf, borderRadius: 14, padding: 12 }}>
+              <Txt variant="small">{tr('cook.unclear')}</Txt>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {unclear.map((x) => (
+                  <Chip
+                    key={x.id}
+                    label={showFoodName(x.name, lang)}
+                    onPress={() => {
+                      removeStash([x.id]);
+                      setUnclear((u) => u.filter((y) => y.id !== x.id));
+                    }}
+                  />
+                ))}
+              </View>
             </View>
           ) : null}
           <Button title={tr('cook.done')} onPress={() => router.dismissTo(`/recipe/${recipe.id}`)} style={{ alignSelf: 'stretch', marginTop: 10 }} />
