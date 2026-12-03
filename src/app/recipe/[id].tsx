@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import { FoodPhotoMenu, PhotoPanel } from '../../components/game';
 import { Banner, Button, Card, Checkbox, Chip, Icon, IconButton, Input, Segmented, Stepper, Txt } from '../../components/ui';
 import { errorText } from '../../lib/ai/errors';
@@ -12,6 +13,16 @@ import { effectiveIngredients, haveStatus, stepsFor } from '../../lib/stash';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { useTheme, withSection } from '../../lib/theme';
+
+/** White round buttons on the photo, with a soft shadow so they stand out on light photos too. */
+const HEADER_BTN = {
+  backgroundColor: '#ffffff',
+  shadowColor: '#000',
+  shadowOpacity: 0.25,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 2 },
+  elevation: 4,
+} as const;
 
 function RecipeScreen() {
   const t = useTheme();
@@ -79,12 +90,13 @@ function RecipeScreen() {
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
         <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
+          <StatusBar style="light" />
           <PhotoPanel recipe={recipe} height={340 + insets.top} radius={36} topInset={insets.top + 50} style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
             <View style={{ position: 'absolute', left: 20, right: 20, top: insets.top + 10, flexDirection: 'row', justifyContent: 'space-between' }}>
-              <IconButton name="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ backgroundColor: '#ffffff' }} color="#1c1c1c" />
+              <IconButton name="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={HEADER_BTN} color="#1c1c1c" />
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <IconButton name="camera-outline" label={tr('recipe.photo')} onPress={() => setPhotoMenu((x) => !x)} style={{ backgroundColor: '#ffffff' }} color="#1c1c1c" />
-                <IconButton name="create-outline" label="Edit recipe" onPress={() => router.push({ pathname: '/review', params: { id: recipe.id } })} style={{ backgroundColor: '#ffffff' }} color="#1c1c1c" />
+                <IconButton name="camera-outline" label={tr('recipe.photo')} onPress={() => setPhotoMenu((x) => !x)} style={HEADER_BTN} color="#1c1c1c" />
+                <IconButton name="create-outline" label="Edit recipe" onPress={() => router.push({ pathname: '/review', params: { id: recipe.id } })} style={HEADER_BTN} color="#1c1c1c" />
               </View>
             </View>
             <View style={{ padding: 20, paddingBottom: 22, gap: 6 }}>

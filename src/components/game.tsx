@@ -80,7 +80,9 @@ export function GameHeader({ onPhoto, right }: { onPhoto?: boolean; right?: Reac
   const { level, into, needed } = levelFromXp(profile.xp);
   const streak = cookingStreak(cooks);
   const ink = onPhoto ? '#ffffff' : t.ink;
-  const mute = onPhoto ? 'rgba(255,255,255,0.8)' : t.mute;
+  const mute = onPhoto ? 'rgba(255,255,255,0.85)' : t.mute;
+  // A soft shadow keeps white text readable on light photos.
+  const shadow = onPhoto ? { textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } : null;
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -88,15 +90,15 @@ export function GameHeader({ onPhoto, right }: { onPhoto?: boolean; right?: Reac
           <Avatar size={44} />
         </Pressable>
         <Pressable onPress={() => router.push('/levels')} style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={{ fontFamily: t.font.regular, fontSize: 12, color: mute }}>
+          <Text numberOfLines={1} style={[{ fontFamily: t.font.regular, fontSize: 12, color: mute }, shadow]}>
             {tr(displayTitle(profile, badges))}
           </Text>
-          <Text numberOfLines={1} style={{ fontFamily: t.font.semibold, fontSize: 15, color: ink }}>
+          <Text numberOfLines={1} style={[{ fontFamily: t.font.semibold, fontSize: 15, color: ink }, shadow]}>
             {cap(tr('game.level', { n: level }))}
           </Text>
         </Pressable>
         <View
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 3, height: 44, paddingHorizontal: 12, borderRadius: t.r(22), backgroundColor: onPhoto ? 'rgba(255,255,255,0.18)' : t.card }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 3, height: 44, paddingHorizontal: 12, borderRadius: t.r(22), backgroundColor: onPhoto ? 'rgba(0,0,0,0.35)' : t.card }}
           accessibilityLabel={`${streak} day cooking streak`}
         >
           <Icon name="flame" size={18} color={streak ? (onPhoto ? '#ffb46b' : t.xp) : mute} />
@@ -116,7 +118,7 @@ export function GameHeader({ onPhoto, right }: { onPhoto?: boolean; right?: Reac
         <View style={{ flex: 1 }}>
           <ProgressBar value={into / needed} height={8} />
         </View>
-        <Text style={{ fontFamily: t.font.regular, fontSize: 12, color: mute }}>
+        <Text style={[{ fontFamily: t.font.regular, fontSize: 12, color: mute }, shadow]}>
           {into} / {needed} XP
         </Text>
       </View>
@@ -248,6 +250,14 @@ export function PhotoPanel({
         </View>
       )}
       <Shade height={Math.min(height, Math.max(140, height * 0.6))} />
+      {recipe.imageUrl && topInset ? (
+        // Darkens the top a little, so the buttons and the phone's clock show on light photos.
+        <LinearGradient
+          pointerEvents="none"
+          colors={['rgba(0,0,0,0.6)', 'rgba(0,0,0,0.3)', 'rgba(0,0,0,0)']}
+          style={{ position: 'absolute', left: 0, right: 0, top: 0, height: topInset + 60 }}
+        />
+      ) : null}
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>{children}</View>
     </View>
   );

@@ -1,4 +1,5 @@
-import { router, useScrollToTop } from 'expo-router';
+import { router, useIsFocused, useScrollToTop } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -67,6 +68,7 @@ function RecipesScreen() {
     <IconButton name="add" label={tr('recipes.addRecipe')} onPress={() => router.push('/add')} style={{ backgroundColor: t.acc }} color={t.onAcc} />
   );
   const heroH = 450 + insets.top;
+  const focused = useIsFocused();
   const facts = next
     ? [plannedRecipe ? tr('plan.planned') : tr('recipes.cookNext'), next.timeMinutes ? `${next.timeMinutes} ${tr('common.min')}` : null, next.nutrition?.protein ? tr('recipes.protein', { n: Math.round(next.nutrition.protein) }) : null]
         .filter(Boolean)
@@ -77,6 +79,7 @@ function RecipesScreen() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
         <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center' }}>
+          {next && focused ? <StatusBar style="light" /> : null}
           {next ? (
             <PhotoPanel recipe={next} height={heroH} radius={36} topInset={insets.top + 60} style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
               <View style={{ position: 'absolute', left: 20, right: 20, top: insets.top + 12 }}>
