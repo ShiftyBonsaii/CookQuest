@@ -4,6 +4,7 @@
 
 import { findFood, initFoods } from './foods';
 import { formatAmount } from './quantities';
+import { addDaysTo, dayId, parseDay } from './plan';
 import type { CookEntry, Ingredient, Nutrition, Recipe, StashItem } from './types';
 
 /** Aisles used to group the shopping list, in walking order. */
@@ -409,4 +410,48 @@ export function keepsDaysFor(r: { title: string; tags?: string[]; ingredients?: 
   // Soups, stews and curries keep a bit longer.
   if (/soup|stew|curry|chili|goulash|polevk|gulas|gulas|omacka|dusen/.test(text)) return 4;
   return FRIDGE_DAYS;
+}
+
+// ---- Use-by dates ----
+
+/** Days until the use-by day: 0 = today, 1 = tomorrow, negative = past it. */
+export function daysToUseBy(useBy: string, now = new Date()): number {
+  const a = parseDay(dayId(now)).getTime();
+  return Math.round((parseDay(useBy).getTime() - a) / 86400000);
+}
+
+/** The use-by day `n` days from today. */
+export function useByIn(n: number, now = new Date()): string {
+  return dayId(addDaysTo(now, n));
+}
+
+// ---- What can I cook now? ----
+
+export interface CookNow {
+  recipe: Recipe;
+  /** Ingredients you don't have (or not enough of). */
+  missing: number;
+  /** Ingredients you have that should be used up within 2 days. */
+  soon: number;
+}
+
+/** Your recipes, those you have the most for first; ones that use up food going off win ties. */
+export function cookNow(recipes: Recipe[], stash: StashItem[], now = new Date()): CookNow[] {
+  const live = stash.filter((s) => s.where === 'stash' && !s.deleted);
+  const out: CookNow[] = [];
+  for (const recipe of recipes) {
+    if (recipe.deleted) continue;
+    let missing = 0;
+    let soon = 0;
+    for (const ing of effectiveIngredients(recipe).list) {
+      // "To taste" bits like water or salt don't decide anything.
+      if (ing.amount == null && !findInStash(live, ing)) continue;
+      const have = haveStatus(live, ing, 1);
+      if (have !== 'all') missing++;
+      const item = have !== 'none' ? findInStash(live, ing) : undefined;
+      if (item?.useBy && daysToUseBy(item.useBy, now) <= 2) soon++;
+    }
+    out.push({ recipe, missing, soon });
+  }
+  return out.sort((a, b) => a.missing - b.missing || b.soon - a.soon);
 }

@@ -149,6 +149,8 @@ export interface StashItem extends SyncMeta {
   low?: boolean;
   /** Spices: a rough guess of how many more cooks it lasts (never shown). */
   uses?: number;
+  /** Use-by day (YYYY-MM-DD), set by you. */
+  useBy?: string | null;
   productId?: string | null;
   addedAt: number;
   /** Set when it's on the family list or in the family Stash: the family's id. */

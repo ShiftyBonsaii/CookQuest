@@ -7,7 +7,7 @@ import { GameHeader, PhotoPanel } from '../../components/game';
 import { Banner, Button, Card, Chip, Icon, IconButton, Input, Txt } from '../../components/ui';
 import { useLang, useT } from '../../lib/i18n';
 import { dayId, mondayOf, parseDay, upcomingToday, weekDays } from '../../lib/plan';
-import { servingsOf } from '../../lib/stash';
+import { cookNow, servingsOf } from '../../lib/stash';
 import { useStore } from '../../lib/store';
 import { useTheme, withSection } from '../../lib/theme';
 import type { Recipe } from '../../lib/types';
@@ -19,11 +19,14 @@ function pickNext(recipes: Recipe[], lastCooked: Map<string, number>): Recipe | 
   return byStale.slice(0, 5).find((r) => r.imageUrl) ?? byStale[0];
 }
 
+/** The "What can I cook now?" chip. */
+const NOW = '__now';
+
 function RecipesScreen() {
   const t = useTheme();
   const tr = useT();
   const insets = useSafeAreaInsets();
-  const { recipes, profile, cooks, plans, getRecipe } = useStore();
+  const { recipes, profile, cooks, plans, getRecipe, stash } = useStore();
   const lang = useLang();
   const [q, setQ] = useState('');
   const [tag, setTag] = useState('All');
@@ -36,7 +39,7 @@ function RecipesScreen() {
   const tags = useMemo(() => {
     const counts = new Map<string, number>();
     recipes.forEach((r) => r.tags.forEach((tg) => counts.set(tg, (counts.get(tg) ?? 0) + 1)));
-    return ['All', ...[...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k)];
+    return ['All', NOW, ...[...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k)];
   }, [recipes]);
 
   const suggested = useMemo(() => {
@@ -51,10 +54,14 @@ function RecipesScreen() {
   const week = useMemo(() => weekDays(mondayOf(new Date())), []);
   const today = dayId(new Date());
 
+  // "What can I cook now?": what you have most of first.
+  const nowInfo = useMemo(() => (tag === NOW ? new Map(cookNow(recipes, stash).map((x) => [x.recipe.id, x])) : null), [tag, recipes, stash]);
+
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return recipes.filter((r) => {
-      if (tag !== 'All' && !r.tags.includes(tag)) return false;
+    const list = nowInfo ? [...nowInfo.values()].map((x) => x.recipe) : recipes;
+    return list.filter((r) => {
+      if (tag !== 'All' && tag !== NOW && !r.tags.includes(tag)) return false;
       if (!needle) return true;
       return (
         r.title.toLowerCase().includes(needle) ||
@@ -62,7 +69,7 @@ function RecipesScreen() {
         r.ingredients.some((i) => i.name.toLowerCase().includes(needle))
       );
     });
-  }, [recipes, q, tag]);
+  }, [recipes, q, tag, nowInfo]);
 
   const noKey = profile.ai.provider === 'gemini' ? !profile.ai.geminiKey : !profile.ai.claudeKey;
   const addBtn = (
@@ -164,7 +171,7 @@ function RecipesScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }}>
                   {tags.map((tg) => (
-                    <Chip key={tg} label={tg === 'All' ? tr('recipes.all') : tg} active={tg === tag} onPress={() => setTag(tg)} />
+                    <Chip key={tg} label={tg === 'All' ? tr('recipes.all') : tg === NOW ? tr('recipes.cookNow') : tg} active={tg === tag} onPress={() => setTag(tg)} />
                   ))}
                 </ScrollView>
                 <IconButton
@@ -209,7 +216,18 @@ function RecipesScreen() {
                         <Text numberOfLines={3} style={{ color: '#fff', fontFamily: t.font.display, fontSize: 22, lineHeight: 25, textTransform: 'uppercase' }}>
                           {r.title}
                         </Text>
-                        {r.timeMinutes || r.tags[0] ? (
+                        {nowInfo?.get(r.id) ? (
+                          <View style={{ alignSelf: 'flex-start', backgroundColor: nowInfo.get(r.id)!.missing ? 'rgba(0,0,0,0.55)' : t.acc, borderRadius: t.r(12), paddingHorizontal: 10, paddingVertical: 3 }}>
+                            <Text style={{ fontFamily: t.font.regular, fontSize: 12, color: nowInfo.get(r.id)!.missing ? '#fff' : t.onAcc }}>
+                              {[
+                                nowInfo.get(r.id)!.missing ? tr('recipes.missing', { n: nowInfo.get(r.id)!.missing }) : tr('recipes.haveAll'),
+                                nowInfo.get(r.id)!.soon ? tr('recipes.usesUp') : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </Text>
+                          </View>
+                        ) : r.timeMinutes || r.tags[0] ? (
                           <View style={{ alignSelf: 'flex-start', backgroundColor: r.timeMinutes ? t.acc : t.acc2, borderRadius: t.r(12), paddingHorizontal: 10, paddingVertical: 3 }}>
                             <Text style={{ fontFamily: t.font.regular, fontSize: 12, color: r.timeMinutes ? t.onAcc : t.onAcc2 }}>
                               {r.timeMinutes ? `${r.timeMinutes} ${tr('common.min')}` : r.tags[0]}

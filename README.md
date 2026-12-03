@@ -27,6 +27,8 @@ The app is available in English and Czech.
   chips, and units from a list (pcs, g, tbsp, clove, pinch, can…).
 - Change servings with −/+, or tap an ingredient's amount and type how much
   you have (e.g. 500 g of pasta): the whole recipe scales to match.
+- **Cook now** (chip on Recipes): your recipes sorted by how many ingredients
+  you're missing from the Stash; ones that use up food going off soon come first.
 - Use your own photos for a recipe (camera or gallery), or add one after
   cooking. Photos are shrunk to about 100 KB. When you're signed in they're
   moved to Supabase Storage, so only a link is synced.
@@ -67,6 +69,9 @@ The app is available in English and Czech.
 - **Cooked:** leftovers with an eat-by countdown, Freeze/Thaw and one-tap
   "Ate ½ / 1 / 1½ / All". Leftovers keep 3 days by default; fish and rice 2,
   soups and stews 4. You can change it per recipe.
+- **Use-by dates:** tap an item in the Stash to set one (today … 1 month). It
+  turns gold 2 days before and red when past, and a reminder comes at 10:00 the
+  day before (with the Leftovers reminder on).
 - **Spices** have no amount, because nobody weighs them. Each cook that uses one
   takes a little off a hidden guess (about 12 cooks per jar). When it gets low,
   the Stash says it might be running low: tick it if there's still enough, or

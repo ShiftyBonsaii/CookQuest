@@ -25,6 +25,8 @@ import {
   guessAisle,
   leftovers,
   mergeIntoStash,
+  daysToUseBy,
+  useByIn,
   isSpice,
   SPICE_USES,
   normAisle,
@@ -381,6 +383,23 @@ function StashScreen() {
   const lang = useLang();
   initFoods(normName);
   const [tab, setTab] = useState<Tab>("grab");
+  // The Stash item whose use-by date is being set.
+  const [dateFor, setDateFor] = useState<string | null>(null);
+  const useByText = (x: StashItem) => {
+    if (!x.useBy) return "";
+    const d = daysToUseBy(x.useBy);
+    return d < 0
+      ? tr("useBy.past")
+      : d === 0
+        ? tr("useBy.today")
+        : d === 1
+          ? tr("useBy.tomorrow")
+          : tr("useBy.inDays", { n: d });
+  };
+  const setUseBy = (x: StashItem, days: number | null) => {
+    putStash([{ ...x, useBy: days == null ? null : useByIn(days), updatedAt: Date.now() }]);
+    setDateFor(null);
+  };
   const [note, setNote] = useState<string | null>(null);
   const [list, setList] = useState<List>("all");
   const cooked = useMemo(() => leftovers(cooks, Date.now()), [cooks]);
@@ -680,6 +699,7 @@ function StashScreen() {
             placeholder={tr("stash.addHaveHint")}
             onAdd={(x) => addText(x, "stash")}
           />
+          {have.length ? <Txt variant="small">{tr("useBy.hint")}</Txt> : null}
           {!have.length ? (
             <Card style={{ alignItems: "center", gap: 6, paddingVertical: 22 }}>
               <Txt variant="label">{tr("stash.haveEmpty")}</Txt>
@@ -705,17 +725,19 @@ function StashScreen() {
                   return (
                     <View
                       key={x.id}
+                      style={{ borderBottomWidth: 1.5, borderBottomColor: t.line }}
+                    >
+                    <View
                       style={{
                         flexDirection: "row",
                         alignItems: "center",
                         gap: 8,
                         paddingVertical: 10,
-                        borderBottomWidth: 1.5,
-                        borderBottomColor: t.line,
                       }}
                     >
                       <Pressable
                         style={{ flex: 1 }}
+                        onPress={() => setDateFor(dateFor === x.id ? null : x.id)}
                         onLongPress={() => move(x)}
                         delayLongPress={350}
                       >
@@ -736,6 +758,18 @@ function StashScreen() {
                             .filter(Boolean)
                             .join(" · ") || tr("stash.some")}
                         </Txt>
+                        {x.useBy ? (
+                          <Txt
+                            variant="small"
+                            style={
+                              daysToUseBy(x.useBy) <= 2
+                                ? { color: daysToUseBy(x.useBy) < 0 ? "#d64545" : t.gold, fontFamily: t.font.bold }
+                                : undefined
+                            }
+                          >
+                            {useByText(x)}
+                          </Txt>
+                        ) : null}
                       </Pressable>
                       {isSpice(x) && x.low ? (
                         <SmallBtn
@@ -789,6 +823,34 @@ function StashScreen() {
                         label={tr("stash.remove")}
                         onPress={() => removeStash([x.id])}
                       />
+                    </View>
+                    {dateFor === x.id ? (
+                      <View style={{ gap: 6, paddingVertical: 10 }}>
+                        <Txt variant="small">{tr("useBy.pick", { name: showFoodName(x.name, lang) })}</Txt>
+                        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                          {([
+                            [0, "useBy.d0"],
+                            [1, "useBy.d1"],
+                            [2, "useBy.d2"],
+                            [3, "useBy.d3"],
+                            [5, "useBy.d5"],
+                            [7, "useBy.d7"],
+                            [14, "useBy.d14"],
+                            [30, "useBy.d30"],
+                          ] as const).map(([d, k]) => (
+                            <Chip
+                              key={d}
+                              label={tr(k)}
+                              active={!!x.useBy && daysToUseBy(x.useBy) === d}
+                              onPress={() => setUseBy(x, d)}
+                            />
+                          ))}
+                          {x.useBy ? (
+                            <Chip label={tr("useBy.clear")} onPress={() => setUseBy(x, null)} />
+                          ) : null}
+                        </View>
+                      </View>
+                    ) : null}
                     </View>
                   );
                 })}

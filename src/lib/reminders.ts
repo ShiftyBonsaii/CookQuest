@@ -8,6 +8,7 @@ import { cookingStreak } from './game';
 import { translate, type Lang } from './i18n';
 import { addDaysTo, dayId, plansFor } from './plan';
 import { eatByLeft, leftovers } from './stash';
+import { showFoodName } from './foods';
 import type { CookEntry, LocalPrefs, PlanEntry, Recipe, StashItem } from './types';
 
 const CHANNEL = 'reminders';
@@ -73,6 +74,13 @@ export function planReminders({ cooks, plans, recipes, stash, prefs, lang, now =
       morning.setHours(10, 0, 0, 0);
       const when = morning.getTime() < end.getTime() && later(morning) ? morning : new Date(end.getTime() - 2 * 3600000);
       if (later(when)) out.push({ date: when, title: tr('remind.leftTitle', { name: c.recipeTitle }), body: tr('remind.leftBody') });
+    }
+    // Stash food that goes off tomorrow: one reminder a day, at 10:00 the day before.
+    for (let d = 0; d <= 3; d++) {
+      const day = dayId(addDaysTo(now, d + 1));
+      const names = stash.filter((s) => s.where === 'stash' && !s.deleted && s.useBy === day).map((s) => showFoodName(s.name, lang));
+      const when = at(now, d, 10);
+      if (names.length && later(when)) out.push({ date: when, title: tr('remind.useByTitle', { what: names.slice(0, 3).join(', ') }), body: tr('remind.useByBody') });
     }
   }
 
