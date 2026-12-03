@@ -807,7 +807,7 @@ const en = {
   'keeps.yours': 'Your setting for this recipe.',
   'stats.remove': 'Remove',
   'stats.removeHome': 'Removes this cook and its leftovers.',
-  'stats.removeLeftover': 'Removes this portion of leftovers.',
+  'stats.removeLeftover': 'Removes this from your history. The leftovers stay eaten.',
   'stats.removeOut': 'Removes this meal out.',
   'reset.title': 'Start fresh',
   'reset.text': 'Clears what you cooked and ate, eating out and workouts, on all your devices. Recipes, XP, Cookaroos and your shop items stay.',
@@ -815,6 +815,14 @@ const en = {
   'reset.sure': 'Tap again to clear',
   'reset.done': 'Food history cleared.',
   'side.typeAmount': '{name} per serving ({unit})',
+  'meal.holdHint': 'Hold a meal for options.',
+  'meal.howMuch': 'How much did you eat?',
+  'meal.putBack': 'I didn’t eat it: put it back in Stash',
+  'meal.hide': 'Remove from history (stays eaten)',
+  'meal.removeOut': 'Remove this meal out',
+  'meal.edit': 'Edit',
+  'meal.deleteCook': 'Delete the whole cook and its leftovers',
+  'meal.deleteSure': 'Tap again to delete everything',
 };
 
 export type TKey = keyof typeof en;
@@ -1601,7 +1609,7 @@ const cs: Partial<Record<TKey, string>> = {
   'keeps.yours': 'Tvoje nastavení pro tento recept.',
   'stats.remove': 'Odebrat',
   'stats.removeHome': 'Odebere toto vaření i jeho zbytky.',
-  'stats.removeLeftover': 'Odebere tuto porci zbytků.',
+  'stats.removeLeftover': 'Odebere to z historie. Zbytky zůstanou snědené.',
   'stats.removeOut': 'Odebere toto jídlo venku.',
   'reset.title': 'Začít znovu',
   'reset.text': 'Smaže, co jsi vařil(a) a snědl(a), jídla venku i tréninky, na všech tvých zařízeních. Recepty, XP, Cookaroos a věci z obchodu zůstanou.',
@@ -1609,6 +1617,14 @@ const cs: Partial<Record<TKey, string>> = {
   'reset.sure': 'Klepni znovu pro smazání',
   'reset.done': 'Historie jídla smazána.',
   'side.typeAmount': '{name} na porci ({unit})',
+  'meal.holdHint': 'Podrž jídlo pro další možnosti.',
+  'meal.howMuch': 'Kolik jsi snědl(a)?',
+  'meal.putBack': 'Nesnědl(a) jsem to: vrátit do Spíže',
+  'meal.hide': 'Odebrat z historie (zůstane snědené)',
+  'meal.removeOut': 'Odebrat toto jídlo venku',
+  'meal.edit': 'Upravit',
+  'meal.deleteCook': 'Smazat celé vaření i zbytky',
+  'meal.deleteSure': 'Klepni znovu pro smazání všeho',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

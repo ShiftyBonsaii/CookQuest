@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { PhotoPanel } from '../../components/game';
-import { Button, Card, Icon, ProgressBar, Screen, Segmented, Txt } from '../../components/ui';
+import { Button, Card, Chip, Icon, ProgressBar, Screen, Segmented, Txt } from '../../components/ui';
 import {
   addDays,
   dailyTargets,
@@ -63,55 +63,102 @@ function MacroTiles({ got, goal, tr }: { got: Targets; goal: Targets; tr: T }) {
   );
 }
 
+const PORTION_CHOICES = [0.5, 1, 1.5, 2];
+
+/** One meal in the list. Hold it for options: change the portion, put it back, remove it. */
 function MealRow({ m, tr, lang }: { m: Meal; tr: T; lang: string }) {
   const t = useTheme();
-  const { removeCook, removeEat, removeLog } = useStore();
-  const [sure, setSure] = useState(false);
-  const remove = () => {
-    if (m.kind === 'out' && m.logId) removeLog(m.logId);
-    else if (m.kind === 'leftover') {
-      const [cookId, i] = m.id.split(':');
-      removeEat(cookId, Number(i));
-    } else removeCook(m.id);
-  };
+  const { cooks, updateCook, removeCook, removeLog } = useStore();
+  const [open, setOpen] = useState(false);
+  const [sureDelete, setSureDelete] = useState(false);
   const time = new Date(m.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
   const where =
     m.kind === 'out' ? tr(`place.${m.place ?? 'restaurant'}`) : m.kind === 'leftover' ? tr('stats.leftovers') : tr('stats.home');
   const portions = m.portions ? `${m.portions} × ${tr('common.portion')} · ` : '';
+  const [cookId, eatIdx] = m.kind === 'leftover' ? [m.id.split(':')[0], Number(m.id.split(':')[1])] : [m.id, -1];
+  const cook = m.kind === 'out' ? undefined : cooks.find((c) => c.id === cookId);
+  const close = () => {
+    setOpen(false);
+    setSureDelete(false);
+  };
+
+  /** Change how much you ate (leftovers adjust). 0 = didn't eat it: it goes back to Stash. */
+  const setPortions = (n: number) => {
+    if (!cook) return;
+    if (m.kind === 'home') updateCook(cook.id, { portionsEaten: n, servingsMade: Math.max(cook.servingsMade, n) });
+    else {
+      const eats = (cook.eats ?? []).map((e, i) => (i === eatIdx ? { ...e, portions: n } : e)).filter((e) => e.portions > 0);
+      updateCook(cook.id, { eats });
+    }
+    close();
+  };
+  /** Gone from your history, but still eaten (it doesn't come back to Stash). */
+  const hide = () => {
+    if (m.kind === 'out' && m.logId) removeLog(m.logId);
+    else if (cook && m.kind === 'home') updateCook(cook.id, { hideMeal: true });
+    else if (cook) updateCook(cook.id, { eats: (cook.eats ?? []).map((e, i) => (i === eatIdx ? { ...e, hidden: true } : e)) });
+    close();
+  };
+
+  const option = (icon: React.ComponentProps<typeof Icon>['name'], label: string, onPress: () => void, danger?: boolean) => (
+    <Pressable
+      key={label}
+      onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}
+    >
+      <Icon name={icon} size={18} color={danger ? (t.dark ? '#ff8a8a' : '#c02626') : t.ink} />
+      <Txt style={{ flex: 1, color: danger ? (t.dark ? '#ff8a8a' : '#c02626') : t.ink }}>{label}</Txt>
+    </Pressable>
+  );
+
   return (
-    <View style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.line, gap: 2 }}>
+    <Pressable
+      onLongPress={() => (open ? close() : setOpen(true))}
+      onPress={() => (open ? close() : m.logId ? router.push({ pathname: '/eat-out', params: { id: m.logId } }) : undefined)}
+      delayLongPress={350}
+      style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: t.line, gap: 2 }}
+    >
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Pressable
-          disabled={!m.logId}
-          onPress={() => m.logId && router.push({ pathname: '/eat-out', params: { id: m.logId } })}
-          style={{ flex: 1 }}
-        >
-          <Txt variant="label" numberOfLines={2}>
-            {m.title}
-          </Txt>
-        </Pressable>
+        <Txt variant="label" style={{ flex: 1 }} numberOfLines={2}>
+          {m.title}
+        </Txt>
         <Txt variant="small" style={{ fontFamily: t.font.bold }}>
           {m.nutrition ? `${m.nutrition.kcal} kcal` : '?'}
         </Txt>
-        <Pressable onPress={() => setSure((x) => !x)} hitSlop={8} accessibilityLabel={tr('stats.remove')}>
-          <Icon name={sure ? 'close-circle' : 'close-circle-outline'} size={18} color={t.mute} />
-        </Pressable>
       </View>
-      {sure ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-          <Txt variant="small" style={{ flex: 1 }}>
-            {tr(m.kind === 'home' ? 'stats.removeHome' : m.kind === 'leftover' ? 'stats.removeLeftover' : 'stats.removeOut')}
-          </Txt>
-          <Button small kind="danger" title={tr('stats.remove')} onPress={remove} />
-        </View>
-      ) : null}
       <Txt variant="small">
         {time} · {portions}
         {where}
         {m.nutrition?.protein ? ` · ${tr('stats.gProtein', { n: m.nutrition.protein })}` : ''}
       </Txt>
       {m.roast ? <Txt style={{ fontStyle: 'italic', color: t.mute, marginTop: 2 }}>“{m.roast}”</Txt> : null}
-    </View>
+      {open ? (
+        <View style={{ backgroundColor: t.card, borderRadius: t.r(16), paddingHorizontal: 14, paddingVertical: 4, marginTop: 8 }}>
+          {cook ? (
+            <View style={{ paddingVertical: 10, gap: 8 }}>
+              <Txt variant="small">{tr('meal.howMuch')}</Txt>
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                {PORTION_CHOICES.map((n) => (
+                  <Chip key={n} small active={m.portions === n} label={`${n === 0.5 ? '½' : n === 1.5 ? '1½' : n} × ${tr('common.portion')}`} onPress={() => setPortions(n)} />
+                ))}
+              </View>
+            </View>
+          ) : null}
+          {cook ? option('arrow-undo-outline', tr('meal.putBack'), () => setPortions(0)) : null}
+          {m.logId ? option('create-outline', tr('meal.edit'), () => router.push({ pathname: '/eat-out', params: { id: m.logId } })) : null}
+          {option('eye-off-outline', tr(m.kind === 'out' ? 'meal.removeOut' : 'meal.hide'), hide)}
+          {cook && m.kind === 'home'
+            ? sureDelete
+              ? option('trash-outline', tr('meal.deleteSure'), () => {
+                  removeCook(cook.id);
+                  close();
+                }, true)
+              : option('trash-outline', tr('meal.deleteCook'), () => setSureDelete(true), true)
+            : null}
+          {option('close', tr('common.cancel'), close)}
+        </View>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -317,6 +364,7 @@ function StatsScreen() {
       {period === 'today' ? (
         <View style={{ marginTop: 18 }}>
           <Txt variant="h2">{tr('stats.meals')}</Txt>
+          {data.meals.length ? <Txt variant="small">{tr('meal.holdHint')}</Txt> : null}
           {data.meals.length ? (
             data.meals.map((m) => <MealRow key={m.id} m={m} tr={tr} lang={lang} />)
           ) : (

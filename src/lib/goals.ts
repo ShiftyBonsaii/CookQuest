@@ -147,11 +147,11 @@ export function mealsBetween(from: number, to: number, cooks: CookEntry[], logs:
   for (const c of cooks) {
     if (c.deleted) continue;
     const per = perServing(c, recipes);
-    if (c.portionsEaten > 0 && c.cookedAt >= from && c.cookedAt < to) {
+    if (c.portionsEaten > 0 && !c.hideMeal && c.cookedAt >= from && c.cookedAt < to) {
       out.push({ id: c.id, at: c.cookedAt, title: c.recipeTitle, kind: 'home', portions: c.portionsEaten, nutrition: scale(per, c.portionsEaten) });
     }
     (c.eats ?? []).forEach((e, i) => {
-      if (e.at >= from && e.at < to) {
+      if (!e.hidden && e.at >= from && e.at < to) {
         out.push({ id: `${c.id}:${i}`, at: e.at, title: c.recipeTitle, kind: 'leftover', portions: e.portions, nutrition: scale(per, e.portions) });
       }
     });

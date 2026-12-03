@@ -11,7 +11,7 @@ import { levelFromXp } from '../../lib/game';
 import { playBell } from '../../lib/sound';
 import { scaleIngredient } from '../../lib/quantities';
 import { mealOf, sideKeepsDays, sideNutrition, sidePerServing } from '../../lib/sides';
-import { stepsFor } from '../../lib/stash';
+import { servingsOf, stepsFor } from '../../lib/stash';
 import type { StashItem } from '../../lib/types';
 import { useT } from '../../lib/i18n';
 import { useStore, type Reward } from '../../lib/store';
@@ -116,7 +116,7 @@ function CookMode() {
   const { getRecipe, logCook, profile, takeFromStash, putStash, updateCook, updateRecipe, recipes, addSideLeftovers } = useStore();
   const [extraSides, setExtraSides] = useState<Record<string, number>>({});
   const recipe = getRecipe(id);
-  const servings = Number(servingsParam) || recipe?.servings || 1;
+  const servings = Number(servingsParam) || (recipe ? servingsOf(recipe) : 1);
   const [step, setStep] = useState(0);
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const [phase, setPhase] = useState<'cooking' | 'ate' | 'done'>('cooking');
@@ -133,7 +133,7 @@ function CookMode() {
     );
   }
 
-  const factor = servings / recipe.servings;
+  const factor = servings / servingsOf(recipe);
   // The recipe plus its side dishes, as one meal.
   const meal = mealOf(recipe, recipes, (name, how) => tr('side.step', { name, how }).trim());
   const ings = meal.ingredients;

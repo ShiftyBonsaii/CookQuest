@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -10,7 +10,7 @@ import { makeMyVersion, suggestSwaps } from '../../lib/ai/extract';
 import { cookContext } from '../../lib/goals';
 import { parseAmount, scaleIngredient } from '../../lib/quantities';
 import { mealOf, scaleForAmount, sideNutrition, sidePerServing, stepSide } from '../../lib/sides';
-import { effectiveIngredients, haveStatus, keepsDaysFor, stepsFor } from '../../lib/stash';
+import { effectiveIngredients, haveStatus, keepsDaysFor, servingsOf, stepsFor } from '../../lib/stash';
 import { useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { useTheme, withSection } from '../../lib/theme';
@@ -31,7 +31,10 @@ function RecipeScreen() {
   const { id, reward } = useLocalSearchParams<{ id: string; reward?: string }>();
   const { getRecipe, deleteRecipe, cooks, updateRecipe, updateCook, stash, addToGrab, profile, recipes } = useStore();
   const recipe = getRecipe(id);
-  const [servings, setServings] = useState(recipe?.servings ?? 2);
+  const [servings, setServings] = useState(recipe ? servingsOf(recipe) : 2);
+  // Switching between the original and "My version" can change the servings.
+  const baseServings = recipe ? servingsOf(recipe) : 2;
+  useEffect(() => setServings(baseServings), [baseServings]);
   const [ticked, setTicked] = useState<Set<number>>(new Set());
   const [editSide, setEditSide] = useState<string | null>(null);
   const [sideText, setSideText] = useState('');
@@ -55,7 +58,7 @@ function RecipeScreen() {
     );
   }
 
-  const factor = servings / recipe.servings;
+  const factor = servings / servingsOf(recipe);
   const mine = !!(recipe.myVersion && recipe.useMyVersion);
   const { list: ings, swapped } = effectiveIngredients(recipe);
   const steps = stepsFor(recipe);

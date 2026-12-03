@@ -3,7 +3,7 @@
 // so they scale with the servings like the rest of the meal.
 
 import type { Lang } from './i18n';
-import { effectiveIngredients, keepsDaysFor, stepsFor } from './stash';
+import { effectiveIngredients, keepsDaysFor, servingsOf, stepsFor } from './stash';
 import type { Ingredient, Nutrition, Recipe, Side, Step } from './types';
 
 interface QuickSide {
@@ -120,7 +120,7 @@ export function sidePerServing(side: Side, recipes: Recipe[]): Ingredient[] {
   if (side.recipeId) {
     const r = recipes.find((x) => x.id === side.recipeId && !x.deleted);
     if (!r) return [];
-    const per = k / (r.servings || 1);
+    const per = k / servingsOf(r);
     return effectiveIngredients(r).list.map((i) => ({ ...i, amount: i.amount == null ? null : i.amount * per, swaps: undefined }));
   }
   return side.ingredients.map((i) => ({ ...i, amount: i.amount == null ? null : i.amount * k }));
@@ -182,7 +182,7 @@ export function mealOf(r: Recipe, recipes: Recipe[], tr: (side: string, how: str
     const per = sidePerServing(side, recipes);
     sideStart.push(ingredients.length);
     const idx = per.map((_, k) => ingredients.length + k);
-    for (const i of per) ingredients.push({ ...i, amount: i.amount == null ? null : i.amount * r.servings });
+    for (const i of per) ingredients.push({ ...i, amount: i.amount == null ? null : i.amount * servingsOf(r) });
     const sideRecipe = side.recipeId ? recipes.find((x) => x.id === side.recipeId) : undefined;
     const how = side.how ?? (sideRecipe ? stepsFor(sideRecipe).map((s) => s.text).join(' ') : '');
     steps.push({ text: tr(side.name, how), ingredients: idx, minutes: null });

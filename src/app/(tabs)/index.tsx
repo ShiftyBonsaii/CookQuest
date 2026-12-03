@@ -7,6 +7,7 @@ import { GameHeader, PhotoPanel } from '../../components/game';
 import { Banner, Button, Card, Chip, Icon, IconButton, Input, Txt } from '../../components/ui';
 import { useLang, useT } from '../../lib/i18n';
 import { dayId, mondayOf, parseDay, upcomingToday, weekDays } from '../../lib/plan';
+import { servingsOf } from '../../lib/stash';
 import { useStore } from '../../lib/store';
 import { useTheme, withSection } from '../../lib/theme';
 import type { Recipe } from '../../lib/types';
@@ -96,7 +97,7 @@ function RecipesScreen() {
                   <Button
                     title={tr('recipe.startCooking')}
                     icon="play"
-                    onPress={() => router.push({ pathname: '/cook/[id]', params: { id: next.id, servings: String(plannedRecipe && plannedToday ? plannedToday.servings : next.servings) } })}
+                    onPress={() => router.push({ pathname: '/cook/[id]', params: { id: next.id, servings: String(plannedRecipe && plannedToday ? plannedToday.servings : servingsOf(next)) } })}
                     style={{ flex: 1 }}
                   />
                   <IconButton

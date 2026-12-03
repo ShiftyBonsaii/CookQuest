@@ -7,7 +7,7 @@ import { errorText } from '../lib/ai/errors';
 import { cookContext } from '../lib/goals';
 import { useLang, useT, type TKey } from '../lib/i18n';
 import { parseDay } from '../lib/plan';
-import { leftovers, portionsLeft } from '../lib/stash';
+import { leftovers, portionsLeft, servingsOf } from '../lib/stash';
 import { newId, useStore } from '../lib/store';
 import { useTheme, withSection } from '../lib/theme';
 import type { MealSlot } from '../lib/types';
@@ -51,7 +51,7 @@ function PlanPick() {
         language: lang === 'cs' ? 'Czech' : 'English',
       });
       const r = recipes.find((x) => x.id === pick.recipeId);
-      pickRecipe(pick.recipeId, r?.servings ?? 2);
+      pickRecipe(pick.recipeId, r ? servingsOf(r) : 2);
     } catch (e) {
       setErr(errorText(e, tr));
     } finally {
@@ -121,9 +121,9 @@ function PlanPick() {
               <Row
                 key={r.id}
                 title={r.title}
-                sub={[r.timeMinutes ? `${r.timeMinutes} ${tr('common.min')}` : '', tr('plan.forServings', { n: r.servings })].filter(Boolean).join(' · ')}
+                sub={[r.timeMinutes ? `${r.timeMinutes} ${tr('common.min')}` : '', tr('plan.forServings', { n: servingsOf(r) })].filter(Boolean).join(' · ')}
                 image={r.imageUrl}
-                onPress={() => pickRecipe(r.id, r.servings)}
+                onPress={() => pickRecipe(r.id, servingsOf(r))}
               />
             ))
           ) : (

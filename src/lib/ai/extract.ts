@@ -320,14 +320,15 @@ export async function makeMyVersion(recipe: Recipe, note: string, ai: AISettings
   const reply = await getProvider(ai).generate({
     system: [
       'You adjust a recipe to a home cook\'s wishes. Keep everything they did not ask to change.',
-      'Keep the same number of servings unless they ask otherwise; amounts are for the recipe\'s servings.',
+      'Keep the same number of servings unless they ask otherwise. Amounts are for the whole recipe ("servings" portions).',
+      'If they want smaller or bigger portions but say the amounts are fine (or don\'t ask to change them), keep every amount the same and only change "servings": smaller portions means more servings from the same food. If they want to cook for a different number of people, scale the amounts and set "servings".',
       'List each change in "changes" as a short sentence (under 12 words).',
       'Also re-estimate nutrition per serving.',
       langLine(ai, recipe.title),
       context,
       ai.units === 'metric' ? 'Use metric units (g / ml), tbsp and tsp.' : '',
       'Reply with JSON only, shaped like:',
-      '{"ingredients": [{"name": string, "amount": number | null, "unit": string, "note": string, "aisle": string}], "steps": [{"text": string, "minutes": number | null, "ingredients": number[]}], "changes": string[], "nutrition": {"kcal": number, "protein": number, "carbs": number, "fat": number, "fibre": number}}',
+      '{"servings": number, "ingredients": [{"name": string, "amount": number | null, "unit": string, "note": string, "aisle": string}], "steps": [{"text": string, "minutes": number | null, "ingredients": number[]}], "changes": string[], "nutrition": {"kcal": number, "protein": number, "carbs": number, "fat": number, "fibre": number}}',
     ].join('\n'),
     prompt: `My wish: ${note.trim()}\n\nRecipe (${recipe.servings} servings):\n${JSON.stringify({
       title: recipe.title,
@@ -337,11 +338,21 @@ export async function makeMyVersion(recipe: Recipe, note: string, ai: AISettings
   });
   const raw = parseJsonReply<RawRecipe & { changes?: unknown }>(reply);
   const d = cleanDraft({ ...raw, title: recipe.title, servings: recipe.servings });
+  const sv = toNumber((raw as { servings?: unknown }).servings);
+  const servings = sv && sv > 0 && sv <= 50 ? Math.round(sv * 2) / 2 : undefined;
   // Keep swaps for ingredients that are still there.
   const ingredients = d.ingredients.map((i) => {
     const old = recipe.ingredients.find((o) => o.name.toLowerCase() === i.name.toLowerCase());
     return old?.swaps ? { ...i, swaps: old.swaps } : i;
   });
   const changes = Array.isArray(raw.changes) ? raw.changes.filter((c): c is string => typeof c === 'string').slice(0, 10) : [];
-  return { note: note.trim(), ingredients, steps: d.steps, changes, nutrition: d.nutrition, createdAt: Date.now() };
+  return {
+    note: note.trim(),
+    ...(servings && servings !== recipe.servings ? { servings } : {}),
+    ingredients,
+    steps: d.steps,
+    changes,
+    nutrition: d.nutrition,
+    createdAt: Date.now(),
+  };
 }

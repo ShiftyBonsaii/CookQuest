@@ -89,6 +89,11 @@ export function effectiveIngredients(r: Recipe): { list: Ingredient[]; swapped: 
   return { list, swapped };
 }
 
+/** Servings the recipe makes, following "My version" when it's on. */
+export function servingsOf(r: Recipe): number {
+  return (r.myVersion && r.useMyVersion ? r.myVersion.servings : undefined) || r.servings || 1;
+}
+
 export function stepsFor(r: Recipe) {
   return r.myVersion && r.useMyVersion ? r.myVersion.steps : r.steps;
 }

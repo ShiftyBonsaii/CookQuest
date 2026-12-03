@@ -49,6 +49,8 @@ export interface SwapOption {
 /** Your personal take on a recipe, made by the AI from your note. */
 export interface MyVersion {
   note: string;
+  /** How many servings your version makes (unset: same as the original). */
+  servings?: number;
   ingredients: Ingredient[];
   steps: Step[];
   /** Short list of what was changed and why. */
@@ -112,7 +114,9 @@ export interface CookEntry extends SyncMeta {
   /** True if this was the first time this recipe was cooked. */
   firstTime: boolean;
   /** Leftover portions eaten later, from the Stash "Ate" buttons. */
-  eats?: { at: number; portions: number }[];
+  eats?: { at: number; portions: number; hidden?: boolean }[];
+  /** The meal at cooking time is hidden from Stats (the food stays eaten). */
+  hideMeal?: boolean;
   /** Extra side made with a meal (leftover rice…): not a cook of its own for the game. */
   side?: boolean;
   /** Days it keeps in the fridge (default 3). */

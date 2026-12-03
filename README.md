@@ -31,7 +31,8 @@ The app is available in English and Czech.
 - **Swaps:** 2–3 AI alternatives for main ingredients, each saying how the
   dish changes.
 - **My version:** tell the AI how you want a recipe; it keeps the original
-  and shows what changed.
+  and shows what changed. It can also change the number of portions, e.g.
+  "same amounts, smaller portions".
 - **Sides:** add a side dish to a recipe: a quick one (rice, potatoes,
   dumplings, salad…), an AI idea, or another of your recipes. Sides scale with
   servings and count in nutrition, shopping, the planner and cooking mode.
@@ -84,8 +85,9 @@ The app is available in English and Czech.
 - Eating out (AI estimates the calories), workouts (by hand or from Health
   Connect), and training-day targets.
 - Monthly and yearly Wrapped-style recaps.
-- Remove any meal from the list with its ✕, or clear all food history in
-  Settings → Start fresh (recipes, XP and Cookaroos stay).
+- Hold a meal in the list for options: change how much you ate, put it back
+  in Stash, remove it from history, or delete the whole cook. Clear all food
+  history in Settings → Start fresh (recipes, XP and Cookaroos stay).
 
 ### Me and the game
 - Level and XP: each level needs a bit more XP than the last.

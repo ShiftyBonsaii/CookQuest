@@ -8,7 +8,7 @@ import { cookContext } from '../lib/goals';
 import { useLang, useT, type TKey } from '../lib/i18n';
 import { SLOTS, addDaysTo, dayId, mondayOf, parseDay, plansFor, weekDays } from '../lib/plan';
 import { mealOf } from '../lib/sides';
-import { leftovers } from '../lib/stash';
+import { leftovers, servingsOf } from '../lib/stash';
 import { newId, useStore } from '../lib/store';
 import { useTheme, withSection } from '../lib/theme';
 import type { MealSlot, PlanEntry } from '../lib/types';
@@ -41,7 +41,7 @@ function PlanScreen() {
       if (!days.includes(p.day) || p.day < today || !p.recipeId) continue;
       const r = getRecipe(p.recipeId);
       if (!r) continue;
-      const res = addToGrab(r, mealOf(r, recipes, (x) => x).ingredients, p.servings / (r.servings || 1));
+      const res = addToGrab(r, mealOf(r, recipes, (x) => x).ingredients, p.servings / servingsOf(r));
       added += res.added;
       skipped += res.skipped;
       meals += 1;
@@ -76,7 +76,7 @@ function PlanScreen() {
       });
       for (const p of picks) {
         const r = getRecipe(p.recipeId);
-        putPlan({ id: newId(), updatedAt: Date.now(), day: p.day, meal: p.meal, recipeId: p.recipeId, servings: r?.servings ?? 2 });
+        putPlan({ id: newId(), updatedAt: Date.now(), day: p.day, meal: p.meal, recipeId: p.recipeId, servings: r ? servingsOf(r) : 2 });
       }
       setNote(tr('plan.aiDone', { n: picks.length }));
     } catch (e) {

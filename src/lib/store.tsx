@@ -150,7 +150,7 @@ interface Store {
   addSideLeftovers(entries: Omit<CookEntry, 'id' | 'updatedAt' | 'firstTime' | 'side'>[]): void;
   /** Take a cook out of the log (its leftovers go too). */
   removeCook(id: string): void;
-  /** Undo one "Ate" of leftovers. */
+  /** Take one "Ate" of leftovers out of your history (the food stays eaten). */
   removeEat(cookId: string, index: number): void;
   /** Clear the cooking log and Stats log (recipes, XP and Cookaroos stay). */
   clearHistory(): void;
@@ -842,7 +842,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const removeEat = useCallback<Store['removeEat']>(
     (cookId, index) => {
       const c = cooksRef.current.find((x) => x.id === cookId);
-      if (c) updateCook(cookId, { eats: (c.eats ?? []).filter((_, i) => i !== index) });
+      if (c) updateCook(cookId, { eats: (c.eats ?? []).map((e, i) => (i === index ? { ...e, hidden: true } : e)) });
     },
     [updateCook],
   );
