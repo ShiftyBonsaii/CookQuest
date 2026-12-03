@@ -9,9 +9,10 @@ import { errorText } from '../../lib/ai/errors';
 import { makeMyVersion, suggestSwaps } from '../../lib/ai/extract';
 import { cookContext } from '../../lib/goals';
 import { parseAmount, scaleIngredient } from '../../lib/quantities';
-import { mealOf, scaleForAmount, sideNutrition, sidePerServing, stepSide } from '../../lib/sides';
-import { effectiveIngredients, haveStatus, keepsDaysFor, servingsOf, stepsFor } from '../../lib/stash';
-import { useT } from '../../lib/i18n';
+import { initFoods, showFoodName } from '../../lib/foods';
+import { mealOf, sideName, scaleForAmount, sideNutrition, sidePerServing, stepSide } from '../../lib/sides';
+import { effectiveIngredients, haveStatus, keepsDaysFor, normName, servingsOf, stepsFor } from '../../lib/stash';
+import { useLang, useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { useTheme, withSection } from '../../lib/theme';
 
@@ -36,6 +37,8 @@ function RecipeScreen() {
   const baseServings = recipe ? servingsOf(recipe) : 2;
   useEffect(() => setServings(baseServings), [baseServings]);
   const [ticked, setTicked] = useState<Set<number>>(new Set());
+  const lang = useLang();
+  initFoods(normName);
   const [editSide, setEditSide] = useState<string | null>(null);
   const [sideText, setSideText] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -333,11 +336,11 @@ function RecipeScreen() {
                       }}
                     >
                       <Txt style={{ fontFamily: t.font.bold }}>
-                        {side.name}
+                        {sideName(side, lang)}
                         {side.recipeId ? <Txt variant="small"> · {tr('side.yourRecipe')}</Txt> : null}
                       </Txt>
                       <Txt variant="small" numberOfLines={2}>
-                        {[per.map((i) => `${i.name} ${scaleIngredient(i, 1)}`.trim()).join(', '), sn ? tr('side.kcalPer', { n: Math.round(sn.kcal) }) : '']
+                        {[per.map((i) => `${showFoodName(i.name, lang)} ${scaleIngredient(i, 1)}`.trim()).join(', '), sn ? tr('side.kcalPer', { n: Math.round(sn.kcal) }) : '']
                           .filter(Boolean)
                           .join(' · ')}
                       </Txt>

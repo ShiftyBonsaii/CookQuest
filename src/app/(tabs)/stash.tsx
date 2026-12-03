@@ -15,7 +15,7 @@ import {
   Txt,
 } from "../../components/ui";
 import { formatAmount } from "../../lib/quantities";
-import { foodName, initFoods, suggestFoods } from "../../lib/foods";
+import { foodName, initFoods, showFoodName, suggestFoods } from "../../lib/foods";
 import { useLang, useT, type T } from "../../lib/i18n";
 import { newId, useStore } from "../../lib/store";
 import {
@@ -363,6 +363,8 @@ function StashScreen() {
     moveStash,
     profile,
   } = useStore();
+  const lang = useLang();
+  initFoods(normName);
   const [tab, setTab] = useState<Tab>("grab");
   const [note, setNote] = useState<string | null>(null);
   const [list, setList] = useState<List>("all");
@@ -595,7 +597,7 @@ function StashScreen() {
                         onLongPress={() => move(x)}
                         delayLongPress={350}
                       >
-                        <Txt style={{ fontFamily: t.font.bold }}>{x.name}</Txt>
+                        <Txt style={{ fontFamily: t.font.bold }}>{showFoodName(x.name, lang)}</Txt>
                         {famTag(x)}
                         <Txt variant="small" numberOfLines={1}>
                           {[
@@ -701,7 +703,7 @@ function StashScreen() {
                         onLongPress={() => move(x)}
                         delayLongPress={350}
                       >
-                        <Txt style={{ fontFamily: t.font.bold }}>{x.name}</Txt>
+                        <Txt style={{ fontFamily: t.font.bold }}>{showFoodName(x.name, lang)}</Txt>
                         {famTag(x)}
                         <Txt
                           variant="small"

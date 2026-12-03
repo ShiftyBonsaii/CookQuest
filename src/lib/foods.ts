@@ -287,3 +287,22 @@ export function suggestFoods(
 
 export const foodName = (f: Food, lang: "en" | "cs") =>
   lang === "cs" ? f.cs : f.en;
+
+let exact: Map<string, Food> | null = null;
+
+/**
+ * Shows a dictionary food in the app's language: "Chicken breast" becomes
+ * "Kuřecí prsa" in Czech and back. Only exact dictionary names (or their
+ * known aliases) change; anything else is shown as you typed it.
+ */
+export function showFoodName(name: string, lang: "en" | "cs"): string {
+  if (!list) return name;
+  if (!exact) {
+    exact = new Map();
+    for (const f of list) {
+      for (const n of [f.en, f.cs, ...f.aliases]) exact.set(normFn(n), f);
+    }
+  }
+  const f = exact.get(normFn(name));
+  return f ? foodName(f, lang) : name;
+}

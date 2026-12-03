@@ -216,3 +216,9 @@ export function scaleForAmount(side: Side, amount: number): number | null {
   if (!main?.amount || !(amount > 0)) return null;
   return amount / main.amount;
 }
+
+/** A quick side's name in the app's language (others keep their own name). */
+export function sideName(side: Side, lang: Lang): string {
+  const q = QUICK_SIDES.find((x) => x.name.en === side.name || x.name.cs === side.name);
+  return q ? q.name[lang] : side.name;
+}
