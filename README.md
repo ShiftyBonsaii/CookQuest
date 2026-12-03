@@ -62,6 +62,15 @@ The app is available in English and Czech.
   chicken breast count as the same thing. It also suggests a general name when you type, even with
   typos.
 
+### Family
+- Start a family in Me → Family and share its invite code. Others sign in
+  with their own account and join with the code.
+- The family gets a shared shopping list and Stash, shown next to your own.
+  Anyone can add items or tick them off, and family items show who added them.
+- Filter Stash by All / Mine / Family, and hold an item to move it between
+  your list and the family's. Choose where new shopping items go by default.
+- Recipes, the meal plan, stats, XP and Cookaroos stay personal.
+
 ### Stats
 - Today / Week / Month: calories against your target, plus protein, carbs,
   fat and fibre.
@@ -92,7 +101,8 @@ The app is available in English and Czech.
 With a Supabase account, these sync between devices: recipes (including your
 photos), cooking log, Stash and shopping list, products, Stats log, the meal
 plan and your profile. Your profile covers name, picture, XP, Cookaroos, shop
-items, goal, About me and AI keys.
+items, goal, About me and AI keys. Family items sync to everyone in the
+family.
 
 These stay on each device: theme, accent colour, language, vibration, Health
 Connect and whether you've seen the intro.

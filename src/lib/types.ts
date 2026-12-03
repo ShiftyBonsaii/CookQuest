@@ -119,6 +119,10 @@ export interface StashItem extends SyncMeta {
   low?: boolean;
   productId?: string | null;
   addedAt: number;
+  /** Set when it's on the family list or in the family Stash: the family's id. */
+  family?: string | null;
+  /** Who put it there (shown on family items). */
+  addedBy?: string;
 }
 
 /** A specific product you buy, saved for one-tap adding. */
@@ -203,6 +207,8 @@ export interface Profile extends SyncMeta {
   goal: Goal;
   about: AboutMe;
   shop: ShopState;
+  /** In a family: where new shopping items go by default. */
+  shopTo?: 'mine' | 'family';
 }
 
 export type OutPlace = 'restaurant' | 'fastfood' | 'cafe' | 'takeaway' | 'snack';

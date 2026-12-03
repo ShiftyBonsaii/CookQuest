@@ -57,12 +57,13 @@ export async function syncKind<T extends SyncMeta>(
   since: number,
   /** Ids changed on this device since the last successful sync. */
   dirty: Set<string>,
+  /** Sync with a family's shared rows instead of your own. */
+  familyId?: string,
 ): Promise<SyncResult<T>> {
-  const { data, error } = await sb
-    .from('items')
-    .select('kind,id,data,updated_at,deleted')
-    .eq('kind', kind)
-    .gt('updated_at', since);
+  const table = familyId ? 'family_items' : 'items';
+  let query = sb.from(table).select('kind,id,data,updated_at,deleted').eq('kind', kind).gt('updated_at', since);
+  if (familyId) query = query.eq('family_id', familyId);
+  const { data, error } = await query;
   if (error) throw new Error(error.message);
 
   const byId = new Map<string, T>(local.map((x) => [x.id, x]));
@@ -81,6 +82,7 @@ export async function syncKind<T extends SyncMeta>(
   );
   if (toPush.length) {
     const rows = toPush.map((x) => ({
+      ...(familyId ? { family_id: familyId } : {}),
       kind,
       id: x.id,
       data: x,
@@ -88,11 +90,69 @@ export async function syncKind<T extends SyncMeta>(
       deleted: !!x.deleted,
     }));
     for (let i = 0; i < rows.length; i += 200) {
-      const { error: upErr } = await sb.from('items').upsert(rows.slice(i, i + 200), { onConflict: 'user_id,kind,id' });
+      const { error: upErr } = await sb
+        .from(table)
+        .upsert(rows.slice(i, i + 200), { onConflict: familyId ? 'family_id,kind,id' : 'user_id,kind,id' });
       if (upErr) throw new Error(upErr.message);
     }
   }
   let newSince = since;
   for (const row of (data ?? []) as Row[]) newSince = Math.max(newSince, row.updated_at);
   return { merged: [...byId.values()], pulled, pushed: toPush.length, newSince };
+}
+
+// ---- family ----
+
+export interface FamilyInfo {
+  id: string;
+  name: string;
+  code: string;
+  members: { userId: string; name: string }[];
+}
+
+/** Thrown when the family tables haven't been added to the database yet. */
+export class FamilySetupError extends Error {}
+
+function familyError(message: string): Error {
+  if (/family|my_family|schema cache|does not exist/i.test(message) && /not find|does not exist|schema cache/i.test(message))
+    return new FamilySetupError(message);
+  return new Error(message);
+}
+
+/** The family you belong to, or null. */
+export async function fetchFamily(sb: SupabaseClient): Promise<FamilyInfo | null> {
+  const { data: fams, error } = await sb.from('families').select('id,name,code').limit(1);
+  if (error) throw familyError(error.message);
+  const f = fams?.[0];
+  if (!f) return null;
+  const { data: mem, error: mErr } = await sb.from('family_members').select('user_id,name,joined_at').eq('family_id', f.id).order('joined_at');
+  if (mErr) throw familyError(mErr.message);
+  return {
+    id: f.id,
+    name: f.name,
+    code: f.code,
+    members: (mem ?? []).map((m: { user_id: string; name: string }) => ({ userId: m.user_id, name: m.name })),
+  };
+}
+
+export async function createFamily(sb: SupabaseClient, name: string, member: string): Promise<FamilyInfo | null> {
+  const { error } = await sb.rpc('create_family', { p_name: name, p_member: member });
+  if (error) throw familyError(error.message);
+  return fetchFamily(sb);
+}
+
+export async function joinFamily(sb: SupabaseClient, code: string, member: string): Promise<FamilyInfo | null> {
+  const { error } = await sb.rpc('join_family', { p_code: code, p_member: member });
+  if (error) throw familyError(error.message);
+  return fetchFamily(sb);
+}
+
+export async function leaveFamily(sb: SupabaseClient): Promise<void> {
+  const { error } = await sb.rpc('leave_family');
+  if (error) throw familyError(error.message);
+}
+
+/** Keep your name in the family list up to date. */
+export async function renameInFamily(sb: SupabaseClient, userId: string, name: string): Promise<void> {
+  await sb.from('family_members').update({ name }).eq('user_id', userId);
 }

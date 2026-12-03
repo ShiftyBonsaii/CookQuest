@@ -117,8 +117,11 @@ export function planGrab(
   factor: number,
   now: number,
   makeId: () => string,
+  /** Which list new items go on: a family id, or null for your own. */
+  target: { family: string | null; by?: string } = { family: null },
 ): GrabPlan {
   const items: StashItem[] = [];
+  const onList = (s: StashItem) => (s.family ?? null) === target.family;
   let skipped = 0;
   let added = 0;
   const live = all.filter((s) => !s.deleted);
@@ -140,7 +143,7 @@ export function planGrab(
       }
     }
     const src = { recipeId: recipe.id, title: recipe.title };
-    const pending = items.find((x) => sameThing(x, ing)) ?? live.find((s) => s.where === 'grab' && sameThing(s, ing));
+    const pending = items.find((x) => sameThing(x, ing)) ?? live.find((s) => s.where === 'grab' && onList(s) && sameThing(s, ing));
     if (pending) {
       const p = toBase(pending.amount, pending.unit);
       const sameUnit = p.unit === need.unit;
@@ -166,6 +169,7 @@ export function planGrab(
         sources: [src],
         extra: 0,
         addedAt: now,
+        ...(target.family ? { family: target.family, addedBy: target.by } : {}),
       });
     }
     added++;
@@ -240,8 +244,16 @@ export function parseItemText(text: string): { name: string; amount: number | nu
 }
 
 /** Put an item into the stash, adding to what's there when it's the same thing. */
-export function mergeIntoStash(all: StashItem[], item: { name: string; amount: number | null; unit: string; aisle: string; productId?: string | null }, now: number, makeId: () => string): StashItem {
-  const have = findInStash(all, item);
+export function mergeIntoStash(
+  all: StashItem[],
+  item: { name: string; amount: number | null; unit: string; aisle: string; productId?: string | null; family?: string | null; addedBy?: string },
+  now: number,
+  makeId: () => string,
+): StashItem {
+  const have = findInStash(
+    all.filter((s) => (s.family ?? null) === (item.family ?? null)),
+    item,
+  );
   const add = toBase(item.amount, item.unit);
   if (have) {
     const h = toBase(have.amount, have.unit);
@@ -258,6 +270,7 @@ export function mergeIntoStash(all: StashItem[], item: { name: string; amount: n
     where: 'stash',
     productId: item.productId ?? null,
     addedAt: now,
+    ...(item.family ? { family: item.family, addedBy: item.addedBy } : {}),
   };
 }
 

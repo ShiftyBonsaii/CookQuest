@@ -10,7 +10,7 @@ import type { Session } from '@supabase/supabase-js';
 import { BUILT_IN_SUPABASE, SUPABASE_KEY, SUPABASE_URL } from './config';
 import { REWARDS, allQuests, levelFromXp } from './game';
 import { resolveLang, translate } from './i18n';
-import { getSupabase, syncKind, type Kind } from './sync';
+import { createFamily, fetchFamily, FamilySetupError, getSupabase, joinFamily, leaveFamily, renameInFamily, syncKind, type FamilyInfo, type Kind } from './sync';
 import { planGrab, planUse } from './stash';
 import type { CookEntry, Ingredient, LocalPrefs, LogEntry, PlanEntry, Product, Profile, Recipe, RecipeDraft, StashItem, SyncMeta } from './types';
 
@@ -24,6 +24,7 @@ const KEYS = {
   products: 'cq.products.v1',
   logs: 'cq.logs.v1',
   plans: 'cq.plans.v1',
+  family: 'cq.family.v1',
 };
 
 const ENV_SUPABASE_URL = SUPABASE_URL;
@@ -78,6 +79,9 @@ const DEFAULT_PREFS: LocalPrefs = {
 interface SyncState {
   since: Record<Kind, number>;
   dirty: Record<Kind, string[]>;
+  /** The family last synced with, and how far its shared rows are synced. */
+  familyId?: string | null;
+  familySince?: number;
 }
 
 const EMPTY_SYNC: SyncState = {
@@ -113,6 +117,17 @@ interface Store {
   addToGrab(recipe: Recipe, ingredients: Ingredient[], factor: number): { added: number; skipped: number };
   /** Take what a cook used out of the stash. Returns the old items, for Undo. */
   takeFromStash(used: Ingredient[], factor: number): StashItem[];
+  /** Move items between your own list/Stash and the family's. */
+  moveStash(ids: string[], toFamily: boolean): void;
+  // family
+  family: FamilyInfo | null;
+  /** 'setup' when the database doesn't have the family tables yet. */
+  familyProblem: 'setup' | null;
+  /** Where new items go right now: the family's id, or null for your own. */
+  shopTarget: string | null;
+  startFamily(name: string): Promise<void>;
+  joinFamilyCode(code: string): Promise<void>;
+  leaveMyFamily(): Promise<void>;
   // products
   products: Product[];
   putProduct(p: Product): void;
@@ -192,6 +207,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [syncStatus, setSyncStatus] = useState<Store['syncStatus']>('off');
   const [syncError, setSyncError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
+  const [family, setFamily] = useState<FamilyInfo | null>(null);
+  const [familyProblem, setFamilyProblem] = useState<'setup' | null>(null);
+  const familyRef = useRef(family);
+  familyRef.current = family;
 
   // Refs mirror state so async sync code always sees the latest values.
   const prefsRef = useRef(prefs);
@@ -219,6 +238,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // ---- load from device ----
   useEffect(() => {
     (async () => {
+      const fam = await load<{ value: FamilyInfo | null }>(KEYS.family, { value: null });
+      familyRef.current = fam.value;
+      setFamily(fam.value);
       const [r, c, p, pr, s, st, pd, lg, pl] = await Promise.all([
         loadList<Recipe>(KEYS.recipes),
         loadList<CookEntry>(KEYS.cooks),
@@ -294,7 +316,37 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const rec = await syncKind(sb, 'recipe', recipesRef.current, s.since.recipe, new Set(s.dirty.recipe));
       const ck = await syncKind(sb, 'cook', cooksRef.current, s.since.cook, new Set(s.dirty.cook));
       const pr = await syncKind(sb, 'profile', [profileRef.current], s.since.profile, new Set(s.dirty.profile));
-      const st = await syncKind(sb, 'stash', stashRef.current, s.since.stash, new Set(s.dirty.stash));
+      // Which family are we in now? (Someone may have left or joined on another device.)
+      let fam = familyRef.current;
+      try {
+        fam = await fetchFamily(sb);
+        setFamilyProblem(null);
+      } catch (e) {
+        if (e instanceof FamilySetupError) {
+          fam = null;
+          setFamilyProblem('setup');
+        } else throw e;
+      }
+      const famChanged = (fam?.id ?? null) !== (s.familyId ?? null);
+      if (JSON.stringify(fam) !== JSON.stringify(familyRef.current)) {
+        familyRef.current = fam;
+        setFamily(fam);
+        save(KEYS.family, { value: fam });
+      }
+      const st = await syncKind(sb, 'stash', stashRef.current.filter((x) => !x.family), s.since.stash, new Set(s.dirty.stash));
+      const fst = fam
+        ? await syncKind(
+            sb,
+            'stash',
+            stashRef.current.filter((x) => x.family === fam.id),
+            famChanged ? 0 : s.familySince ?? 0,
+            new Set(s.dirty.stash),
+            fam.id,
+          )
+        : null;
+      // Items of a family you're no longer in are dropped from this device.
+      const stashMerged = [...st.merged, ...(fst?.merged ?? [])];
+      const stashChanged = st.pulled > 0 || (fst?.pulled ?? 0) > 0 || stashMerged.length !== stashRef.current.length;
       const pd = await syncKind(sb, 'product', productsRef.current, s.since.product, new Set(s.dirty.product));
       const lgs = await syncKind(sb, 'log', logsRef.current, s.since.log, new Set(s.dirty.log));
       const pls = await syncKind(sb, 'plan', plansRef.current, s.since.plan, new Set(s.dirty.plan));
@@ -308,10 +360,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setLogs(lgs.merged);
         save(KEYS.logs, lgs.merged);
       }
-      if (st.pulled) {
-        stashRef.current = st.merged;
-        setStash(st.merged);
-        save(KEYS.stash, st.merged);
+      if (stashChanged) {
+        stashRef.current = stashMerged;
+        setStash(stashMerged);
+        save(KEYS.stash, stashMerged);
+      }
+      // Keep your name in the family list current.
+      if (fam && session) {
+        const meName = profileRef.current.name;
+        if (meName && fam.members.find((m) => m.userId === session.user.id)?.name !== meName) {
+          renameInFamily(sb, session.user.id, meName).catch(() => {});
+        }
       }
       if (pd.pulled) {
         productsRef.current = pd.merged;
@@ -354,6 +413,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           log: keep('log', logsRef.current),
           plan: keep('plan', plansRef.current),
         },
+        familyId: fam?.id ?? null,
+        familySince: fst ? fst.newSince : 0,
       };
       save(KEYS.sync, syncRef.current);
       setSyncError(null);
@@ -509,9 +570,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [putStash],
   );
 
+  const shopTarget = family && profile.shopTo !== 'mine' ? family.id : null;
+  const shopTargetRef = useRef(shopTarget);
+  shopTargetRef.current = shopTarget;
+
   const addToGrab = useCallback<Store['addToGrab']>(
     (recipe, ingredients, factor) => {
-      const plan = planGrab(stashRef.current, recipe, ingredients, factor, Date.now(), newId);
+      const plan = planGrab(stashRef.current, recipe, ingredients, factor, Date.now(), newId, {
+        family: shopTargetRef.current,
+        by: profileRef.current.name,
+      });
       putStash(plan.items);
       return { added: plan.added, skipped: plan.skipped };
     },
@@ -527,6 +595,64 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
     [putStash],
   );
+
+  const moveStash = useCallback<Store['moveStash']>(
+    (ids, toFamily) => {
+      const fam = familyRef.current;
+      if (toFamily && !fam) return;
+      const now = Date.now();
+      const out: StashItem[] = [];
+      for (const x of stashRef.current) {
+        if (!ids.includes(x.id) || x.deleted || !!x.family === toFamily) continue;
+        // A new copy on the other list, and the old one removed.
+        out.push({ ...x, deleted: true, updatedAt: now });
+        const { family: _f, addedBy: _b, ...rest } = x;
+        out.push({ ...rest, id: newId(), updatedAt: now, ...(toFamily && fam ? { family: fam.id, addedBy: profileRef.current.name } : {}) });
+      }
+      putStash(out);
+    },
+    [putStash],
+  );
+
+  // ---- family ----
+  const afterFamilyChange = useCallback(
+    (fam: FamilyInfo | null) => {
+      familyRef.current = fam;
+      setFamily(fam);
+      save(KEYS.family, { value: fam });
+      if (!fam) {
+        // Shared items stay with the family.
+        const mine = stashRef.current.filter((x) => !x.family);
+        stashRef.current = mine;
+        setStash(mine);
+        save(KEYS.stash, mine);
+      }
+      syncNow();
+    },
+    [syncNow],
+  );
+
+  const startFamily = useCallback<Store['startFamily']>(
+    async (name) => {
+      if (!sb) return;
+      afterFamilyChange(await createFamily(sb, name, profileRef.current.name));
+    },
+    [sb, afterFamilyChange],
+  );
+
+  const joinFamilyCode = useCallback<Store['joinFamilyCode']>(
+    async (code) => {
+      if (!sb) return;
+      afterFamilyChange(await joinFamily(sb, code, profileRef.current.name));
+    },
+    [sb, afterFamilyChange],
+  );
+
+  const leaveMyFamily = useCallback<Store['leaveMyFamily']>(async () => {
+    if (!sb) return;
+    await leaveFamily(sb);
+    afterFamilyChange(null);
+  }, [sb, afterFamilyChange]);
 
   // ---- products ----
   const putProduct = useCallback<Store['putProduct']>(
@@ -706,6 +832,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       dirty: syncRef.current.dirty,
     };
     save(KEYS.sync, syncRef.current);
+    // The family belongs to the account, so its shared items leave with it.
+    familyRef.current = null;
+    setFamily(null);
+    save(KEYS.family, { value: null });
+    const mine = stashRef.current.filter((x) => !x.family);
+    stashRef.current = mine;
+    setStash(mine);
+    save(KEYS.stash, mine);
   }, [sb]);
 
   const visibleRecipes = useMemo(
@@ -719,6 +853,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const visibleProducts = useMemo(() => products.filter((x) => !x.deleted).sort((a, b) => a.name.localeCompare(b.name)), [products]);
 
   const value: Store = {
+    moveStash,
+    family,
+    familyProblem,
+    shopTarget,
+    startFamily,
+    joinFamilyCode,
+    leaveMyFamily,
     ready,
     recipes: visibleRecipes,
     cooks: visibleCooks,

@@ -35,6 +35,7 @@ import { useTheme, withSection } from "../../lib/theme";
 import type { CookEntry, StashItem } from "../../lib/types";
 
 type Tab = "grab" | "stash" | "products";
+type List = "all" | "mine" | "family";
 
 function eatByText(ms: number, tr: T): string {
   const days = ms / 86400000;
@@ -351,19 +352,69 @@ function SmallBtn({
 function StashScreen() {
   const t = useTheme();
   const tr = useT();
-  const { cooks, stash, putStash, removeStash, products } = useStore();
+  const {
+    cooks,
+    stash,
+    putStash,
+    removeStash,
+    products,
+    family,
+    shopTarget,
+    moveStash,
+    profile,
+  } = useStore();
   const [tab, setTab] = useState<Tab>("grab");
   const [note, setNote] = useState<string | null>(null);
+  const [list, setList] = useState<List>("all");
   const cooked = useMemo(() => leftovers(cooks, Date.now()), [cooks]);
-  const grab = stash.filter((x) => x.where === "grab");
-  const have = stash.filter((x) => x.where === "stash");
+  const shown = (x: StashItem) =>
+    !family || list === "all" || (list === "family") === !!x.family;
+  const allGrab = stash.filter((x) => x.where === "grab");
+  const grab = allGrab.filter(shown);
+  const have = stash.filter((x) => x.where === "stash" && shown(x));
+  /** Where something typed in goes: the chosen list, or your default. */
+  const addFamily =
+    family && list !== "all"
+      ? list === "family"
+        ? family.id
+        : null
+      : shopTarget;
+  const famFields = (fam: string | null | undefined) =>
+    fam ? { family: fam, addedBy: profile.name } : {};
+
+  /** Long-press: move an item between your own list and the family's. */
+  const move = (x: StashItem) => {
+    if (!family) return;
+    moveStash([x.id], !x.family);
+    setNote(
+      tr(x.family ? "stash.movedMine" : "stash.movedFamily", { name: x.name }),
+    );
+  };
+
+  /** Small line under the name: who added a family item. */
+  const famTag = (x: StashItem) =>
+    x.family ? (
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+        <Icon name="people" size={13} color={t.mute} />
+        <Txt variant="small" numberOfLines={1}>
+          {x.addedBy && x.addedBy !== profile.name
+            ? tr("stash.familyBy", { name: x.addedBy })
+            : tr("stash.familyItem")}
+        </Txt>
+      </View>
+    ) : null;
 
   const addText = (text: string, where: "grab" | "stash") => {
     const p = parseItemText(text);
     const now = Date.now();
     if (where === "stash") {
       putStash([
-        mergeIntoStash(stash, { ...p, aisle: guessAisle(p.name) }, now, newId),
+        mergeIntoStash(
+          stash,
+          { ...p, aisle: guessAisle(p.name), ...famFields(addFamily) },
+          now,
+          newId,
+        ),
       ]);
     } else {
       putStash([
@@ -375,6 +426,7 @@ function StashScreen() {
           where: "grab",
           extra: 0,
           addedAt: now,
+          ...famFields(addFamily),
         },
       ]);
     }
@@ -393,6 +445,7 @@ function StashScreen() {
         unit: g.unit,
         aisle: g.aisle,
         productId: g.productId,
+        ...famFields(g.family),
       },
       now,
       newId,
@@ -403,7 +456,13 @@ function StashScreen() {
 
   const needMore = (s: StashItem) => {
     const now = Date.now();
-    if (grab.some((g) => g.name.toLowerCase() === s.name.toLowerCase()))
+    if (
+      allGrab.some(
+        (g) =>
+          !!g.family === !!s.family &&
+          g.name.toLowerCase() === s.name.toLowerCase(),
+      )
+    )
       return setNote(tr("stash.alreadyGrab", { name: s.name }));
     putStash([
       { ...s, low: true, updatedAt: now },
@@ -418,6 +477,7 @@ function StashScreen() {
         extra: 0,
         productId: s.productId,
         addedAt: now,
+        ...famFields(s.family),
       },
     ]);
     setNote(tr("stash.addedGrab", { name: s.name }));
@@ -441,8 +501,8 @@ function StashScreen() {
       <Segmented
         options={[
           {
-            label: grab.length
-              ? `${tr("stash.grab")} (${grab.length})`
+            label: allGrab.length
+              ? `${tr("stash.grab")} (${allGrab.length})`
               : tr("stash.grab"),
             value: "grab" as Tab,
           },
@@ -455,6 +515,24 @@ function StashScreen() {
           setNote(null);
         }}
       />
+      {family && tab !== "products" ? (
+        <View style={{ gap: 6, marginTop: 12 }}>
+          <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+            {(["all", "mine", "family"] as List[]).map((l) => (
+              <Chip
+                key={l}
+                active={list === l}
+                label={tr(`stash.list.${l}` as "stash.list.all")}
+                onPress={() => setList(l)}
+              />
+            ))}
+          </View>
+          <Txt variant="small">
+            {tr(addFamily ? "stash.addsFamily" : "stash.addsMine")}{" "}
+            {tr("stash.moveHint")}
+          </Txt>
+        </View>
+      ) : null}
       <View style={{ height: 14 }} />
       {note ? (
         <Banner
@@ -512,8 +590,13 @@ function StashScreen() {
                       }}
                     >
                       <Checkbox checked={false} onChange={() => tickGrab(x)} />
-                      <View style={{ flex: 1 }}>
+                      <Pressable
+                        style={{ flex: 1 }}
+                        onLongPress={() => move(x)}
+                        delayLongPress={350}
+                      >
                         <Txt style={{ fontFamily: t.font.bold }}>{x.name}</Txt>
+                        {famTag(x)}
                         <Txt variant="small" numberOfLines={1}>
                           {[
                             amountText(x.amount, x.unit),
@@ -529,7 +612,7 @@ function StashScreen() {
                             .filter(Boolean)
                             .join(" · ")}
                         </Txt>
-                      </View>
+                      </Pressable>
                       <SmallBtn
                         icon="remove"
                         label={tr("stash.less")}
@@ -613,8 +696,13 @@ function StashScreen() {
                         borderBottomColor: t.line,
                       }}
                     >
-                      <View style={{ flex: 1 }}>
+                      <Pressable
+                        style={{ flex: 1 }}
+                        onLongPress={() => move(x)}
+                        delayLongPress={350}
+                      >
                         <Txt style={{ fontFamily: t.font.bold }}>{x.name}</Txt>
+                        {famTag(x)}
                         <Txt
                           variant="small"
                           style={
@@ -630,7 +718,7 @@ function StashScreen() {
                             .filter(Boolean)
                             .join(" · ") || tr("stash.some")}
                         </Txt>
-                      </View>
+                      </Pressable>
                       {x.amount != null ? (
                         <>
                           <SmallBtn

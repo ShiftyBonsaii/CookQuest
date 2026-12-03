@@ -33,7 +33,7 @@ function Row({ icon, title, sub, onPress, hi, first }: { icon: IconName; title: 
 function MeScreen() {
   const t = useTheme();
   const tr = useT();
-  const { profile, updateProfile, recipes, cooks, session, syncStatus } = useStore();
+  const { profile, updateProfile, recipes, cooks, session, syncStatus, family } = useStore();
   const { level, into, needed } = levelFromXp(profile.xp);
   const [name, setName] = useState(profile.name);
   const [photoMenu, setPhotoMenu] = useState(false);
@@ -207,6 +207,12 @@ function MeScreen() {
           onPress={() => router.push('/levels')}
         />
         <Row hi={!toClaim} icon="storefront-outline" title={tr('shop.title')} sub={tr('me.shopSub', { n: profile.coins })} onPress={() => router.push('/shop')} />
+        <Row
+          icon="people-outline"
+          title={tr('family.title')}
+          sub={family ? tr('family.rowIn', { name: family.name, n: family.members.length }) : tr('family.rowSub')}
+          onPress={() => router.push('/family')}
+        />
         <Row icon="barbell-outline" title={tr('goal.title')} sub={tr(`goal.${g.type}`)} onPress={() => router.push('/goal')} />
         <Row icon="sparkles-outline" title={tr('me.ai')} sub={aiReady ? tr('me.aiUsing', { name: profile.ai.provider === 'gemini' ? 'Gemini' : 'Claude' }) : tr('me.aiNotSet')} onPress={() => router.push('/settings')} />
         <Row
