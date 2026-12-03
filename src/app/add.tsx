@@ -18,6 +18,8 @@ import { cookContext } from "../lib/goals";
 import {
   extractFromImages,
   extractFromLink,
+  extractFromVideo,
+  youTubeId,
   extractFromText,
   findUrl,
 } from "../lib/ai/extract";
@@ -77,7 +79,9 @@ function AddRecipe() {
               cookContext(profile),
             )
           : url
-            ? await extractFromLink(url, profile.ai, cookContext(profile))
+            ? youTubeId(url)
+              ? await extractFromVideo(url, profile.ai, cookContext(profile))
+              : await extractFromLink(url, profile.ai, cookContext(profile))
             : await extractFromText(value, profile.ai, cookContext(profile));
       setDraft(draft);
       router.replace("/review");

@@ -279,6 +279,31 @@ export async function extractFromLink(url: string, ai: AISettings, context = '')
   return { ...draft, sourceUrl: url, imageUrl: page?.imageUrl ?? null };
 }
 
+// ---------- YouTube videos ----------
+
+/** The video id of a YouTube link (watch, youtu.be, shorts), or null. */
+export function youTubeId(url: string): string | null {
+  const m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/i);
+  return m ? m[1] : null;
+}
+
+/** Gemini watches the video (sound and on-screen text) and writes the recipe. */
+export async function extractFromVideo(url: string, ai: AISettings, context = ''): Promise<RecipeDraft> {
+  const id = youTubeId(url);
+  if (!id) throw new AIError('add.notLink', 'bad-output');
+  const reply = await getProvider(ai).generate({
+    system: systemPrompt(ai, context),
+    prompt: [
+      'This is a cooking video. Watch it and listen to it, read any text on screen and use the description if you can, then extract the recipe.',
+      'When an amount is not said or shown, estimate a sensible one from what you see.',
+      'Reply with the JSON only.',
+    ].join('\n'),
+    video: `https://www.youtube.com/watch?v=${id}`,
+  });
+  const draft = cleanDraft(parseJsonReply<RawRecipe>(reply));
+  return { ...draft, sourceUrl: url, imageUrl: `https://img.youtube.com/vi/${id}/hqdefault.jpg`, fromVideo: true };
+}
+
 // ---------- Swaps for a saved recipe ----------
 
 export function langLine(ai: AISettings, sample: string): string {

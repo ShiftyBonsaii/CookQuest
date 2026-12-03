@@ -19,6 +19,7 @@ export class ClaudeProvider implements AIProvider {
   }
 
   async generate(req: AIRequest): Promise<string> {
+    if (req.video) throw new AIError('aierr.noVideo', 'other');
     const prompt = req.readUrl
       ? `${req.prompt}\n\nThe page to read is: ${req.readUrl}`
       : req.prompt;

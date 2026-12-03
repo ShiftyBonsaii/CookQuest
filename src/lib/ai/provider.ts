@@ -18,6 +18,8 @@ export interface AIRequest {
   quick?: boolean;
   /** Photos to read, e.g. a cookbook page. JPEG, base64 without the data: prefix. */
   images?: { mime: string; base64: string }[];
+  /** A YouTube video to watch (Gemini only). */
+  video?: string;
 }
 
 export interface AIProvider {

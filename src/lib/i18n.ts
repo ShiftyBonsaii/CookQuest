@@ -58,7 +58,7 @@ const en = {
   'add.fromLink': 'From a link',
   'add.needKey': 'The AI helper needs your free Gemini key before it can read recipes.',
   'add.placeholder': 'Paste the whole recipe here: ingredients, steps, even the chatty bits. The AI picks out what matters.',
-  'add.linkHint': 'Works with most recipe websites. For Instagram or TikTok, pasting the caption text usually works better.',
+  'add.linkHint': 'Works with most recipe websites and YouTube videos (Gemini only; a long video uses a good part of the free daily allowance). For Instagram or TikTok, pasting the caption text usually works better.',
   'add.webHint': 'Tip: copy the recipe from any page and paste it here.',
   'add.shareHint': 'Or share a page or post straight from your browser or Instagram to this app.',
   'add.checkAI': 'Check AI settings',
@@ -854,6 +854,8 @@ const en = {
   'useBy.inDays': 'Use within {n} days',
   'remind.useByTitle': 'Use up soon: {what}',
   'remind.useByBody': 'It goes off tomorrow. Open Cook now in Recipes to find something to make with it.',
+  'review.fromVideo': 'Read from a video. Amounts that weren’t said or shown are the AI’s guesses, so check them before saving.',
+  'aierr.noVideo': 'Reading videos only works with Gemini. Switch the AI helper to Gemini, or paste the recipe text instead.',
 };
 
 export type TKey = keyof typeof en;
@@ -900,7 +902,7 @@ const cs: Partial<Record<TKey, string>> = {
   'add.fromLink': 'Z odkazu',
   'add.needKey': 'AI pomocník potřebuje tvůj bezplatný klíč Gemini, než bude umět číst recepty.',
   'add.placeholder': 'Vlož sem celý recept: suroviny, postup, klidně i povídání okolo. AI si vybere, co je důležité.',
-  'add.linkHint': 'Funguje s většinou receptových webů. U Instagramu nebo TikToku je lepší vložit text popisku.',
+  'add.linkHint': 'Funguje s většinou receptových webů a s videi z YouTube (jen Gemini; dlouhé video spotřebuje velkou část denního limitu zdarma). U Instagramu nebo TikToku je lepší vložit text popisku.',
   'add.webHint': 'Tip: zkopíruj recept z libovolné stránky a vlož ho sem.',
   'add.shareHint': 'Nebo sdílej stránku či příspěvek přímo z prohlížeče nebo Instagramu do této aplikace.',
   'add.checkAI': 'Zkontrolovat nastavení AI',
@@ -1687,6 +1689,8 @@ const cs: Partial<Record<TKey, string>> = {
   'useBy.inDays': 'Spotřebovat do {n} dní',
   'remind.useByTitle': 'Brzy spotřebovat: {what}',
   'remind.useByBody': 'Zítra se zkazí. V Receptech otevři Uvařit hned a najdi, co z toho uvařit.',
+  'review.fromVideo': 'Přečteno z videa. Množství, která ve videu nezazněla ani nebyla vidět, AI odhadla, tak je před uložením zkontroluj.',
+  'aierr.noVideo': 'Čtení videí funguje jen s Gemini. Přepni AI pomocníka na Gemini, nebo vlož text receptu.',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

@@ -92,11 +92,17 @@ export class GeminiProvider implements AIProvider {
       contents: [
         {
           role: 'user',
-          parts: [...(req.images ?? []).map((im) => ({ inline_data: { mime_type: im.mime, data: im.base64 } })), { text: req.prompt }],
+          parts: [
+            ...(req.video ? [{ file_data: { file_uri: req.video } }] : []),
+            ...(req.images ?? []).map((im) => ({ inline_data: { mime_type: im.mime, data: im.base64 } })),
+            { text: req.prompt },
+          ],
         },
       ],
       generationConfig: {
         temperature: 0.4,
+        // Fewer tokens per video frame: plenty for reading a recipe, and the free allowance lasts longer.
+        ...(req.video ? { mediaResolution: 'MEDIA_RESOLUTION_LOW' } : {}),
         // Thinking makes small answers slow. Gemini 3 takes a level, 2.5 a budget.
         ...(fast ? { thinkingConfig: /gemini-[3-9]|latest/.test(model) ? { thinkingLevel: 'minimal' } : { thinkingBudget: 0 } } : {}),
       },

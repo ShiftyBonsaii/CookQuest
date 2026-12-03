@@ -250,6 +250,11 @@ function Review() {
       />
       <View style={{ flex: 1 }}>
         <ScrollArea>
+          {!existing && source.fromVideo ? (
+            <View style={{ marginBottom: 12 }}>
+              <Banner text={tr("review.fromVideo")} />
+            </View>
+          ) : null}
           {!existing ? (
             <Txt variant="mute" style={{ marginBottom: 14 }}>
               {source.stepsGenerated

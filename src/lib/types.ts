@@ -314,6 +314,8 @@ export interface RecipeDraft {
   imageUrl?: string | null;
   sourceUrl?: string | null;
   stepsGenerated?: boolean;
+  /** Read from a video: amounts may be the AI's guesses. */
+  fromVideo?: boolean;
 }
 
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack';
