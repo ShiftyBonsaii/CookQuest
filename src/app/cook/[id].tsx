@@ -11,7 +11,7 @@ import { levelFromXp } from '../../lib/game';
 import { playBell } from '../../lib/sound';
 import { scaleIngredient } from '../../lib/quantities';
 import { mealOf, sideKeepsDays, sideNutrition, sidePerServing } from '../../lib/sides';
-import { servingsOf, stepsFor, withAdjust, type Adjust } from '../../lib/stash';
+import { servingsOf, stepsFor, withAdjust, adjustNutrition, type Adjust } from '../../lib/stash';
 import type { StashItem } from '../../lib/types';
 import { useT } from '../../lib/i18n';
 import { useStore, type Reward } from '../../lib/store';
@@ -152,7 +152,8 @@ function CookMode() {
   const total = steps.length;
   const current = steps[step];
   const stepIngs = (current.ingredients ?? []).map((i) => ({ i, ing: ings[i] })).filter((x) => x.ing);
-  const kcal = meal.nutrition?.kcal ?? null;
+  const nutrition = adjustNutrition(meal.nutrition, meal.ingredients, adj, servingsOf(recipe), recipe.unitNutrition);
+  const kcal = nutrition?.kcal ?? null;
 
   const exit = () => (router.canGoBack() ? router.back() : router.replace(`/recipe/${recipe.id}`));
 
@@ -230,7 +231,7 @@ function CookMode() {
                 servingsMade: servings,
                 portionsEaten: portion,
                 kcalPerServing: kcal,
-                nutrition: meal.nutrition,
+                nutrition,
                 emoji: recipe.emoji,
                 imageUrl: recipe.imageUrl ?? null,
               });

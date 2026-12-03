@@ -831,6 +831,8 @@ const en = {
   'recipe.onlyThis': 'Only this',
   'recipe.scaleAll': 'Whole recipe',
   'recipe.ownAmount': 'Your amount (recipe: {amount}). Tap to undo.',
+  'recipe.kcalBusy': 'Working out the calories for your amount…',
+  'recipe.kcalFail': 'Couldn’t estimate calories for your amount, so they’re still the recipe’s.',
 };
 
 export type TKey = keyof typeof en;
@@ -1641,6 +1643,8 @@ const cs: Partial<Record<TKey, string>> = {
   'recipe.onlyThis': 'Jen tohle',
   'recipe.scaleAll': 'Celý recept',
   'recipe.ownAmount': 'Tvoje množství (recept: {amount}). Klepni pro vrácení.',
+  'recipe.kcalBusy': 'Počítám kalorie pro tvoje množství…',
+  'recipe.kcalFail': 'Kalorie pro tvoje množství se nepodařilo odhadnout, takže jsou podle receptu.',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

@@ -80,6 +80,8 @@ export interface Recipe extends SyncMeta {
   useMyVersion?: boolean;
   /** Side dishes served with it (rice, salad, one of your recipes…). */
   sides?: Side[];
+  /** AI estimates of nutrition per 1 unit of an ingredient, by unitKey (name|unit). */
+  unitNutrition?: Record<string, Nutrition>;
   /** Days leftovers keep in the fridge. Unset: guessed from the dish. */
   keepsDays?: number | null;
   createdAt: number;

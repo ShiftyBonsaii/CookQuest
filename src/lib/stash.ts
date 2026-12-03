@@ -4,7 +4,7 @@
 
 import { findFood, initFoods } from './foods';
 import { formatAmount } from './quantities';
-import type { CookEntry, Ingredient, Recipe, StashItem } from './types';
+import type { CookEntry, Ingredient, Nutrition, Recipe, StashItem } from './types';
 
 /** Aisles used to group the shopping list, in walking order. */
 export const AISLES = ['produce', 'bakery', 'meat', 'dairy', 'pantry', 'spices', 'frozen', 'drinks', 'other'] as const;
@@ -95,6 +95,39 @@ export type Adjust = Record<number, number>;
 export function withAdjust(list: Ingredient[], adj: Adjust | undefined): Ingredient[] {
   if (!adj) return list;
   return list.map((x, i) => (adj[i] && x.amount != null ? { ...x, amount: x.amount * adj[i] } : x));
+}
+
+/** Key for an ingredient's per-unit nutrition. */
+export function unitKey(ing: { name: string; unit: string }): string {
+  return `${normName(ing.name)}|${ing.unit.trim().toLowerCase()}`;
+}
+
+/**
+ * Nutrition per serving after your own amounts: adds (or takes off) what the
+ * changed ingredients bring, using the per-unit estimates we have.
+ */
+export function adjustNutrition(
+  n: Nutrition | null,
+  list: Ingredient[],
+  adj: Adjust | undefined,
+  baseServings: number,
+  perUnit: Record<string, Nutrition> | undefined,
+): Nutrition | null {
+  if (!n || !adj) return n;
+  const out = { ...n, fibre: n.fibre ?? 0 };
+  for (const [k, mult] of Object.entries(adj)) {
+    const ing = list[Number(k)];
+    const u = ing && perUnit?.[unitKey(ing)];
+    if (!ing?.amount || !u) continue;
+    const extra = (ing.amount * (mult - 1)) / Math.max(baseServings, 0.01);
+    out.kcal += u.kcal * extra;
+    out.protein += u.protein * extra;
+    out.carbs += u.carbs * extra;
+    out.fat += u.fat * extra;
+    out.fibre += (u.fibre ?? 0) * extra;
+  }
+  for (const key of ['kcal', 'protein', 'carbs', 'fat', 'fibre'] as const) out[key] = Math.max(0, out[key]);
+  return out;
 }
 
 /** Servings the recipe makes, following "My version" when it's on. */

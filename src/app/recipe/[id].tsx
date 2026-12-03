@@ -7,11 +7,12 @@ import { FoodPhotoMenu, PhotoPanel } from '../../components/game';
 import { Banner, Button, Card, Checkbox, Chip, Icon, IconButton, Input, Segmented, Stepper, Txt } from '../../components/ui';
 import { errorText } from '../../lib/ai/errors';
 import { makeMyVersion, suggestSwaps } from '../../lib/ai/extract';
+import { ingredientNutrition } from '../../lib/ai/ingredient';
 import { cookContext } from '../../lib/goals';
 import { formatAmount, parseAmount, scaleIngredient } from '../../lib/quantities';
 import { initFoods, showFoodName } from '../../lib/foods';
 import { mealOf, sideName, scaleForAmount, sideNutrition, sidePerServing, stepSide } from '../../lib/sides';
-import { effectiveIngredients, haveStatus, isSpice, keepsDaysFor, withAdjust, type Adjust, normName, servingsOf, stepsFor } from '../../lib/stash';
+import { effectiveIngredients, haveStatus, isSpice, keepsDaysFor, withAdjust, type Adjust, adjustNutrition, unitKey, normName, servingsOf, stepsFor } from '../../lib/stash';
 import { useLang, useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { useTheme, withSection } from '../../lib/theme';
@@ -44,6 +45,9 @@ function RecipeScreen() {
   const [editIng, setEditIng] = useState<number | null>(null);
   const [ingText, setIngText] = useState('');
   const [adj, setAdj] = useState<Adjust>({});
+  // Estimating the calories of an ingredient you changed.
+  const [kcalBusy, setKcalBusy] = useState(false);
+  const [kcalFail, setKcalFail] = useState(false);
   const [sideText, setSideText] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showReward, setShowReward] = useState(!!reward);
@@ -83,6 +87,7 @@ function RecipeScreen() {
         else c[i] = k;
         return c;
       });
+      learnNutrition(ings[i]);
     }
     setEditIng(null);
   };
@@ -101,7 +106,23 @@ function RecipeScreen() {
     for (const c of cooks) if (c.recipeId === recipe.id && !c.side && !c.cleared && !c.deleted) updateCook(c.id, { keepsDays: days });
   };
   // Per serving for the whole plate, sides included.
-  const n = meal.nutrition;
+  const n = adjustNutrition(meal.nutrition, ings, adj, servingsOf(recipe), recipe.unitNutrition);
+  /** Get (once) the nutrition per unit of an ingredient, so its amount can change the calories. */
+  const learnNutrition = async (ing: { name: string; amount: number | null; unit: string }) => {
+    if (!meal.nutrition || !ing.amount || recipe.unitNutrition?.[unitKey(ing)]) return;
+    setKcalFail(false);
+    setKcalBusy(true);
+    try {
+      const [u] = await ingredientNutrition([{ name: ing.name, amount: ing.amount, unit: ing.unit }], profile.ai);
+      if (!u) throw new Error('no estimate');
+      const latest = getRecipe(recipe.id);
+      updateRecipe(recipe.id, { unitNutrition: { ...(latest?.unitNutrition ?? {}), [unitKey(ing)]: u } });
+    } catch {
+      setKcalFail(true);
+    } finally {
+      setKcalBusy(false);
+    }
+  };
   const hasSwaps = recipe.ingredients.some((i) => i.swaps?.length);
   const pickSwap = (i: number, opt: number | null) => {
     const next = { ...(recipe.activeSwaps ?? {}) };
@@ -238,6 +259,11 @@ function RecipeScreen() {
               <Txt variant="small">
                 {tr('recipe.perServing', { kcal: Math.round(n.kcal), protein: Math.round(n.protein), carbs: Math.round(n.carbs), fat: Math.round(n.fat) })}
                 {sides.length ? ` · ${tr('side.included')}` : ''}
+              </Txt>
+            ) : null}
+            {Object.keys(adj).length && (kcalBusy || kcalFail) ? (
+              <Txt variant="small" style={{ color: kcalFail ? t.gold : t.mute }}>
+                {tr(kcalBusy ? 'recipe.kcalBusy' : 'recipe.kcalFail')}
               </Txt>
             ) : null}
 
