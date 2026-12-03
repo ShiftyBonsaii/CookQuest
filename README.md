@@ -129,8 +129,8 @@ Lots of photos can fill that up. The Android app has no such limit.
    as pasted text.
 2. **Supabase (sync):** create a project at https://supabase.com. Open the
    SQL Editor, paste `supabase/schema.sql` and run it. The script includes the
-   `grant` line that newer projects need. Keep new sign-ups turned off in
-   Supabase until you want others to join.
+   `grant` line that newer projects need. Run it again after updating the
+   app; it only adds what's missing (for example the Family tables).
 3. **Connect the builds to your project.** No database address is written in
    the code, so every copy of this repo uses its own. In Supabase, open
    Project Settings → API and copy the Project URL and the publishable key.
@@ -144,6 +144,18 @@ Lots of photos can fill that up. The Android app has no such limit.
    With these set, each device only needs to sign in. A build without them
    still works: the app asks for the project address and key on the Account
    screen instead.
+
+4. **Adding people (e.g. your family):** keep new sign-ups turned off in
+   Supabase (Authentication → Sign In / Providers → Allow new users to sign
+   up), so strangers can't create accounts on your project. To add someone:
+   1. In Supabase, open Authentication → Users → Add user → **Create new
+      user**.
+   2. Enter their email and a starting password, and leave Auto Confirm User
+      ticked.
+   3. Send them the email and password. They sign in under Me → Sync &
+      account, then join your family with its code under Me → Family.
+
+   Don't use "Invite user": the invite email's link doesn't open the app.
 
 ## Developing
 
