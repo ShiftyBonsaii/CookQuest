@@ -371,7 +371,9 @@ export function Stepper({ value, onChange, min = 1, max = 99 }: { value: number;
       accessibilityLabel={delta > 0 ? 'More' : 'Fewer'}
       onPress={() => {
         tap();
-        onChange(Math.max(min, Math.min(max, value + delta)));
+        // From an in-between amount (e.g. 4.5), go to the next whole number.
+        const next = Number.isInteger(value) ? value + delta : delta > 0 ? Math.ceil(value) : Math.floor(value);
+        onChange(Math.max(min, Math.min(max, next)));
       }}
       style={{ width: 40, height: 40, borderRadius: t.r(20), backgroundColor: t.surf, alignItems: 'center', justifyContent: 'center' }}
     >
@@ -381,7 +383,7 @@ export function Stepper({ value, onChange, min = 1, max = 99 }: { value: number;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       {btn('remove', -1)}
-      <Text style={{ fontFamily: t.font.display, fontSize: 20, color: t.ink, minWidth: 22, textAlign: 'center' }}>{value}</Text>
+      <Text style={{ fontFamily: t.font.display, fontSize: 20, color: t.ink, minWidth: 22, textAlign: 'center' }}>{Math.round(value * 10) / 10}</Text>
       {btn('add', 1)}
     </View>
   );

@@ -8,7 +8,7 @@ import { Banner, Button, Card, Checkbox, Chip, Icon, IconButton, Input, Segmente
 import { errorText } from '../../lib/ai/errors';
 import { makeMyVersion, suggestSwaps } from '../../lib/ai/extract';
 import { cookContext } from '../../lib/goals';
-import { parseAmount, scaleIngredient } from '../../lib/quantities';
+import { formatAmount, parseAmount, scaleIngredient } from '../../lib/quantities';
 import { initFoods, showFoodName } from '../../lib/foods';
 import { mealOf, sideName, scaleForAmount, sideNutrition, sidePerServing, stepSide } from '../../lib/sides';
 import { effectiveIngredients, haveStatus, isSpice, keepsDaysFor, normName, servingsOf, stepsFor } from '../../lib/stash';
@@ -40,6 +40,9 @@ function RecipeScreen() {
   const lang = useLang();
   initFoods(normName);
   const [editSide, setEditSide] = useState<string | null>(null);
+  // Typing how much of one ingredient you have rescales the whole recipe.
+  const [editIng, setEditIng] = useState<number | null>(null);
+  const [ingText, setIngText] = useState('');
   const [sideText, setSideText] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showReward, setShowReward] = useState(!!reward);
@@ -62,6 +65,12 @@ function RecipeScreen() {
   }
 
   const factor = servings / servingsOf(recipe);
+  /** You have this much of one ingredient: scale everything to match. */
+  const saveIng = (base: number) => {
+    const v = parseAmount(ingText);
+    if (v && v > 0 && base > 0) setServings(Math.round(((servingsOf(recipe) * v) / base) * 100) / 100);
+    setEditIng(null);
+  };
   const mine = !!(recipe.myVersion && recipe.useMyVersion);
   const { list: ings, swapped } = effectiveIngredients(recipe);
   const steps = stepsFor(recipe);
@@ -253,10 +262,27 @@ function RecipeScreen() {
                           </Txt>
                         ) : null}
                       </View>
-                      <Txt variant="mute" style={{ fontFamily: t.font.semibold }}>
-                        {isSpice(ing) && ing.amount != null ? '~' : ''}
-                        {scaleIngredient(ing, factor)}
-                      </Txt>
+                      <Pressable
+                        disabled={!ing.amount || isSpice(ing)}
+                        hitSlop={6}
+                        accessibilityLabel={tr('recipe.haveAmount')}
+                        onPress={() => {
+                          setIngText(formatAmount((ing.amount ?? 0) * factor, ing.unit));
+                          setEditIng(editIng === i ? null : i);
+                        }}
+                        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+                      >
+                        <Txt
+                          variant="mute"
+                          style={{
+                            fontFamily: t.font.semibold,
+                            ...(ing.amount && !isSpice(ing) ? { textDecorationLine: 'underline', textDecorationStyle: 'dotted' } : null),
+                          }}
+                        >
+                          {isSpice(ing) && ing.amount != null ? '~' : ''}
+                          {scaleIngredient(ing, factor)}
+                        </Txt>
+                      </Pressable>
                       {options?.length ? (
                         <Pressable
                           onPress={() => setOpenSwap(openSwap === i ? null : i)}
@@ -268,6 +294,22 @@ function RecipeScreen() {
                         </Pressable>
                       ) : null}
                     </View>
+                    {editIng === i && ing.amount ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 10, paddingLeft: 38 }}>
+                        <Txt variant="small" style={{ flex: 1 }}>
+                          {tr('recipe.haveAmountText', { name: ing.name, unit: ing.unit })}
+                        </Txt>
+                        <Input
+                          value={ingText}
+                          onChangeText={setIngText}
+                          keyboardType="decimal-pad"
+                          autoFocus
+                          onSubmitEditing={() => saveIng(ing.amount!)}
+                          style={{ width: 90, textAlign: 'center' }}
+                        />
+                        <Button small title={tr('common.save')} onPress={() => saveIng(ing.amount!)} />
+                      </View>
+                    ) : null}
                     {openSwap === i && options ? (
                       <View style={{ gap: 6, paddingBottom: 12, paddingLeft: 38 }}>
                         {[{ name: recipe.ingredients[i].name, amount: recipe.ingredients[i].amount, unit: recipe.ingredients[i].unit, effect: tr('swap.originalEffect') }, ...options].map(

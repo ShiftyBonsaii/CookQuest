@@ -826,6 +826,8 @@ const en = {
   'stash.known': '{name} is a known item, so it matches your recipes.',
   'stash.spiceLow': 'Might be running low, tick if there’s still enough',
   'stash.spiceFine': 'Still enough',
+  'recipe.haveAmount': 'Type how much you have',
+  'recipe.haveAmountText': 'How much {name} do you have ({unit})? The whole recipe follows.',
 };
 
 export type TKey = keyof typeof en;
@@ -1631,6 +1633,8 @@ const cs: Partial<Record<TKey, string>> = {
   'stash.known': '{name} je známá položka, takže se spáruje s recepty.',
   'stash.spiceLow': 'Možná dochází, odškrtni, pokud ho je dost',
   'stash.spiceFine': 'Ještě je dost',
+  'recipe.haveAmount': 'Napiš, kolik máš',
+  'recipe.haveAmountText': 'Kolik máš {name} ({unit})? Celý recept se přepočítá.',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

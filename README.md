@@ -25,6 +25,8 @@ The app is available in English and Czech.
   ingredients, diet and allergens (e.g. "Contains lactose").
 - You check everything on a review screen before saving. Tags are picked from
   chips, and units from a list (pcs, g, tbsp, clove, pinch, can…).
+- Change servings with −/+, or tap an ingredient's amount and type how much
+  you have (e.g. 500 g of pasta): the whole recipe scales to match.
 - Use your own photos for a recipe (camera or gallery), or add one after
   cooking. Photos are shrunk to about 100 KB. When you're signed in they're
   moved to Supabase Storage, so only a link is synced.

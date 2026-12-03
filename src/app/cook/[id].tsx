@@ -160,7 +160,7 @@ function CookMode() {
           </View>
           <Txt variant="h1">{tr('cook.howMuch')}</Txt>
           <Txt variant="mute">
-            {tr('cook.made', { n: servings })}
+            {tr('cook.made', { n: Math.round(servings * 10) / 10 })}
           </Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {PORTIONS.map((p) => {
