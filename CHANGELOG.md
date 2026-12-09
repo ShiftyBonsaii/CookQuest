@@ -6,7 +6,7 @@ page, and its notes show the newest section below.
 
 ## Next update (not released yet)
 
-- Food dictionary: Sriracha and Marjoram (Majoránka), which counts as a spice.
+- Food dictionary: Sriracha, Oat milk (Ovesné mléko) and Marjoram (Majoránka), which counts as a spice.
 
 ## 0.9.1 (3 Dec 2026, evening)
 

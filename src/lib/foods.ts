@@ -36,6 +36,7 @@ fish|White fish|Bílá ryba|meat|cod,treska,pangasius,fish fillet,rybi filet,ryb
 shrimp|Prawns|Krevety|meat|shrimp,prawn,kreve
 egg|Eggs|Vejce|dairy|egg,vejce,vajec,vajic,vajicko
 milk|Milk|Mléko|dairy|milk,mlek,mleko polotucne,plnotucne mleko
+oat-milk|Oat milk|Ovesné mléko|dairy|oat milk,oat drink,oatly,ovesne mlek,ovesny napoj
 cream|Cream|Smetana|dairy|heavy cream,double cream,single cream,whipping cream,cooking cream,smetan,smetana na vareni,smetana ke slehani,slehacka
 sour-cream|Sour cream|Zakysaná smetana|dairy|sour cream,zakysana smetan,creme fraiche
 butter|Butter|Máslo|dairy|butter,masl,maslo
