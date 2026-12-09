@@ -4,6 +4,10 @@ Each version lists what changed, newest first. The latest Android build is
 always on the [Latest Android build](https://github.com/ShiftyBonsaii/CookQuest/releases/tag/android-latest)
 page, and its notes show the newest section below.
 
+## Next update (not released yet)
+
+- Food dictionary: Sriracha and Marjoram (Majoránka), which counts as a spice.
+
 ## 0.9.1 (3 Dec 2026, evening)
 
 - **Cooking takes more out of the Stash:** amounts now match across units, so

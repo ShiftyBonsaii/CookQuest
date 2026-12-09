@@ -129,6 +129,7 @@ seeds|Seeds|Semínka|pantry|seed,sunflower seed,pumpkin seed,chia,sesame,seminek
 mayonnaise|Mayonnaise|Majonéza|pantry|mayo,mayonnaise,majonez,tatarka
 mustard|Mustard|Hořčice|pantry|mustard,dijon,horcic
 ketchup|Ketchup|Kečup|pantry|ketchup,kecup
+sriracha|Sriracha|Sriracha|pantry|sriracha,siracha,sriracha sauce,sriracha omacka,hot chilli sauce,hot chili sauce
 pesto|Pesto|Pesto|pantry|pesto
 salt|Salt|Sůl|spices|salt,sea salt,sul,soli
 black-pepper|Black pepper|Černý pepř|spices|pepper,black pepper,ground pepper,pepr,cerny pepr,mlety pepr
@@ -136,6 +137,7 @@ paprika-spice|Paprika powder|Mletá paprika|spices|paprika,smoked paprika,sweet 
 cumin|Cumin|Kmín|spices|cumin,ground cumin,kmin,rimsky kmin
 cinnamon|Cinnamon|Skořice|spices|cinnamon,skoric
 oregano|Oregano|Oregano|spices|oregano
+marjoram|Marjoram|Majoránka|spices|marjoram,majoranka,majoran,dried marjoram,susena majoranka
 thyme|Thyme|Tymián|spices|thyme,tymian
 rosemary|Rosemary|Rozmarýn|spices|rosemary,rozmaryn
 curry|Curry powder|Kari koření|spices|curry powder,curry paste,kari,kari koren
