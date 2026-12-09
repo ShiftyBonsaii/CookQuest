@@ -83,7 +83,12 @@ lemon|Lemon|Citron|produce|lemon,lemon juice,citron,citronova stav
 lime|Lime|Limetka|produce|lime,lime juice,limetk
 apple|Apples|Jablka|produce|apple,jablk,jablko
 banana|Bananas|Banány|produce|banana,banan
-berries|Berries|Bobulovité ovoce|frozen|berries,berry,blueberry,raspberry,strawberry,boruvk,malin,jahod,lesni ovoce
+blueberries|Blueberries|Borůvky|produce|blueberry,bilberry,boruvk
+raspberries|Raspberries|Maliny|produce|raspberry,malin
+strawberries|Strawberries|Jahody|produce|strawberry,jahod
+cherries|Cherries|Třešně|produce|cherry,tresn,visn
+mango|Mango|Mango|produce|mango
+berries|Mixed berries|Lesní ovoce|frozen|berries,berry,mixed berries,forest fruit,frozen berries,lesni ovoce,lesni plody,bobulovite ovoce
 orange|Oranges|Pomeranče|produce|orange,pomeranc
 parsley|Parsley|Petržel|produce|parsley,fresh parsley,petrzel,petrzelk,petrzelova nat
 coriander|Coriander|Koriandr|produce|coriander,cilantro,fresh coriander,koriandr
@@ -130,7 +135,8 @@ seeds|Seeds|Semínka|pantry|seed,sunflower seed,pumpkin seed,chia,sesame,seminek
 mayonnaise|Mayonnaise|Majonéza|pantry|mayo,mayonnaise,majonez,tatarka
 mustard|Mustard|Hořčice|pantry|mustard,dijon,horcic
 ketchup|Ketchup|Kečup|pantry|ketchup,kecup
-sriracha|Sriracha|Sriracha|pantry|sriracha,siracha,sriracha sauce,sriracha omacka,hot chilli sauce,hot chili sauce
+sriracha|Sriracha|Sriracha|pantry|sriracha,siracha,sriracha sauce,sriracha omacka
+chili-sauce|Chilli sauce|Chilli omáčka|pantry|chili sauce,chilli sauce,hot sauce,hot chili sauce,hot chilli sauce,sweet chili sauce,sweet chilli sauce,chilli omack,chili omack,palliva omack
 pesto|Pesto|Pesto|pantry|pesto
 salt|Salt|Sůl|spices|salt,sea salt,sul,soli
 black-pepper|Black pepper|Černý pepř|spices|pepper,black pepper,ground pepper,pepr,cerny pepr,mlety pepr
@@ -313,4 +319,19 @@ export function showFoodName(name: string, lang: "en" | "cs"): string {
   }
   const f = exact.get(normFn(name));
   return f ? foodName(f, lang) : name;
+}
+
+/**
+ * Foods that can stand in for another one, by id. Kept apart in the Stash: a
+ * stand-in is only suggested, never counted as having the real thing.
+ */
+const STAND_INS: Record<string, string[]> = {
+  "chili-sauce": ["sriracha"],
+};
+
+/** Foods that could stand in for this ingredient, if you don't have it. */
+export function standInsFor(name: string): Food[] {
+  const f = findFood(name);
+  if (!f || !list) return [];
+  return (STAND_INS[f.id] ?? []).map((id) => list!.find((x) => x.id === id)).filter((x): x is Food => !!x);
 }

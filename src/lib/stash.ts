@@ -30,7 +30,15 @@ export function normName(name: string): string {
   // Very light singular form for English words.
   n = n
     .split(' ')
-    .map((w) => (w.length > 3 && w.endsWith('oes') ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+    .map((w) =>
+      w.length > 4 && w.endsWith('ies')
+        ? w.slice(0, -3) + 'y'
+        : w.length > 3 && w.endsWith('oes')
+          ? w.slice(0, -2)
+          : w.length > 3 && w.endsWith('s') && !w.endsWith('ss')
+            ? w.slice(0, -1)
+            : w,
+    )
     .join(' ');
   return n;
 }

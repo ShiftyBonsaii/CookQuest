@@ -6,7 +6,13 @@ page, and its notes show the newest section below.
 
 ## Next update (not released yet)
 
-- Food dictionary: Sriracha, Oat milk (Ovesné mléko) and Marjoram (Majoránka), which counts as a spice.
+- Food dictionary: Sriracha, Chilli sauce, Oat milk (Ovesné mléko), Marjoram
+  (Majoránka, counted as a spice), Cherries and Mango.
+- Blueberries, raspberries and strawberries are now separate items (before they
+  were all "Berries"), and words like "blueberries" or "frozen blueberries" are
+  recognised.
+- If a recipe needs chilli sauce and you only have Sriracha, the recipe says
+  Sriracha could work instead. They stay separate items in the Stash.
 
 ## 0.9.1 (3 Dec 2026, evening)
 

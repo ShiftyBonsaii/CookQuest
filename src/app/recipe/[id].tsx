@@ -10,9 +10,9 @@ import { makeMyVersion, suggestSwaps } from '../../lib/ai/extract';
 import { ingredientNutrition } from '../../lib/ai/ingredient';
 import { cookContext } from '../../lib/goals';
 import { formatAmount, parseAmount, scaleIngredient } from '../../lib/quantities';
-import { initFoods, showFoodName } from '../../lib/foods';
+import { foodName, initFoods, showFoodName, standInsFor } from '../../lib/foods';
 import { mealOf, sideName, scaleForAmount, sideNutrition, sidePerServing, stepSide } from '../../lib/sides';
-import { effectiveIngredients, haveStatus, isSpice, keepsDaysFor, withAdjust, type Adjust, adjustNutrition, unitKey, normName, servingsOf, stepsFor } from '../../lib/stash';
+import { effectiveIngredients, findInStash, haveStatus, isSpice, keepsDaysFor, withAdjust, type Adjust, adjustNutrition, unitKey, normName, servingsOf, stepsFor } from '../../lib/stash';
 import { useLang, useT } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { useTheme, withSection } from '../../lib/theme';
@@ -319,6 +319,16 @@ function RecipeScreen() {
                             {have === 'all' ? tr('recipe.inStash') : tr('recipe.someInStash')}
                           </Txt>
                         ) : null}
+                        {have === 'none'
+                          ? (() => {
+                              const alt = standInsFor(ing.name).find((f) => findInStash(stash, { name: f.en, unit: '' }));
+                              return alt ? (
+                                <Txt variant="small" style={{ color: t.gold }}>
+                                  {tr('recipe.standIn', { name: foodName(alt, lang) })}
+                                </Txt>
+                              ) : null;
+                            })()
+                          : null}
                       </View>
                       <Pressable
                         disabled={!ing.amount || isSpice(ing)}

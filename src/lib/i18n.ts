@@ -858,6 +858,7 @@ const en = {
   'aierr.noVideo': 'Reading videos only works with Gemini. Switch the AI helper to Gemini, or paste the recipe text instead.',
   'settings.version': 'CookQuest {v}',
   'cook.unclear': 'These had no amount in your Stash, so I can’t tell what’s left. Tap the ones you used up:',
+  'recipe.standIn': 'You have {name}, which could work instead',
 };
 
 export type TKey = keyof typeof en;
@@ -1695,6 +1696,7 @@ const cs: Partial<Record<TKey, string>> = {
   'aierr.noVideo': 'Čtení videí funguje jen s Gemini. Přepni AI pomocníka na Gemini, nebo vlož text receptu.',
   'settings.version': 'CookQuest {v}',
   'cook.unclear': 'Tyhle neměly ve spíži množství, takže nevím, kolik zbylo. Klepni na ty, které jsi spotřeboval/a:',
+  'recipe.standIn': 'Máš {name}, to by mohlo posloužit místo toho',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };
