@@ -859,6 +859,9 @@ const en = {
   'settings.version': 'CookQuest {v}',
   'cook.unclear': 'These had no amount in your Stash, so I can’t tell what’s left. Tap the ones you used up:',
   'recipe.standIn': 'You have {name}, which could work instead',
+  'recipe.addedOne': '{name} is on your shopping list.',
+  'recipe.haveOne': 'You already have enough {name} in your Stash.',
+  'recipe.holdToGrab': 'Hold an ingredient to put just that one on the shopping list.',
 };
 
 export type TKey = keyof typeof en;
@@ -1697,6 +1700,9 @@ const cs: Partial<Record<TKey, string>> = {
   'settings.version': 'CookQuest {v}',
   'cook.unclear': 'Tyhle neměly ve spíži množství, takže nevím, kolik zbylo. Klepni na ty, které jsi spotřeboval/a:',
   'recipe.standIn': 'Máš {name}, to by mohlo posloužit místo toho',
+  'recipe.addedOne': '{name} je na nákupním seznamu.',
+  'recipe.haveOne': '{name} už máš ve spíži dost.',
+  'recipe.holdToGrab': 'Podrž surovinu a dáš na nákupní seznam jen ji.',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

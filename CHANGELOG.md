@@ -13,6 +13,7 @@ page, and its notes show the newest section below.
   recognised.
 - If a recipe needs chilli sauce and you only have Sriracha, the recipe says
   Sriracha could work instead. They stay separate items in the Stash.
+- Hold an ingredient on a recipe to put just that one on the shopping list.
 
 ## 0.9.1 (3 Dec 2026, evening)
 

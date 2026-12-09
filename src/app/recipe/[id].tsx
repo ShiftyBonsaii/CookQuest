@@ -261,6 +261,7 @@ function RecipeScreen() {
                 {sides.length ? ` · ${tr('side.included')}` : ''}
               </Txt>
             ) : null}
+            <Txt variant="small">{tr('recipe.holdToGrab')}</Txt>
             {Object.keys(adj).length && (kcalBusy || kcalFail) ? (
               <Txt variant="small" style={{ color: kcalFail ? t.gold : t.mute }}>
                 {tr(kcalBusy ? 'recipe.kcalBusy' : 'recipe.kcalFail')}
@@ -287,7 +288,14 @@ function RecipeScreen() {
                           })
                         }
                       />
-                      <View style={{ flex: 1 }}>
+                      <Pressable
+                        style={{ flex: 1 }}
+                        delayLongPress={350}
+                        onLongPress={() => {
+                          const r = addToGrab(recipe, [ing], factor);
+                          setGrabMsg(tr(r.added ? 'recipe.addedOne' : 'recipe.haveOne', { name: ing.name }));
+                        }}
+                      >
                         <Txt style={{ fontFamily: t.font.bold, opacity: ticked.has(i) ? 0.5 : 1, color: isSwapped ? t.accDark : t.ink }}>
                           {ing.name}
                         </Txt>
@@ -329,7 +337,7 @@ function RecipeScreen() {
                               ) : null;
                             })()
                           : null}
-                      </View>
+                      </Pressable>
                       <Pressable
                         disabled={!ing.amount || isSpice(ing)}
                         hitSlop={6}
