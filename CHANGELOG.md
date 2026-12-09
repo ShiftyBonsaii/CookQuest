@@ -14,6 +14,10 @@ page, and its notes show the newest section below.
 - If a recipe needs chilli sauce and you only have Sriracha, the recipe says
   Sriracha could work instead. They stay separate items in the Stash.
 - Hold an ingredient on a recipe to put just that one on the shopping list.
+- **Not food on the shopping list:** shampoo, toilet paper, foil and the like
+  get their own "Household, not food" group. Ticking them off just removes them,
+  and they never go into the Stash. Most are spotted on their own (English and
+  Czech), and the "Not food" chip marks anything else.
 
 ## 0.9.1 (3 Dec 2026, evening)
 

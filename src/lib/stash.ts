@@ -8,7 +8,7 @@ import { addDaysTo, dayId, parseDay } from './plan';
 import type { CookEntry, Ingredient, Nutrition, Recipe, StashItem } from './types';
 
 /** Aisles used to group the shopping list, in walking order. */
-export const AISLES = ['produce', 'bakery', 'meat', 'dairy', 'pantry', 'spices', 'frozen', 'drinks', 'other'] as const;
+export const AISLES = ['produce', 'bakery', 'meat', 'dairy', 'pantry', 'spices', 'frozen', 'drinks', 'household', 'other'] as const;
 export type Aisle = (typeof AISLES)[number];
 
 export function normAisle(a?: string | null): Aisle {
@@ -418,9 +418,29 @@ const AISLE_WORDS: [Aisle, string[]][] = [
   ['pantry', ['pasta', 'rice', 'flour', 'sugar', 'oil', 'oats', 'beans', 'lentil', 'can', 'tomato paste', 'testovin', 'ryze', 'mouk', 'cukr', 'olej', 'vlocky', 'fazol', 'cocka']],
 ];
 
+/** Things you buy that aren't food: they go on the shopping list but never into the Stash. */
+const HOUSEHOLD_WORDS = [
+  'shampoo', 'conditioner', 'shower gel', 'body wash', 'soap', 'toothpaste', 'toothbrush', 'dental floss', 'mouthwash',
+  'deodorant', 'toilet paper', 'toilet roll', 'paper towel', 'kitchen roll', 'tissue', 'napkin', 'detergent',
+  'washing powder', 'washing liquid', 'fabric softener', 'dish soap', 'washing up liquid', 'dishwasher tablet',
+  'bin bag', 'trash bag', 'garbage bag', 'sponge', 'cleaner', 'bleach', 'kitchen foil', 'aluminium foil',
+  'aluminum foil', 'baking paper', 'cling film', 'razor', 'shaving', 'cotton pad', 'battery', 'batterie', 'light bulb',
+  'sampon', 'kondicioner', 'sprchovy gel', 'mydlo', 'zubni past', 'zubni kartac', 'kartacek na zub', 'ustni vod',
+  'deodorant', 'toaletni papir', 'papirove uterk', 'kapesnik', 'ubrousk', 'praci prasek', 'praci gel', 'avivaz',
+  'prostredek na nadobi', 'tablety do mycky', 'pytle na odpad', 'pytel na odpad', 'houbick', 'cistic', 'savo',
+  'alobal', 'pecici papir', 'peci papir', 'potravinova foli', 'holici', 'odlicovaci tampon', 'baterie', 'zarovk',
+];
+
+export function isHousehold(x: { name: string; aisle?: string | null }): boolean {
+  return normAisle(x.aisle) === 'household';
+}
+
 /** Best guess of the aisle for something typed by hand. */
 export function guessAisle(name: string): Aisle {
   initFoods(normName);
+  // Before the food dictionary, so "zubní pasta" isn't taken for pasta.
+  const h = ' ' + normName(name) + ' ';
+  if (HOUSEHOLD_WORDS.some((w) => h.includes(' ' + normName(w)))) return 'household';
   const food = findFood(name);
   if (food) return food.aisle;
   const n = ' ' + normName(name) + ' ';

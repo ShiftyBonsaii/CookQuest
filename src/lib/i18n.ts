@@ -862,6 +862,10 @@ const en = {
   'recipe.addedOne': '{name} is on your shopping list.',
   'recipe.haveOne': 'You already have enough {name} in your Stash.',
   'recipe.holdToGrab': 'Hold an ingredient to put just that one on the shopping list.',
+  'aisle.household': 'Household, not food',
+  'stash.bought': 'Bought {name}.',
+  'stash.nonFood': 'Not food',
+  'stash.nonFoodHint': 'Things like shampoo or foil stay on the list until you buy them, and never go into the Stash. Most are spotted on their own.',
 };
 
 export type TKey = keyof typeof en;
@@ -1703,6 +1707,10 @@ const cs: Partial<Record<TKey, string>> = {
   'recipe.addedOne': '{name} je na nákupním seznamu.',
   'recipe.haveOne': '{name} už máš ve spíži dost.',
   'recipe.holdToGrab': 'Podrž surovinu a dáš na nákupní seznam jen ji.',
+  'aisle.household': 'Drogerie a domácnost',
+  'stash.bought': 'Koupeno: {name}.',
+  'stash.nonFood': 'Není jídlo',
+  'stash.nonFoodHint': 'Věci jako šampon nebo alobal zůstanou na seznamu, dokud je nekoupíš, a do spíže se nedávají. Většinu pozná appka sama.',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

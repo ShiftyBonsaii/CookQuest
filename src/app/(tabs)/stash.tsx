@@ -25,6 +25,7 @@ import {
   guessAisle,
   leftovers,
   mergeIntoStash,
+  isHousehold,
   daysToUseBy,
   useByIn,
   isSpice,
@@ -385,6 +386,8 @@ function StashScreen() {
   const [tab, setTab] = useState<Tab>("grab");
   // The Stash item whose use-by date is being set.
   const [dateFor, setDateFor] = useState<string | null>(null);
+  // Next thing typed on the shopping list isn't food (shampoo, foil…).
+  const [nonFood, setNonFood] = useState(false);
   const useByText = (x: StashItem) => {
     if (!x.useBy) return "";
     const d = daysToUseBy(x.useBy);
@@ -440,8 +443,26 @@ function StashScreen() {
       </View>
     ) : null;
 
-  const addText = (text: string, where: "grab" | "stash") => {
+  const addText = (text: string, where: "grab" | "stash", nonFood = false) => {
     const p = parseItemText(text);
+    if (nonFood && where === "grab") {
+      const now = Date.now();
+      putStash([
+        {
+          id: newId(),
+          updatedAt: now,
+          name: text.trim(),
+          amount: null,
+          unit: "",
+          aisle: "household",
+          where: "grab",
+          extra: 0,
+          addedAt: now,
+          ...famFields(addFamily),
+        },
+      ]);
+      return;
+    }
     const now = Date.now();
     if (where === "stash") {
       putStash([
@@ -472,6 +493,12 @@ function StashScreen() {
   /** Bought it: move into the stash (adds to what you already have). */
   const tickGrab = (g: StashItem) => {
     const now = Date.now();
+    // Not food: bought, done. It doesn't go into the Stash.
+    if (isHousehold(g)) {
+      putStash([{ ...g, deleted: true, updatedAt: now }]);
+      setNote(tr("stash.bought", { name: g.name }));
+      return;
+    }
     const amount =
       g.amount != null ? g.amount + (g.extra ?? 0) : g.extra ? g.extra : null;
     const into = mergeIntoStash(
@@ -590,8 +617,21 @@ function StashScreen() {
         <View style={{ gap: 14 }}>
           <AddRow
             placeholder={tr("stash.addGrabHint")}
-            onAdd={(x) => addText(x, "grab")}
+            onAdd={(x) => {
+              addText(x, "grab", nonFood);
+              setNonFood(false);
+            }}
           />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Chip
+              label={tr("stash.nonFood")}
+              active={nonFood}
+              onPress={() => setNonFood((v) => !v)}
+            />
+            <Txt variant="small" style={{ flex: 1 }}>
+              {tr("stash.nonFoodHint")}
+            </Txt>
+          </View>
           {!grab.length ? (
             <Card style={{ alignItems: "center", gap: 6, paddingVertical: 22 }}>
               <Txt variant="label">{tr("stash.grabEmpty")}</Txt>
