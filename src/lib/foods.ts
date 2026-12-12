@@ -32,7 +32,7 @@ ham|Ham|Šunka|meat|sunk,sunkov
 sausage|Sausages|Klobása|meat|sausage,klobas,parek,parky,vursty
 salmon|Salmon|Losos|meat|salmon fillet,losos,lososov
 tuna|Tuna|Tuňák|meat|tuna,tunak,tuna can,canned tuna
-fish|White fish|Bílá ryba|meat|cod,treska,pangasius,fish fillet,rybi filet,ryb
+fish|White fish|Bílá ryba|meat|pangasius,hake,tilapia,fish fillet,rybi filet,ryb
 shrimp|Prawns|Krevety|meat|shrimp,prawn,kreve
 egg|Eggs|Vejce|dairy|egg,vejce,vajec,vajic,vajicko
 milk|Milk|Mléko|dairy|milk,mlek,mleko polotucne,plnotucne mleko
@@ -40,10 +40,17 @@ oat-milk|Oat milk|Ovesné mléko|dairy|oat milk,oat drink,oatly,ovesne mlek,oves
 cream|Cream|Smetana|dairy|heavy cream,double cream,single cream,whipping cream,cooking cream,smetan,smetana na vareni,smetana ke slehani,slehacka
 sour-cream|Sour cream|Zakysaná smetana|dairy|sour cream,zakysana smetan,creme fraiche
 butter|Butter|Máslo|dairy|butter,masl,maslo
-yogurt|Yogurt|Jogurt|dairy|yoghurt,greek yogurt,greek yoghurt,jogurt,recky jogurt,bily jogurt
+yogurt|Yogurt|Jogurt|dairy|yoghurt,plain yogurt,natural yogurt,jogurt,bily jogurt
+greek-yogurt|Greek yogurt|Řecký jogurt|dairy|greek yogurt,greek yoghurt,greek style yogurt,recky jogurt,jogurt recky typ
 skyr|Skyr|Skyr|dairy|skyr
-quark|Quark|Tvaroh|dairy|quark,tvaroh,cottage cheese,cottage,polotucny tvaroh
-cheese|Cheese|Sýr|dairy|cheese,cheddar,gouda,eidam,edam,syr,strouhany syr
+quark|Quark|Tvaroh|dairy|quark,tvaroh,polotucny tvaroh,mekky tvaroh,tucny tvaroh
+cottage|Cottage cheese|Cottage sýr|dairy|cottage cheese,cottage,cottage syr,zrnity tvaroh,zrnity syr
+tvaruzky|Olomouc cheese|Olomoucké tvarůžky|dairy|olomoucke tvaruz,tvaruz,olomouc cheese,syrecky
+kefir|Kefir|Kefír|dairy|kefir,kefirove mlek
+buttermilk|Buttermilk|Podmáslí|dairy|buttermilk,podmasl
+halloumi|Halloumi|Halloumi|dairy|halloumi,grilovaci syr
+gouda|Gouda|Eidam|dairy|gouda,eidam,edam,eidam syr,eidamsky syr
+cheese|Cheese|Sýr|dairy|cheese,cheddar,syr,strouhany syr,grated cheese
 parmesan|Parmesan|Parmazán|dairy|parmesan,parmigiano,grana padano,parmazan
 mozzarella|Mozzarella|Mozzarella|dairy|mozzarella,mozarell
 feta|Feta|Feta|dairy|feta,balkansky syr
@@ -59,7 +66,7 @@ ginger|Ginger|Zázvor|produce|ginger,fresh ginger,zazvor
 potato|Potatoes|Brambory|produce|potato,brambor
 sweet-potato|Sweet potatoes|Batáty|produce|sweet potato,batat,sladke brambor
 carrot|Carrots|Mrkev|produce|carrot,mrkev,mrkv
-tomato|Tomatoes|Rajčata|produce|tomato,cherry tomato,rajc,rajce,cherry rajc
+tomato|Tomatoes|Rajčata|produce|tomato,rajc,rajce
 canned-tomato|Chopped tomatoes|Krájená rajčata v plechovce|pantry|chopped tomato,canned tomato,tinned tomato,crushed tomato,passata,tomato passata,krajena rajc,loupana rajc,drcena rajc,rajcata v plechovc
 tomato-paste|Tomato paste|Rajčatový protlak|pantry|tomato paste,tomato puree,rajcatovy protlak,protlak
 pepper-veg|Bell pepper|Paprika|produce|bell pepper,red pepper,green pepper,yellow pepper,capsicum,paprik,cervena paprik,zelena paprik
@@ -129,9 +136,16 @@ chickpeas|Chickpeas|Cizrna|pantry|chickpea,garbanzo,cizrn
 lentils|Lentils|Čočka|pantry|lentil,red lentil,cock,cervena cock
 beans|Beans|Fazole|pantry|bean,kidney bean,black bean,white bean,baked bean,fazol,cervene fazol
 peanut-butter|Peanut butter|Arašídové máslo|pantry|peanut butter,arasidove masl
-nuts|Nuts|Ořechy|pantry|nut,walnut,almond,cashew,hazelnut,orech,vlasske orech,mandl,kesu,liskove orech
+nuts|Nuts|Ořechy|pantry|nut,mixed nut,orech,smes orech
+almonds|Almonds|Mandle|pantry|almond,flaked almond,ground almond,mandl,mandlove platk
+walnuts|Walnuts|Vlašské ořechy|pantry|walnut,vlasske orech,vlassky orech
+cashews|Cashews|Kešu|pantry|cashew,cashew nut,kesu
+hazelnuts|Hazelnuts|Lískové ořechy|pantry|hazelnut,liskove orech,liskovy orech
 peanuts|Peanuts|Arašídy|pantry|peanut,arasid
-seeds|Seeds|Semínka|pantry|seed,sunflower seed,pumpkin seed,chia,sesame,seminek,seminka,chia seminka,sezam
+seeds|Seeds|Semínka|pantry|seed,sunflower seed,pumpkin seed,seminek,seminka,slunecnicova seminka,dynova seminka
+chia|Chia seeds|Chia semínka|pantry|chia,chia seed,chia seminka
+sesame|Sesame seeds|Sezam|pantry|sesame,sesame seed,sezam,sezamova seminka
+flax|Flaxseed|Lněné semínko|pantry|flaxseed,linseed,lnene seminko,lnena seminka
 mayonnaise|Mayonnaise|Majonéza|pantry|mayo,mayonnaise,majonez,tatarka
 mustard|Mustard|Hořčice|pantry|mustard,dijon,horcic
 ketchup|Ketchup|Kečup|pantry|ketchup,kecup
@@ -141,7 +155,8 @@ pesto|Pesto|Pesto|pantry|pesto
 salt|Salt|Sůl|spices|salt,sea salt,sul,soli
 black-pepper|Black pepper|Černý pepř|spices|pepper,black pepper,ground pepper,pepr,cerny pepr,mlety pepr
 paprika-spice|Paprika powder|Mletá paprika|spices|paprika,smoked paprika,sweet paprika,mleta paprik,uzena paprik,sladka paprik
-cumin|Cumin|Kmín|spices|cumin,ground cumin,kmin,rimsky kmin
+cumin|Cumin|Římský kmín|spices|cumin,ground cumin,rimsky kmin,mlety rimsky kmin
+caraway|Caraway|Kmín|spices|caraway,caraway seed,kmin,cely kmin,mlety kmin
 cinnamon|Cinnamon|Skořice|spices|cinnamon,skoric
 oregano|Oregano|Oregano|spices|oregano
 marjoram|Marjoram|Majoránka|spices|marjoram,majoranka,majoran,dried marjoram,susena majoranka
@@ -160,6 +175,62 @@ wine|Wine|Víno|drinks|wine,white wine,red wine,vin,bile vin,cervene vin
 beer|Beer|Pivo|drinks|beer,piv
 tofu|Tofu|Tofu|other|tofu
 ice-cream|Ice cream|Zmrzlina|frozen|ice cream,zmrzlin
+almond-milk|Almond milk|Mandlové mléko|dairy|almond milk,almond drink,mandlove mlek,mandlovy napoj
+soy-milk|Soy milk|Sójové mléko|dairy|soy milk,soya milk,soy drink,sojove mlek,sojovy napoj
+protein-powder|Protein powder|Protein|pantry|protein powder,whey,whey protein,protein,syrovatkovy protein,proteinovy prasek
+duck|Duck|Kachna|meat|duck,duck breast,kachn,kachni prs
+lamb|Lamb|Jehněčí|meat|lamb,lamb chop,jehneci
+turkey-mince|Minced turkey|Mleté krůtí|meat|turkey mince,ground turkey,minced turkey,mlete kruti
+salami|Salami|Salám|meat|salami,pepperoni,salam,vysocina,cabanos
+chorizo|Chorizo|Chorizo|meat|chorizo
+smoked-meat|Smoked meat|Uzené maso|meat|smoked pork,uzene,uzene maso,uzena krkovic
+cod|Cod|Treska|meat|cod,cod fillet,tresk,filety z tresky
+trout|Trout|Pstruh|meat|trout,pstruh
+mackerel|Mackerel|Makrela|meat|mackerel,makrel
+cherry-tomatoes|Cherry tomatoes|Cherry rajčata|produce|cherry tomato,grape tomato,cherry rajc,cherry rajcatk,koktejlova rajc
+sun-dried-tomatoes|Sun-dried tomatoes|Sušená rajčata|pantry|sun dried tomato,sundried tomato,susena rajc
+olives|Olives|Olivy|pantry|olive,black olive,green olive,oliv,cerne oliv,zelene oliv
+pickles|Pickles|Kyselé okurky|pantry|pickle,gherkin,cornichon,kysele okurk,okurky sterilovane,sterilovane okurk
+sauerkraut|Sauerkraut|Kysané zelí|pantry|sauerkraut,kysane zeli
+radishes|Radishes|Ředkvičky|produce|radish,redkvick
+beetroot|Beetroot|Červená řepa|produce|beetroot,beet,cervena rep,repa
+pumpkin|Pumpkin|Dýně|produce|pumpkin,butternut squash,squash,hokkaido,dyne
+kale|Kale|Kadeřávek|produce|kale,kaderavek
+rocket|Rocket|Rukola|produce|rocket,arugula,rukol
+asparagus|Asparagus|Chřest|produce|asparagus,chrest
+fennel|Fennel|Fenykl|produce|fennel,fenykl
+pears|Pears|Hrušky|produce|pear,hrusk
+grapes|Grapes|Hrozny|produce|grape,hrozn,hroznove vino
+kiwi|Kiwi|Kiwi|produce|kiwi
+pineapple|Pineapple|Ananas|produce|pineapple,ananas
+peaches|Peaches|Broskve|produce|peach,nectarine,broskv,nektarink
+plums|Plums|Švestky|produce|plum,svestk
+watermelon|Watermelon|Meloun|produce|watermelon,melon,meloun,vodni meloun
+dates|Dates|Datle|pantry|date,medjool,datl
+raisins|Raisins|Rozinky|pantry|raisin,sultana,rozink
+gnocchi|Gnocchi|Noky|pantry|gnocchi,nok,bramborove nok
+lasagne|Lasagne sheets|Těstoviny na lasagne|pantry|lasagne sheet,lasagna sheet,lasagne plat,lasagne testovin
+semolina|Semolina|Krupice|pantry|semolina,krupic,detska krupic
+cornflour|Cornflour|Kukuřičný škrob|pantry|cornflour,cornstarch,corn starch,kukuricny skrob,solamyl,skrob
+rolls|Bread rolls|Rohlíky|bakery|bread roll,roll,bun,rohlik,housk,bageta,baguette
+pita|Pita|Pita|bakery|pita,pitta,pita chleb
+gelatine|Gelatine|Želatina|pantry|gelatine,gelatin,zelatin
+jam|Jam|Džem|pantry|jam,jelly,marmalade,dzem,marmelad,povidl
+maple-syrup|Maple syrup|Javorový sirup|pantry|maple syrup,javorovy sirup
+tahini|Tahini|Tahini|pantry|tahini,tahina,sezamova past
+hummus|Hummus|Hummus|dairy|hummus,houmous,humus
+coconut-oil|Coconut oil|Kokosový olej|pantry|coconut oil,kokosovy olej
+sesame-oil|Sesame oil|Sezamový olej|pantry|sesame oil,sezamovy olej
+fish-sauce|Fish sauce|Rybí omáčka|pantry|fish sauce,rybi omack
+worcester|Worcestershire sauce|Worcesterová omáčka|pantry|worcestershire,worcester sauce,worcesterova omack,worcester
+turmeric|Turmeric|Kurkuma|spices|turmeric,kurkum
+chilli-powder|Chilli powder|Mletá chilli|spices|chili powder,chilli powder,cayenne,cayenne pepper,kajensky pepr,mleta chilli
+allspice|Allspice|Nové koření|spices|allspice,pimento,nove koren
+cloves|Cloves|Hřebíček|spices|clove spice,whole clove,hrebicek
+ginger-powder|Ground ginger|Mletý zázvor|spices|ground ginger,ginger powder,mlety zazvor
+herbs-mix|Mixed herbs|Směs bylinek|spices|mixed herb,italian herb,herbs de provence,provensalske bylink,italske bylink,smes bylin
+stock-powder|Stock powder|Vegeta|spices|stock powder,vegeta,podravka,dochucovadlo
+mint|Mint|Máta|produce|mint,mata,matov
 `;
 
 let list: Food[] | null = null;

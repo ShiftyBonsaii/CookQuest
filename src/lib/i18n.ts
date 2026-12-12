@@ -866,6 +866,15 @@ const en = {
   'stash.bought': 'Bought {name}.',
   'stash.nonFood': 'Not food',
   'stash.nonFoodHint': 'Things like shampoo or foil stay on the list until you buy them, and never go into the Stash. Most are spotted on their own.',
+  'recipe.toTaste': 'to taste',
+  'update.available': 'CookQuest {v} is out.',
+  'update.get': 'Download update',
+  'update.whatsNew': 'What’s new',
+  'update.later': 'Later',
+  'update.how': 'When it’s downloaded, tap the file and then Update. Your recipes and data stay.',
+  'update.check': 'Check for updates',
+  'update.upToDate': 'You have the newest version.',
+  'update.failed': 'Couldn’t check for updates. Are you online?',
 };
 
 export type TKey = keyof typeof en;
@@ -1711,6 +1720,15 @@ const cs: Partial<Record<TKey, string>> = {
   'stash.bought': 'Koupeno: {name}.',
   'stash.nonFood': 'Není jídlo',
   'stash.nonFoodHint': 'Věci jako šampon nebo alobal zůstanou na seznamu, dokud je nekoupíš, a do spíže se nedávají. Většinu pozná appka sama.',
+  'recipe.toTaste': 'podle chuti',
+  'update.available': 'Vyšla nová verze CookQuest {v}.',
+  'update.get': 'Stáhnout aktualizaci',
+  'update.whatsNew': 'Co je nového',
+  'update.later': 'Později',
+  'update.how': 'Po stažení klepni na soubor a pak na Aktualizovat. Recepty a data zůstanou.',
+  'update.check': 'Zkontrolovat aktualizace',
+  'update.upToDate': 'Máš nejnovější verzi.',
+  'update.failed': 'Aktualizace se nepodařilo zkontrolovat. Jsi online?',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

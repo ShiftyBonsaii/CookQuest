@@ -289,7 +289,7 @@ function RecipeScreen() {
                         }
                       />
                       <Pressable
-                        style={{ flex: 1 }}
+                        style={{ flex: 1, minWidth: 120 }}
                         delayLongPress={350}
                         onLongPress={() => {
                           const r = addToGrab(recipe, [ing], factor);
@@ -303,7 +303,7 @@ function RecipeScreen() {
                           <Txt variant="small" style={{ color: t.accDark }}>
                             {tr('swap.instead', { name: recipe.ingredients[i].name })}
                           </Txt>
-                        ) : ing.note && ing.amount != null ? (
+                        ) : ing.note && (ing.amount != null || ing.note.length > 14) ? (
                           <Txt variant="small">{ing.note}</Txt>
                         ) : null}
                         {adj[i] ? (
@@ -346,17 +346,18 @@ function RecipeScreen() {
                           setIngText(formatAmount((ing.amount ?? 0) * factor, ing.unit));
                           setEditIng(editIng === i ? null : i);
                         }}
-                        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+                        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, maxWidth: '40%', flexShrink: 1 })}
                       >
                         <Txt
                           variant="mute"
                           style={{
+                            textAlign: 'right',
                             fontFamily: t.font.semibold,
                             ...(ing.amount && !isSpice(ing) ? { textDecorationLine: 'underline', textDecorationStyle: 'dotted' } : null),
                           }}
                         >
                           {isSpice(ing) && ing.amount != null ? '~' : ''}
-                          {scaleIngredient(ing, factor)}
+                          {ing.amount == null && (ing.note?.length ?? 0) > 14 ? tr('recipe.toTaste') : scaleIngredient(ing, factor)}
                         </Txt>
                       </Pressable>
                       {options?.length ? (

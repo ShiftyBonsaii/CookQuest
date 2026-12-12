@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { checkForUpdate } from '../lib/update';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -44,6 +45,8 @@ function Settings() {
     updatePrefs({ reminders: { ...reminders, [k]: next } });
   };
   const [testing, setTesting] = useState(false);
+  const [upBusy, setUpBusy] = useState(false);
+  const [upMsg, setUpMsg] = useState<string | null>(null);
   const [models, setModels] = useState<string[] | null>(null);
 
   const saveAI = (patch: Partial<typeof ai>) => updateProfile({ ai: { ...profile.ai, ...patch } });
@@ -278,9 +281,33 @@ function Settings() {
           ? [
               look,
               resetCard,
-              <Txt key="version" variant="small" style={{ textAlign: 'center' }}>
-                {tr('settings.version', { v: Constants.expoConfig?.version ?? '' })}
-              </Txt>,
+              <View key="version" style={{ gap: 8, alignItems: 'center' }}>
+                <Txt variant="small" style={{ textAlign: 'center' }}>
+                  {tr('settings.version', { v: Constants.expoConfig?.version ?? '' })}
+                </Txt>
+                {Platform.OS === 'android' ? (
+                  <Button
+                    small
+                    kind="secondary"
+                    icon="refresh-outline"
+                    title={tr('update.check')}
+                    loading={upBusy}
+                    onPress={async () => {
+                      setUpBusy(true);
+                      try {
+                        const u = await checkForUpdate();
+                        setUpMsg(u ? tr('update.available', { v: u.version }) : tr('update.upToDate'));
+                        if (u) Linking.openURL(u.apkUrl);
+                      } catch {
+                        setUpMsg(tr('update.failed'));
+                      } finally {
+                        setUpBusy(false);
+                      }
+                    }}
+                  />
+                ) : null}
+                {upMsg ? <Txt variant="small">{upMsg}</Txt> : null}
+              </View>,
             ]
           : aiCard}
       </SettingsScroll>

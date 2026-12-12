@@ -4,10 +4,21 @@ Each version lists what changed, newest first. The latest Android build is
 always on the [Latest Android build](https://github.com/ShiftyBonsaii/CookQuest/releases/tag/android-latest)
 page, and its notes show the newest section below.
 
-## Next update (not released yet)
+## 0.10.0 (13 Dec 2026)
 
-- Food dictionary: Sriracha, Chilli sauce, Oat milk (Ovesné mléko), Marjoram
-  (Majoránka, counted as a spice), Cherries and Mango.
+- **Update from inside the app:** when a new version is out, Recipes shows
+  "CookQuest x.y is out" with a Download button and what's new. Settings has a
+  "Check for updates" button too.
+- **Bigger food dictionary:** about 60 new items, including Greek yogurt
+  (separate from plain yogurt), Cottage cheese (separate from quark), Olomoucké
+  tvarůžky, Kefir, Almond and soy milk, Protein powder, Cod, Cherry tomatoes,
+  Olives, Sauerkraut, Pickles, more fruit and veg, single nuts and seeds, and
+  more spices. Kmín is now Caraway, and Římský kmín is Cumin.
+- Also new in the dictionary: Sriracha, Chilli sauce, Oat milk (Ovesné mléko),
+  Marjoram (Majoránka, counted as a spice), Cherries and Mango.
+- Fixed: an ingredient with a long "to taste" note (like salt "podle chuti
+  (pozor, tvarůžky jsou slané)") squashed its name into a thin column. The note
+  now goes under the name, in the recipe and in cooking mode.
 - Blueberries, raspberries and strawberries are now separate items (before they
   were all "Berries"), and words like "blueberries" or "frozen blueberries" are
   recognised.

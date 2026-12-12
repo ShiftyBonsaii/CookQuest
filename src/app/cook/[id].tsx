@@ -399,8 +399,13 @@ function CookMode() {
                 return (
                   <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1.5, borderBottomColor: t.line }}>
                     <Checkbox checked={!!ticked[k]} onChange={() => setTicked((s) => ({ ...s, [k]: !s[k] }))} />
-                    <Txt style={{ flex: 1, fontFamily: t.font.bold, opacity: ticked[k] ? 0.5 : 1 }}>{ing.name}</Txt>
-                    <Txt variant="small">{scaleIngredient(ing, factor)}</Txt>
+                    <View style={{ flex: 1, minWidth: 120 }}>
+                      <Txt style={{ fontFamily: t.font.bold, opacity: ticked[k] ? 0.5 : 1 }}>{ing.name}</Txt>
+                      {ing.amount == null && (ing.note?.length ?? 0) > 14 ? <Txt variant="small">{ing.note}</Txt> : null}
+                    </View>
+                    <Txt variant="small" style={{ maxWidth: '40%', textAlign: 'right' }}>
+                      {ing.amount == null && (ing.note?.length ?? 0) > 14 ? tr('recipe.toTaste') : scaleIngredient(ing, factor)}
+                    </Txt>
                   </View>
                 );
               })}
