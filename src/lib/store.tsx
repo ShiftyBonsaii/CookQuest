@@ -11,7 +11,8 @@ import { BUILT_IN_SUPABASE, SUPABASE_KEY, SUPABASE_URL } from './config';
 import { REWARDS, allQuests, levelFromXp } from './game';
 import { resolveLang, translate } from './i18n';
 import { movePhotosToCloud } from './photoSync';
-import { createFamily, fetchFamily, FamilySetupError, getSupabase, joinFamily, leaveFamily, renameInFamily, syncKind, type FamilyInfo, type Kind } from './sync';
+import { sharedCopy } from './share';
+import { createFamily, fetchFamily, FamilySetupError, getSharedRecipe, getSupabase, shareRecipeOnline, joinFamily, leaveFamily, renameInFamily, syncKind, type FamilyInfo, type Kind } from './sync';
 import { keepsDaysFor, planGrab, planUse } from './stash';
 import type { CookEntry, Ingredient, LocalPrefs, LogEntry, PlanEntry, Product, Profile, Recipe, RecipeDraft, StashItem, SyncMeta } from './types';
 
@@ -127,6 +128,10 @@ interface Store {
   /** Where new items go right now: the family's id, or null for your own. */
   shopTarget: string | null;
   startFamily(name: string): Promise<void>;
+  /** Put a copy of a recipe online and get its share code (needs signing in). */
+  shareRecipe(id: string): Promise<string>;
+  /** A recipe someone shared with you, by its code (no sign-in needed). */
+  fetchShared(code: string): Promise<unknown | null>;
   joinFamilyCode(code: string): Promise<void>;
   leaveMyFamily(): Promise<void>;
   // products
@@ -669,6 +674,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [sb, afterFamilyChange],
   );
 
+  const shareRecipe = useCallback<Store['shareRecipe']>(
+    async (id) => {
+      const r = recipesRef.current.find((x) => x.id === id);
+      if (!sb || !r) throw new Error('not signed in');
+      return shareRecipeOnline(sb, sharedCopy(r, profileRef.current.name));
+    },
+    [sb],
+  );
+
+  const fetchShared = useCallback<Store['fetchShared']>(
+    async (code) => {
+      if (!sb) throw new Error('no database');
+      return getSharedRecipe(sb, code);
+    },
+    [sb],
+  );
+
   const joinFamilyCode = useCallback<Store['joinFamilyCode']>(
     async (code) => {
       if (!sb) return;
@@ -932,6 +954,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     familyProblem,
     shopTarget,
     startFamily,
+    shareRecipe,
+    fetchShared,
     joinFamilyCode,
     leaveMyFamily,
     ready,

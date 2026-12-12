@@ -25,6 +25,7 @@ import {
 } from "../lib/ai/extract";
 import { pickRecipePhotos } from "../lib/photo";
 import { useT } from "../lib/i18n";
+import { shareCodeIn } from "../lib/share";
 import { useStore } from "../lib/store";
 import { withSection } from "../lib/theme";
 
@@ -60,6 +61,12 @@ function AddRecipe() {
       : !profile.ai.claudeKey;
 
   async function run(m: Mode, value: string) {
+    // A CookQuest share link: open the shared recipe, no AI needed.
+    const code = m === "photo" ? null : shareCodeIn(value);
+    if (code) {
+      router.replace(`/r/${code}`);
+      return;
+    }
     setError(null);
     setBusy(true);
     setWaitLine(0);
@@ -103,6 +110,11 @@ function AddRecipe() {
   useEffect(() => {
     if (!shared || autoRan.current) return;
     autoRan.current = true;
+    const code = shareCodeIn(shared);
+    if (code) {
+      router.replace(`/r/${code}`);
+      return;
+    }
     const url = findUrl(shared);
     const isJustLink = url && shared.trim().length - url.length < 40;
     if (isJustLink) {
@@ -287,7 +299,7 @@ function AddRecipe() {
           title={busy ? tr(WAIT_LINES[waitLine]) : tr("add.extract")}
           icon={busy ? undefined : "sparkles"}
           loading={false}
-          disabled={busy || noKey || !value.trim()}
+          disabled={busy || !value.trim() || (noKey && !shareCodeIn(value))}
           onPress={() => run(mode, value)}
         />
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>

@@ -4,6 +4,13 @@ Each version lists what changed, newest first. The latest Android build is
 always on the [Latest Android build](https://github.com/ShiftyBonsaii/CookQuest/releases/tag/android-latest)
 page, and its notes show the newest section below.
 
+## Next update (not released yet)
+
+- Share a recipe with anyone: tap the share button on a recipe to get a link.
+  Whoever opens it sees the recipe (in the app or in a browser) and can save
+  it to their own recipes. They don't need to be in your family.
+- Pasting a share link on the Add recipe screen opens that recipe straight away.
+
 ## 0.10.0 (13 Dec 2026)
 
 - **Update from inside the app:** when a new version is out, Recipes shows

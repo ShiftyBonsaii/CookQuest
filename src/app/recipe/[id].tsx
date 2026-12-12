@@ -1,6 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState, useEffect } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { Linking, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { shareLink } from '../../lib/share';
+import { ShareSetupError } from '../../lib/sync';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { FoodPhotoMenu, PhotoPanel } from '../../components/game';
@@ -31,7 +34,7 @@ function RecipeScreen() {
   const t = useTheme();
   const tr = useT();
   const { id, reward } = useLocalSearchParams<{ id: string; reward?: string }>();
-  const { getRecipe, deleteRecipe, cooks, updateRecipe, updateCook, stash, addToGrab, profile, recipes } = useStore();
+  const { getRecipe, deleteRecipe, cooks, updateRecipe, updateCook, stash, addToGrab, profile, recipes, session, shareRecipe } = useStore();
   const recipe = getRecipe(id);
   const [servings, setServings] = useState(recipe ? servingsOf(recipe) : 2);
   // Switching between the original and "My version" can change the servings.
@@ -58,6 +61,7 @@ function RecipeScreen() {
   const [writingNote, setWritingNote] = useState(false);
   const [grabMsg, setGrabMsg] = useState<string | null>(null);
   const [photoMenu, setPhotoMenu] = useState(false);
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
 
   if (!recipe) {
@@ -70,6 +74,22 @@ function RecipeScreen() {
   }
 
   const factor = servings / servingsOf(recipe);
+  /** Put a copy online and send the link with the phone's share sheet. */
+  const share = async () => {
+    if (!session) return setShareMsg(tr('share.signIn'));
+    try {
+      const link = shareLink(await shareRecipe(recipe.id));
+      const text = tr('share.text', { title: recipe.title, link });
+      if (Platform.OS === 'web') {
+        await Clipboard.setStringAsync(link);
+        setShareMsg(tr('share.copied', { link }));
+      } else {
+        await Share.share({ message: text });
+      }
+    } catch (e) {
+      setShareMsg(e instanceof ShareSetupError ? tr('share.needsSetup') : tr('share.loadFailed'));
+    }
+  };
   /** You have this much of one ingredient: scale everything to match. */
   const saveIng = (base: number) => {
     const v = parseAmount(ingText);
@@ -161,6 +181,7 @@ function RecipeScreen() {
             <View style={{ position: 'absolute', left: 20, right: 20, top: insets.top + 10, flexDirection: 'row', justifyContent: 'space-between' }}>
               <IconButton name="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={HEADER_BTN} color="#1c1c1c" />
               <View style={{ flexDirection: 'row', gap: 8 }}>
+                <IconButton name="share-social-outline" label={tr('share.button')} onPress={share} style={HEADER_BTN} color="#1c1c1c" />
                 <IconButton name="camera-outline" label={tr('recipe.photo')} onPress={() => setPhotoMenu((x) => !x)} style={HEADER_BTN} color="#1c1c1c" />
                 <IconButton name="create-outline" label="Edit recipe" onPress={() => router.push({ pathname: '/review', params: { id: recipe.id } })} style={HEADER_BTN} color="#1c1c1c" />
               </View>
@@ -617,6 +638,9 @@ function RecipeScreen() {
           </View>
         </ScrollView>
         <View style={{ paddingHorizontal: 20, paddingBottom: 12, paddingTop: 6, gap: 8 }}>
+          {shareMsg ? (
+            <Banner text={shareMsg} action={<Button small kind="ghost" title={tr('common.nice')} onPress={() => setShareMsg(null)} />} />
+          ) : null}
           {grabMsg ? (
             <Banner
               text={grabMsg}

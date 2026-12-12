@@ -156,3 +156,26 @@ export async function leaveFamily(sb: SupabaseClient): Promise<void> {
 export async function renameInFamily(sb: SupabaseClient, userId: string, name: string): Promise<void> {
   await sb.from('family_members').update({ name }).eq('user_id', userId);
 }
+
+// ---- Sharing a recipe with a link ----
+
+/** Thrown when the database doesn't have the sharing functions yet (schema.sql not re-run). */
+export class ShareSetupError extends Error {}
+
+function shareError(message: string): Error {
+  return /share_recipe|get_shared_recipe|function .* does not exist|schema cache/i.test(message) ? new ShareSetupError(message) : new Error(message);
+}
+
+/** Saves a copy of the recipe online and returns its share code. */
+export async function shareRecipeOnline(sb: SupabaseClient, data: unknown): Promise<string> {
+  const { data: code, error } = await sb.rpc('share_recipe', { p_data: data });
+  if (error) throw shareError(error.message);
+  return String(code);
+}
+
+/** The shared recipe for a code, or null if there's none. Works without signing in. */
+export async function getSharedRecipe(sb: SupabaseClient, code: string): Promise<unknown | null> {
+  const { data, error } = await sb.rpc('get_shared_recipe', { p_code: code });
+  if (error) throw shareError(error.message);
+  return data ?? null;
+}

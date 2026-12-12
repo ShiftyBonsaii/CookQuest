@@ -875,6 +875,21 @@ const en = {
   'update.check': 'Check for updates',
   'update.upToDate': 'You have the newest version.',
   'update.failed': 'Couldn’t check for updates. Are you online?',
+  'share.title': 'Shared recipe',
+  'share.loading': 'Opening the recipe…',
+  'share.missing': 'This share link doesn’t lead to a recipe. It may have a typo.',
+  'share.loadFailed': 'Couldn’t open the recipe. Are you online?',
+  'share.needsSetup': 'Sharing isn’t set up in the database yet. Run supabase/schema.sql again in Supabase.',
+  'share.from': 'From {name}',
+  'share.servings': '{n} servings',
+  'share.already': 'You already have a recipe with this name. Saving adds a second one.',
+  'share.save': 'Save to my recipes',
+  'share.openApp': 'Open in the CookQuest app',
+  'share.steps': 'Steps',
+  'share.button': 'Share',
+  'share.text': '{title}, a recipe from my CookQuest: {link}',
+  'share.copied': 'Link copied: {link}',
+  'share.signIn': 'Sign in (Me → Sync) to share recipes with a link.',
 };
 
 export type TKey = keyof typeof en;
@@ -1729,6 +1744,21 @@ const cs: Partial<Record<TKey, string>> = {
   'update.check': 'Zkontrolovat aktualizace',
   'update.upToDate': 'Máš nejnovější verzi.',
   'update.failed': 'Aktualizace se nepodařilo zkontrolovat. Jsi online?',
+  'share.title': 'Sdílený recept',
+  'share.loading': 'Otevírám recept…',
+  'share.missing': 'Tenhle odkaz nevede na žádný recept. Možná je v něm překlep.',
+  'share.loadFailed': 'Recept se nepodařilo otevřít. Jsi online?',
+  'share.needsSetup': 'Sdílení ještě není v databázi nastavené. Spusť znovu supabase/schema.sql v Supabase.',
+  'share.from': 'Od: {name}',
+  'share.servings': 'Porce: {n}',
+  'share.already': 'Recept s tímhle názvem už máš. Uložením přibude druhý.',
+  'share.save': 'Uložit do mých receptů',
+  'share.openApp': 'Otevřít v aplikaci CookQuest',
+  'share.steps': 'Postup',
+  'share.button': 'Sdílet',
+  'share.text': '{title}, recept z mého CookQuestu: {link}',
+  'share.copied': 'Odkaz zkopírován: {link}',
+  'share.signIn': 'Pro sdílení odkazem se přihlas (Já → Synchronizace).',
 };
 
 const DICTS: Record<Lang, Partial<Record<TKey, string>>> = { en, cs };

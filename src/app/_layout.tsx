@@ -77,6 +77,7 @@ function AppStack() {
         <Stack.Screen name="plan-pick" />
         <Stack.Screen name="family" />
         <Stack.Screen name="side" />
+        <Stack.Screen name="r/[code]" />
         <Stack.Screen name="recap" options={{ gestureEnabled: false }} />
         <Stack.Screen name="welcome" options={{ gestureEnabled: false }} />
       </Stack>

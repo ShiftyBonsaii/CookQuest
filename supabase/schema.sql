@@ -178,3 +178,45 @@ drop policy if exists "photos: remove own" on storage.objects;
 create policy "photos: remove own" on storage.objects
   for delete to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ---------------------------------------------------------------------------
+-- Sharing recipes with a link. A shared recipe is a copy, kept under a short
+-- code. Anyone with the code can read that one recipe (even without an
+-- account); nobody can list them.
+
+create table if not exists public.shared_recipes (
+  code       text primary key,
+  data       jsonb not null,
+  created_by uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+alter table public.shared_recipes enable row level security;
+-- No policies: the two functions below are the only way in.
+
+create or replace function public.share_recipe(p_data jsonb)
+returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  c text;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if length(p_data::text) > 3000000 then raise exception 'recipe too big to share'; end if;
+  loop
+    select string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 1 + floor(random() * 32)::int, 1), '')
+      into c from generate_series(1, 7);
+    exit when not exists (select 1 from public.shared_recipes where code = c);
+  end loop;
+  insert into public.shared_recipes (code, data) values (c, p_data);
+  return c;
+end $$;
+
+create or replace function public.get_shared_recipe(p_code text)
+returns jsonb
+language sql stable security definer set search_path = public as $$
+  select data from public.shared_recipes where code = upper(trim(p_code));
+$$;
+
+revoke execute on function public.share_recipe(jsonb), public.get_shared_recipe(text) from public;
+grant execute on function public.share_recipe(jsonb) to authenticated;
+grant execute on function public.get_shared_recipe(text) to anon, authenticated;
